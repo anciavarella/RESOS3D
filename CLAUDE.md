@@ -20,8 +20,8 @@ All commands are run from the root of the repository.
   runs one file.
 - `python scripts/count_rotations.py [--out FILE]` counts the factors and rotations of `H_2` for
   `l_max <= 2`. An existing file is not overwritten.
-- `python scripts/scan_reference.py basis` and `python scripts/scan_reference.py time` produce the
-  scans of Stage 2 in `data/`. Rows that are already in the files are skipped. Set
+- `python scripts/scan_reference.py PART` with `basis`, `time`, or `settled` produces the scans of
+  Stage 2 in `data/`. Rows that are already in the files are skipped. Set
   `OMP_NUM_THREADS=1` when several scripts run at the same time.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
@@ -129,9 +129,24 @@ These points follow from the goals above and constrain any implementation.
   origin, is used, so that the same Hamiltonian applies to systems with more than two nucleons. The
   reduced form that keeps only the `L = 0` pair term is not used. The couplings `C_S` and `C_T` are
   tuned with the RESOS estimator applied to the exact two-body correlator in the same truncated
-  basis. A discrete variable representation in angle, with the modes `|r, Omega_q>` on an angular
+  basis, and they depend on the radius (next item). A discrete variable representation in angle, with the modes `|r, Omega_q>` on an angular
   quadrature grid, is kept as a fallback in case the number of terms in the `|r l m>` basis is too
   large.
+- Couplings that depend on the radius (2026-12-22). The couplings are functions `C_S(r_n)` and
+  `C_T(r_n)`, since the cutoff `l_max/r` of a single `l_max` depends on the radius and constant
+  couplings do not give a constant `p cot(delta)` (`PLAN.md`, "Results of Stage 2"). In each channel
+  `C_ch(r_n)` is determined on the exact two-nucleon problem by the condition that the `0s` state has
+  the target amplitude at `E = -5 MeV` without a transition to other center-of-mass states
+  (`wigner_couplings` in `rlm3d/tuning.py`). The targets are `a_s = 5.42 fm` for 3S1 and `-23.7 fm`
+  for 1S0. The profile depends on `a`, `l_max`, and `omega` and is computed again if one of them is
+  changed. The source of the correlator contains the factor `C_ch(r)`, and the amplitude is
+  `T(E) = <0s|C_ch|0s> + G(E)` in place of `C_ch + C_ch^2 G(E)` (`amplitude_from_correlator`).
+- Numerical parameters for the first milestone (2026-12-22). The first comparison with the Majorana
+  propagation uses `a = 2 fm`, `N_r = 5` (wall at 10 fm), `omega = 4 MeV`, `epsilon = 4 MeV`,
+  `T = 1 MeV^-1`, `dt = 0.005 MeV^-1`, and `l_max = 1`, followed by `l_max = 2`. This size does not
+  satisfy `a << b` or `omega >> epsilon`, and it tests the propagation and not the phase shift. The
+  accurate reference uses `a = 1 fm`, `l_max = 16`, `omega = 4 MeV`, `epsilon = 2 MeV`, and a wall at
+  24 fm.
 - Interpolating operators and estimator (starting point). The interpolating operator is the local
   pair operator of the contact interaction with the center of mass in the trap ground state,
   `O^dag_{ST} = int d^3R phi_0s(R) P^dag_{ST}(R)`, where `phi_0s` is the oscillator ground state
@@ -214,17 +229,8 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Coupling of the contact interaction (Stage 2). With a single `l_max` at all radii the ultraviolet
-  cutoff `l_max/r` depends on the radius, and constant `C_S` and `C_T` do not reproduce a constant
-  `p cot(delta)` at any `l_max` that was tested. Couplings `C_S(r_n)` and `C_T(r_n)` that depend on
-  the radius approach the target (within 0.003 fm^-1 in the real part and 0.024 fm^-1 in the
-  imaginary part at `l_max = 24`). The numbers are in `PLAN.md`, "Results of Stage 2". The
-  Hamiltonian contains only constant couplings until this is settled.
-- Tuning of the couplings (Stage 2). The scattering lengths 5.42 fm and -23.7 fm and the tuning
-  energy -5 MeV were used in the scans and are to be confirmed.
-- Numerical parameters for the first milestone (Stage 2). Proposed values are in `PLAN.md`.
-  These are `a`, `l_max`, `omega`, `b`, `epsilon`, `T`, `dt`, `delta`, `k_max`, and the wall position of the finite lattice used for the
-  exact reference.
+- Truncation parameters `delta` and `k_max` (Stage 3). They are scanned with the dictionary engine at
+  the settled size.
 - Structure of the propagation engine (Stage 3, `PROPAGATION_OPTIMIZATIONS.md`, Section 4). One
   Trotter step contains a rotation for every monomial of `H_2`, so a scan of all stored monomials
   per rotation is not expected to be affordable. The handling of this (occupancy mask, monomials

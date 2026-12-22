@@ -34,8 +34,8 @@ Each session updates the line of its stage on its branch.
   branch `stage-1-hamiltonian`. Anthony chose the grouped form of the Trotter factors with the counts
   below.
 - Stage 2 (exact two-body reference, sources, and estimator). Code, tests, and scans completed on
-  2026-12-22 on the branch `stage-2-reference`. The form of the coupling and the numerical parameters
-  are open (section "Results of Stage 2").
+  2026-12-22 on the branch `stage-2-reference`. Anthony settled the coupling `C(r)`, the tuning
+  targets, and the numerical parameters (section "Results of Stage 2").
 - Stage 3 (dictionary engine and measurement). Not started.
 - Stage 4 (fast engine). Not started.
 - Stage 5 (second operator basis). Not started.
@@ -191,10 +191,9 @@ and store all parameters, the correlator, and the truncation record.
 
 ### Results of Stage 2
 
-The scans are in `data/stage2_scan_basis.csv` and `data/stage2_scan_time.csv` and are produced by
+The scans are in the files `data/stage2_scan_*.csv` and are produced by
 `scripts/scan_reference.py`. No operator truncation occurs in them. The tuning uses
-`a_s = 5.42 fm` (3S1) and `a_s = -23.7 fm` (1S0) at `E = -5 MeV`. These targets were chosen by the
-session and are to be confirmed. For a constant `p cot(delta)`, the exact values are
+`a_s = 5.42 fm` (3S1) and `a_s = -23.7 fm` (1S0) at `E = -5 MeV`, which Anthony confirmed. For a constant `p cot(delta)`, the exact values are
 `-1/a_s = -0.185` and `0.042 fm^-1`. The values below are
 `-(4 pi/m) T^-1 + i p` at the energy `E + i eps`, for which the exact result is real and does not
 depend on `eps`. The settled estimator `-(4 pi/m) Re T^-1` differs from the real part by
@@ -218,13 +217,15 @@ states (`tuning.py`).
 
 The deviation of the constant form increases with `l_max`, and several constant couplings give the
 same amplitude at the tuning energy. The profile does not change the number of rotations.
+Anthony chose the profile form on 2026-12-22, and `hamiltonian.py` accepts one value of `C_S` and
+`C_T` per radius.
 
 **Center-of-mass factor.** For `phi_0s` proportional to `exp(-R^2/(2 b^2))`, the factor of a free
 center of mass is `(1 + i t/(2 M b^2))^(-3/2)`. The form with `M b^2` in place of `2 M b^2` that was
 recorded before is excluded by the lattice correlator, which agrees with the new form within 1.2 to
 3.3 percent at `a = 0.7` and `1 fm`.
 
-**Proposed parameters.** The first column is a reference with small errors, and the second is a size
+**Parameters (accepted by Anthony on 2026-12-22).** The first column is a reference with small errors, and the second is a size
 for the first comparison with the Majorana propagation.
 
 | parameter | reference | propagation | dependence of `p cot(delta)` (profile form) |
@@ -237,7 +238,11 @@ for the first comparison with the Majorana propagation.
 | `T` | not required (resolvent) | 1 MeV^-1 | relative error of `G(E)` 1 to 2 percent at `eps = 4`, 7 to 16 percent at `eps = 2` |
 | `dt` | not required | 0.005 MeV^-1 | relative error of `G(E)` 1 percent at `a = 2 fm`, 2 to 7 percent at `a = 1 fm` |
 
-The time scan was made with the constant coupling. The propagation column does not satisfy
+The rows for `T` and `dt` were obtained with the constant coupling. They were repeated with `C(r)` at
+the settled size (`data/stage2_scan_settled.csv`). At `eps = 4`, `T = 1`, and `dt = 0.005`, the
+relative error of the amplitude is between 0.4 and 1.6 percent for both channels, both energies, and
+`l_max = 1` and `2`. Most of it is the error of the finite `T`. At `T = 2` it is at most 0.7 percent.
+The rotation counts are the same as with constant couplings. The propagation column does not satisfy
 `a << b` or `omega >> eps`, and its `p cot(delta)` is not a physical result. It provides a test of
 the propagation against the exact correlator in the same basis. With `N_r = 5` one application of
 `H_2` has 10,100 quartic rotations at `l_max = 1` and 164,630 at `l_max = 2`. A symmetric step

@@ -20,8 +20,9 @@ class Channel(NamedTuple):
     T_z: int
 
     def coupling(self, p):
-        """C_ch of Eq. (channels) in MeV fm^3."""
-        return p.c_s - 3*p.c_t if self.S == 0 else p.c_s + p.c_t
+        """C_ch of Eq. (channels) in MeV fm^3, as an array over the radii if it depends on them."""
+        c_s, c_t = (np.array(c) if np.ndim(c) else c for c in (p.c_s, p.c_t))
+        return c_s - 3*c_t if self.S == 0 else c_s + c_t
 
 
 CHANNELS = {"1S0": Channel(0, 0, 1, 0), "3S1": Channel(1, 1, 0, 0)}
@@ -60,12 +61,18 @@ def _pair_projections(J, M):
     return [(1, -1, h), (-1, 1, h if J == 1 else -h)]
 
 
-def pair_source(p, channel, state="0s", b=None):
-    """O^dag_ST of Eq. (sourceBasis) with the center of mass in the given state."""
+def pair_source(p, channel, state="0s", b=None, weight=1.0):
+    """O^dag_ST of Eq. (sourceBasis) with the center of mass in the given state.
+
+    The wavefunction of the center of mass is multiplied by the weight at each radius. For a coupling
+    that depends on the radius the amplitude requires the weight C_ch(r), since the source is then the
+    pair operator that occurs in the contact interaction (amplitude_from_correlator in tuning.py).
+    """
+    weight = np.broadcast_to(weight, p.n_r)
     b = cm_width(p) if b is None else b
     out = {}
     for n in range(1, p.n_r + 1):
-        phi = float(cm_wavefunction(p.radius(n), b, state))
+        phi = float(cm_wavefunction(p.radius(n), b, state)*weight[n - 1])
         for s1, s2, cs in _pair_projections(channel.S, channel.S_z):
             for t1, t2, ct in _pair_projections(channel.T, channel.T_z):
                 for l, m in orbitals(p.l_max):

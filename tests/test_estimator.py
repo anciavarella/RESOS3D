@@ -5,9 +5,11 @@ import pytest
 from rlm3d.basis import HBARC, M_N, Params
 from rlm3d.estimator import (amplitude, fourier, inverse_from_bubble, momentum, p_cot_delta,
                              p_cot_delta_complex, unitarity_ratio)
-from rlm3d.exact2b import RelativeBasis, evolve
+from rlm3d.exact2b import PairBasis, RelativeBasis, evolve
 from rlm3d.io import ResultsFile, data_name, save_new
-from rlm3d.tuning import channel_amplitude, coupling_profile, target_inverse, tune_constant
+from rlm3d.sources import CHANNELS, pair_source
+from rlm3d.tuning import (E_TUNE, SCATTERING_LENGTH, amplitude_from_correlator, channel_amplitude,
+                          coupling_profile, target_inverse, tune_constant, wigner_couplings)
 
 
 def basis(l_max=2, n_r=10, a=1.0, omega=4.0):
@@ -85,3 +87,28 @@ def test_files(tmp_path):
     f.append(dict(a=0.5, l=1, x=2.0))
     again = ResultsFile(tmp_path/"r.csv", ["a", "l"])
     assert again.has(dict(a=0.5, l=1)) and not again.has(dict(a=0.5, l=2))
+
+
+@pytest.mark.parametrize("name", CHANNELS)
+def test_radial_couplings_in_the_full_hamiltonian(name):
+    """The Hamiltonian with C_S(r) and C_T(r) gives the tuned amplitude of the L = 0 basis."""
+    p = wigner_couplings(Params(a=2.0, n_r=4, l_max=1, omega=4.0, c_s=0, c_t=0))
+    ch, R = CHANNELS[name], RelativeBasis(p)
+    c = ch.coupling(p)
+    assert np.allclose(c, coupling_profile(R, SCATTERING_LENGTH[name]))
+    assert np.ptp(c) > 100
+    B = PairBasis(p, (0, 2*ch.S_z, 2*ch.T_z))
+    v = B.vector(pair_source(p, ch, weight=c))
+    H = B.hamiltonian()
+    ref = evolve(R.hamiltonian(c), R.vector(weight=c), R.vector(weight=c), 0.2, 4)
+    assert np.abs(evolve(H, v, v, 0.2, 4) - ref).max() < 1e-11*abs(ref[0, 0])
+    z = E_TUNE + 1.5*p.omega
+    G = v @ np.linalg.solve(z*np.eye(B.dim) - H.toarray(), v)
+    phi = R.source_profile()
+    T = amplitude_from_correlator(R, G, c, phi, phi)/np.sum(phi**2/R.strength)
+    assert T == pytest.approx(1/target_inverse(E_TUNE, SCATTERING_LENGTH[name], M_N), rel=0.01)
+
+
+def test_number_of_couplings_is_checked():
+    with pytest.raises(ValueError):
+        Params(a=1.0, n_r=3, l_max=0, omega=4.0, c_s=(1.0, 2.0), c_t=0)

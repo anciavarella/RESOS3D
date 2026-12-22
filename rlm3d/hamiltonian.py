@@ -60,10 +60,11 @@ def penalty_matrix(p, n, np_):
 
 
 def contact_matrix(p, n):
-    """V^{n n} of the contact interaction (Eq. Vcontact) in MeV."""
+    """V^{n n} of the contact interaction (Eq. Vcontact) with C_S(r_n) and C_T(r_n), in MeV."""
     one, ss = spin_operators()
+    c_s, c_t = p.couplings(n)
     pref = 1/(p.a*p.radius(n)**2)
-    return assemble(pref*contact_angular(p.l_max), p.c_s*one + p.c_t*ss, one)
+    return assemble(pref*contact_angular(p.l_max), c_s*one + c_t*ss, one)
 
 
 def one_body_terms(p):
@@ -134,10 +135,9 @@ def two_body_terms(p):
     """
     d = p.modes_per_radius
     unit = penalty_matrix(p, 1, 1)      # the penalty is proportional to r_n r_n'
-    angular = contact_matrix(p, 1)      # the contact interaction is proportional to 1/r_n^2
     terms = []
     for n in range(1, p.n_r + 1):
-        terms += same_radius_terms(angular/n**2 + unit*n**2, (n - 1)*d)
+        terms += same_radius_terms(contact_matrix(p, n) + unit*n**2, (n - 1)*d)
     if p.omega != 0:
         for n in range(1, p.n_r + 1):
             for np_ in range(n + 1, p.n_r + 1):

@@ -16,6 +16,12 @@ def params(l_max, n_r, omega=8.0, a=1.0):
     return Params(a=a, n_r=n_r, l_max=l_max, omega=omega, c_s=-300.0, c_t=40.0)
 
 
+def radial_params(n_r):
+    """Couplings that depend on the radius."""
+    return Params(a=1.0, n_r=n_r, l_max=0, omega=8.0, c_s=tuple(-300.0 - 90*n for n in range(n_r)),
+                  c_t=tuple(40.0 + 15*n for n in range(n_r)))
+
+
 def sector(ch):
     return (0, 2*ch.S_z, 2*ch.T_z)
 
@@ -74,11 +80,12 @@ def test_continuous_evolution_in_fock_space(name, n_r):
     assert abs(pair[-1] - pair[0]) > 1e-3
 
 
-@pytest.mark.parametrize("l_max,n_r,form", [(0, 3, "grouped"), (0, 3, "fermion"), (1, 1, "grouped")])
+@pytest.mark.parametrize("p,form", [(params(0, 3), "grouped"), (params(0, 3), "fermion"),
+                                    (params(1, 1), "grouped"), (radial_params(3), "grouped")])
 @pytest.mark.parametrize("name", CHANNELS)
-def test_trotter_step_in_fock_space(name, l_max, n_r, form):
+def test_trotter_step_in_fock_space(name, p, form):
     """The Majorana rotations of trotter_step and the pair rotations give the same correlator."""
-    p, ch = params(l_max, n_r), CHANNELS[name]
+    ch = CHANNELS[name]
     n, steps, dt = p.n_modes, 2, 0.02
     psi = fock_state(pair_source(p, ch), n)
     step = trotter_step(p, dt, form)

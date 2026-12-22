@@ -77,6 +77,7 @@ def legendre_pair(lam, l_max):
         for mu in range(-lam, lam + 1))
 
 
+@lru_cache(maxsize=None)
 def contact_angular(l_max):
     """D, the integral of Y*_1 Y*_2 Y_3 Y_4, as a sum over the pair angular momentum (Eq. Vcontact).
 
@@ -88,4 +89,5 @@ def contact_angular(l_max):
         for M in range(-L, L + 1):
             g = np.array([[gpair(l, m, lp, mp, L, M) for (lp, mp) in o] for (l, m) in o])
             D += np.einsum('ab,cd->abcd', g, g)
+    D.setflags(write=False)     # the array is cached
     return D

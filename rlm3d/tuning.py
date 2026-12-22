@@ -4,16 +4,20 @@ The tuning is made at an energy E_t < 0 and eps = 0, below the threshold of the 
 center of mass in its ground state. The correlator is real there, and the target is the amplitude
 with p cot(delta) = -1/a_s, for which T^-1 = m_N/(4 pi) (1/a_s - sqrt(-m_N E_t)).
 
-tune_constant     One coupling at all radii, which is the settled form of the contact interaction.
-coupling_profile  A coupling C(r_n) for each radius. This form is a proposal of Stage 2 and is not
-                  used by hamiltonian.py.
+coupling_profile  A coupling C(r_n) for each radius, which is the settled form. The profile depends on
+                  a, l_max, omega, and E_t, and has to be computed again if one of them is changed.
+tune_constant     One coupling at all radii. This form is kept for comparison.
 """
+from dataclasses import replace
+
 import numpy as np
 from scipy.optimize import brentq
 
 from .basis import HBARC
+from .exact2b import RelativeBasis
 
 SCATTERING_LENGTH = {"1S0": -23.7, "3S1": 5.42}     # fm
+E_TUNE = -5.0                                       # MeV
 
 
 def target_inverse(E_t, a_s, m_n):
@@ -31,10 +35,24 @@ def channel_amplitude(basis, g, c, left, right):
     norm of the state on the lattice, which is one in the continuum.
     """
     c = np.broadcast_to(c, left.shape)
-    return np.sum(left*c*right/basis.strength) + (c*left) @ g @ (c*right)
+    return amplitude_from_correlator(basis, (c*left) @ g @ (c*right), c, left, right)
 
 
-def tune_constant(basis, a_s, E_t=-5.0, b=None):
+def contact_expectation(basis, c, left, right):
+    """First term of the amplitude, sum_n left C(r_n) right/k_n, which replaces C_ch."""
+    return np.sum(left*c*right/basis.strength)
+
+
+def amplitude_from_correlator(basis, G, c, left, right):
+    """T(E) from the Fourier transform G(E) of the correlator with the sources weighted by C(r).
+
+    For a coupling that depends on the radius, C_ch + C_ch^2 G(E) is replaced by
+    <left|C|right> + G(E), where the two sources of the correlator contain C(r).
+    """
+    return contact_expectation(basis, c, left, right) + np.asarray(G)
+
+
+def tune_constant(basis, a_s, E_t=E_TUNE, b=None):
     """The constant coupling and the number of couplings in the scanned range with the same amplitude.
 
     The solution next to the value from T^-1 = 1/C - I(E_t) is returned, or None if there is none.
@@ -61,7 +79,7 @@ def tune_constant(basis, a_s, E_t=-5.0, b=None):
     return min(roots, key=lambda c: abs(1/c - 1/guess)), len(roots)
 
 
-def coupling_profile(basis, a_s, E_t=-5.0, b=None, floor=1e-2):
+def coupling_profile(basis, a_s, E_t=E_TUNE, b=None, floor=1e-2):
     """C(r_n) for which the 0s state has the target amplitude at E_t without a transition to other states.
 
     The condition is (1/C(r) - I(E_t)) phi_0s = T^-1 phi_0s at every radius, where I(E_t) is the
@@ -75,3 +93,14 @@ def coupling_profile(basis, a_s, E_t=-5.0, b=None, floor=1e-2):
     loop = basis.strength*(g0 @ phi)
     x = target_inverse(E_t, a_s, p.m_n) + loop[:last + 1]/phi[:last + 1]
     return 1/np.concatenate([x, np.full(p.n_r - last - 1, x[-1])])
+
+
+def wigner_couplings(p, E_t=E_TUNE):
+    """The parameters p with the tuned couplings C_S(r_n) and C_T(r_n).
+
+    The profiles of the two channels are inverted with C_S = (C_1S0 + 3 C_3S1)/4 and
+    C_T = (C_3S1 - C_1S0)/4 (Eq. channels). The couplings of the argument are not used.
+    """
+    basis = RelativeBasis(p)
+    c = {ch: coupling_profile(basis, a_s, E_t) for ch, a_s in SCATTERING_LENGTH.items()}
+    return replace(p, c_s=tuple((c["1S0"] + 3*c["3S1"])/4), c_t=tuple((c["3S1"] - c["1S0"])/4))

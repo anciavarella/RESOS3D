@@ -174,15 +174,16 @@ class RelativeBasis:
         self.strength = 1/(4*np.pi*p.a*self.r**2)       # k_n in fm^-3
 
     def hamiltonian(self, c_ch):
-        """Sparse Hamiltonian of the channel with the coupling c_ch in MeV fm^3."""
-        return (self.H0 + c_ch*(self.X @ sp.diags(self.strength) @ self.X.T)).tocsr()
+        """Sparse Hamiltonian of the channel with the coupling c_ch(r_n), or a constant, in MeV fm^3."""
+        return (self.H0 + self.X @ sp.diags(c_ch*self.strength) @ self.X.T).tocsr()
 
     def source_profile(self, state="0s", b=None):
         """phi(r_n), the coefficients of the source in the states |x_n>."""
         return cm_wavefunction(self.r, cm_width(self.p) if b is None else b, state)
 
-    def vector(self, state="0s", b=None):
-        return self.X @ self.source_profile(state, b)
+    def vector(self, state="0s", b=None, weight=1.0):
+        """Source with the center-of-mass wavefunction multiplied by the weight at each radius."""
+        return self.X @ (weight*self.source_profile(state, b))
 
     def free_resolvent(self, z):
         """Matrix <x_n| (z - H_0)^(-1) |x_n'> at the complex energy z in MeV."""

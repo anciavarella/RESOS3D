@@ -1,7 +1,8 @@
 """Scans of the numerical parameters with the exact two-nucleon reference (Stage 2 of PLAN.md).
 
     python scripts/scan_reference.py basis     a, l_max, omega, eps, and the wall position
-    python scripts/scan_reference.py time      evolution time T and Trotter step dt
+    python scripts/scan_reference.py time      evolution time T and Trotter step dt, constant coupling
+    python scripts/scan_reference.py settled   the same with C(r) and the settled parameters
 
 Each row is appended to data/stage2_scan_<part>.csv when it is finished, and the rows that are
 already in the file are skipped. No truncation of an operator occurs in these calculations.
@@ -27,11 +28,10 @@ from rlm3d.estimator import (fourier, p_cot_delta, p_cot_delta_complex, unitarit
 from rlm3d.exact2b import PairBasis, RelativeBasis, evolve  # noqa: E402
 from rlm3d.io import ResultsFile  # noqa: E402
 from rlm3d.sources import CHANNELS, cm_width, pair_source  # noqa: E402
-from rlm3d.tuning import (SCATTERING_LENGTH, channel_amplitude, coupling_profile,  # noqa: E402
-                          tune_constant)
+from rlm3d.tuning import (E_TUNE, SCATTERING_LENGTH, amplitude_from_correlator,  # noqa: E402
+                          channel_amplitude, coupling_profile, tune_constant, wigner_couplings)
 
 ENERGIES = (5.0, 10.0)
-E_TUNE = -5.0
 
 LARGE = dict(a=1.0, wall=24.0, l_max=16, omega=4.0, eps=2.0)
 SMALL = dict(a=1.0, wall=10.0, l_max=2, omega=4.0, eps=2.0)
@@ -130,7 +130,47 @@ def scan_time():
         print("time scan", l_max, a, flush=True)
 
 
+def scan_settled():
+    """T and dt at the settled size a = 2 fm, N_r = 5, omega = 4 MeV, with C_S(r) and C_T(r).
+
+    The sources contain C(r). The errors of the amplitude T(E) include the contact term.
+    """
+    out = ResultsFile(ROOT/"data/stage2_scan_settled.csv", ["l_max", "channel", "eps", "T", "dt", "E"])
+    for l_max in (1, 2):
+        p = wigner_couplings(Params(a=2.0, n_r=5, l_max=l_max, omega=4.0, c_s=0, c_t=0))
+        R = RelativeBasis(p)
+        phi, shift = R.source_profile(), 1.5*p.omega
+        for name, ch in CHANNELS.items():
+            c = ch.coupling(p)
+            v = R.vector(weight=c)
+            B = PairBasis(p, (0, 2*ch.S_z, 2*ch.T_z))
+            w = B.vector(pair_source(p, ch, weight=c))
+            g = {(E, eps): R.dress(R.free_resolvent(E + shift + 1j*eps), c)
+                 for E in ENERGIES for eps in (2.0, 4.0)}
+            for t_max in (0.5, 1.0, 2.0):
+                n = round(t_max/0.00125)
+                corr = {0.0: (n, evolve(R.hamiltonian(c), v, v, t_max, n)[:, 0])}
+                for dt in (0.01, 0.005, 0.0025):
+                    k = round(t_max/dt)
+                    corr[dt] = (k, B.trotter_correlator(w, w, dt, k)[:, 0])
+                for dt, (k, x) in corr.items():
+                    for eps in (2.0, 4.0):
+                        G = fourier(np.linspace(0, t_max, k + 1), x, ENERGIES, eps, shift)
+                        for E, Gx in zip(ENERGIES, G):
+                            T = amplitude_from_correlator(R, Gx, c, phi, phi)
+                            exact = channel_amplitude(R, g[E, eps], c, phi, phi)
+                            y, y0 = (p_cot_delta_complex(1/t, E, eps) for t in (T, exact))
+                            row = dict(l_max=l_max, channel=name, eps=eps, T=t_max, dt=dt, E=E,
+                                       err_G=float(f"{abs(Gx/((c*phi) @ g[E, eps] @ (c*phi)) - 1):.3e}"),
+                                       err_amplitude=float(f"{abs(T/exact - 1):.3e}"),
+                                       pcot_re=round(y.real, 4), pcot_im=round(y.imag, 4),
+                                       exact_re=round(y0.real, 4), exact_im=round(y0.imag, 4))
+                            if not out.has(row):
+                                out.append(row)
+            print("settled", l_max, name, np.round(c, 1), flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("part", choices=["basis", "time"])
-    {"basis": scan_basis, "time": scan_time}[ap.parse_args().part]()
+    ap.add_argument("part", choices=["basis", "time", "settled"])
+    {"basis": scan_basis, "time": scan_time, "settled": scan_settled}[ap.parse_args().part]()
