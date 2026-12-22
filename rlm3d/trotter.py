@@ -63,28 +63,49 @@ def group_key(term):
     return ("pair",) + support
 
 
-def two_body_factors(terms, form="grouped"):
-    """Factors of H_2 in the order of the first appearance of each group."""
+def two_body_groups(terms, form="grouped"):
+    """Lists of the fermion terms of each factor of H_2, in the order of the factors.
+
+    The groups are in the order of their first appearance. The monomials are not computed, so this
+    list is also used for the exact reference at sizes for which the expansion is slow.
+    """
     if form not in FORMS:
         raise ValueError(f"form has to be one of {FORMS}")
     groups = {}
     for t in terms:
         groups.setdefault(group_key(t), []).append(t)
     if form == "grouped":
-        return [make_factor(g) for g in groups.values()]
-    return [make_factor([t]) for g in groups.values() for t in g]
+        return list(groups.values())
+    return [[t] for g in groups.values() for t in g]
+
+
+def two_body_factors(terms, form="grouped"):
+    """Factors of H_2 with their rotations."""
+    return [make_factor(g) for g in two_body_groups(terms, form)]
+
+
+def symmetric_order(h1, h2, dt):
+    """Pairs (factor, time) of the symmetric step for the factors h1 of H_1 and h2 of H_2.
+
+    The factors of H_2 are applied for dt/2 in one order and for dt/2 in the opposite order, with
+    the two adjacent copies of the last factor combined.
+    """
+    half = [(f, dt/2) for f in h1] + [(f, dt/2) for f in h2[:-1]]
+    middle = [(h2[-1], dt)] if h2 else []
+    return half + middle + half[::-1]
+
+
+def trotter_terms(p, dt, form="grouped"):
+    """The symmetric step as pairs (list of fermion terms, time), without the Majorana form."""
+    return symmetric_order([[t] for t in one_body_terms(p)],
+                           two_body_groups(two_body_terms(p), form), dt)
 
 
 def trotter_step(p, dt, form="grouped"):
     """Symmetric step exp(-i H_1 dt/2) exp(-i H_2 dt) exp(-i H_1 dt/2) (Eq. trotter).
 
-    The factors of H_2 are applied for dt/2 in one order and for dt/2 in the opposite order, with
-    the two adjacent copies of the last factor combined. H_1 contains the one-body terms. The
-    quadratic monomials from normal ordering remain in the two-body factors, since a two-body factor
-    would otherwise change the vacuum by a phase.
+    H_1 contains the one-body terms. The quadratic monomials from normal ordering remain in the
+    two-body factors, since a two-body factor would otherwise change the vacuum by a phase.
     """
-    h1 = [make_factor([t]) for t in one_body_terms(p)]
-    h2 = two_body_factors(two_body_terms(p), form)
-    half = [(f, dt/2) for f in h1] + [(f, dt/2) for f in h2[:-1]]
-    middle = [(h2[-1], dt)] if h2 else []
-    return Step(half + middle + half[::-1])
+    return Step(symmetric_order([make_factor([t]) for t in one_body_terms(p)],
+                                two_body_factors(two_body_terms(p), form), dt))

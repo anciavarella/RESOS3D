@@ -33,7 +33,9 @@ Each session updates the line of its stage on its branch.
 - Stage 1 (basis, Hamiltonian, and Majorana form). Code and tests completed on 2026-12-22 on the
   branch `stage-1-hamiltonian`. Anthony chose the grouped form of the Trotter factors with the counts
   below.
-- Stage 2 (exact two-body reference, sources, and estimator). Not started.
+- Stage 2 (exact two-body reference, sources, and estimator). Code, tests, and scans completed on
+  2026-12-22 on the branch `stage-2-reference`. The form of the coupling and the numerical parameters
+  are open (section "Results of Stage 2").
 - Stage 3 (dictionary engine and measurement). Not started.
 - Stage 4 (fast engine). Not started.
 - Stage 5 (second operator basis). Not started.
@@ -98,6 +100,7 @@ rlm3d/
   sources.py      O_ST in the basis, 0s and 1s center-of-mass sources, readout weights
   exact2b.py      two-nucleon basis, sparse H, continuous-time and Trotter evolution of <0| O
   estimator.py    G(E), T(E), p cot(delta), unitarity check, free bubble
+  tuning.py       tuning of the couplings on the exact correlator
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -177,13 +180,69 @@ and store all parameters, the correlator, and the truncation record.
   - Agreement with dense evolution in the full Fock space at 8 to 12 modes (`1e-11`).
   - The Trotter result converges to the continuous-time result as `dt^2`.
   - The spin and isospin components of each channel give the same correlator.
-  - At `omega = 0` and `C = 0`, the center-of-mass factor `(1 + i t/(M b^2))^(-3/2)` is
-    reproduced within the lattice and `l_max` errors, which are reported.
+  - At `omega = 0` and `C = 0`, the center-of-mass factor `(1 + i t/(2 M b^2))^(-3/2)` is
+    reproduced within the lattice and `l_max` errors, which are reported. (The factor was corrected
+    in Stage 2, see "Results of Stage 2".)
 - Scan for the numerical parameters. `a`, `l_max`, `omega`, `epsilon`, `T`, `dt`, and the wall
   position are varied with the reference only, with the conditions `a << b << R`,
   `omega >> epsilon`, and `l_max >~ R sqrt(M omega)`. The session ends with a table of proposed
   values and the dependence of `p cot(delta)` on each. Anthony settles the values, and they are
   recorded in `CLAUDE.md`.
+
+### Results of Stage 2
+
+The scans are in `data/stage2_scan_basis.csv` and `data/stage2_scan_time.csv` and are produced by
+`scripts/scan_reference.py`. No operator truncation occurs in them. The tuning uses
+`a_s = 5.42 fm` (3S1) and `a_s = -23.7 fm` (1S0) at `E = -5 MeV`. These targets were chosen by the
+session and are to be confirmed. For a constant `p cot(delta)`, the exact values are
+`-1/a_s = -0.185` and `0.042 fm^-1`. The values below are
+`-(4 pi/m) T^-1 + i p` at the energy `E + i eps`, for which the exact result is real and does not
+depend on `eps`. The settled estimator `-(4 pi/m) Re T^-1` differs from the real part by
+`Im sqrt(m (E + i eps))`, which is 0.07 fm^-1 at `E = 5 MeV` and `eps = 2 MeV`.
+
+**A constant coupling does not reproduce the target.** With one `l_max` at all radii, the transverse
+resolution of the contact interaction is `r/l_max`. Therefore, the ultraviolet cutoff depends on the
+position of the pair, and the coupling that corresponds to a given scattering length depends on the
+radius. The table shows 3S1 at `a = 1 fm`, `omega = 4 MeV`, `eps = 2 MeV`, and a wall at 24 fm, in
+fm^-1. In the profile form, `C(r_n)` is determined at every radius by the condition that the `0s`
+state has the target amplitude at the tuning energy without a transition to other center-of-mass
+states (`tuning.py`).
+
+| `l_max` | constant, `E = 5` | constant, `E = 10` | profile, `E = 5` | profile, `E = 10` |
+|---|---|---|---|---|
+| 2 | -0.249 - 0.071i | -0.229 - 0.233i | -0.110 - 0.033i | -0.058 - 0.038i |
+| 4 | -0.358 - 0.101i | -0.422 - 0.346i | -0.147 - 0.030i | -0.117 - 0.031i |
+| 8 | -0.429 - 0.121i | -0.556 - 0.382i | -0.170 - 0.026i | -0.158 - 0.022i |
+| 16 | -0.459 - 0.128i | -0.620 - 0.395i | -0.183 - 0.023i | -0.183 - 0.023i |
+| 24 | -0.466 - 0.129i | -0.635 - 0.397i | -0.187 - 0.023i | -0.188 - 0.024i |
+
+The deviation of the constant form increases with `l_max`, and several constant couplings give the
+same amplitude at the tuning energy. The profile does not change the number of rotations.
+
+**Center-of-mass factor.** For `phi_0s` proportional to `exp(-R^2/(2 b^2))`, the factor of a free
+center of mass is `(1 + i t/(2 M b^2))^(-3/2)`. The form with `M b^2` in place of `2 M b^2` that was
+recorded before is excluded by the lattice correlator, which agrees with the new form within 1.2 to
+3.3 percent at `a = 0.7` and `1 fm`.
+
+**Proposed parameters.** The first column is a reference with small errors, and the second is a size
+for the first comparison with the Majorana propagation.
+
+| parameter | reference | propagation | dependence of `p cot(delta)` (profile form) |
+|---|---|---|---|
+| `a` | 1 fm | 2 fm | reference: real part -0.172 to -0.192 for `a = 0.75` to 2 fm, magnitude of the imaginary part 0.01 to 0.13 |
+| `l_max` | 16 | 1, then 2 | see the table above |
+| `omega` | 4 MeV (`b = 2.3 fm`) | 4 MeV | reference: -0.163 to -0.204 at `E = 5` for `omega = 1` to 8 MeV |
+| `eps` | 2 MeV | 4 MeV | reference: -0.158 to -0.183 at `E = 5` for `eps = 1` to 4 MeV |
+| wall | 24 fm | 10 fm (`N_r = 5`) | reference: 0.001 to 0.002 between 24 and 30 fm, 0.06 at 12 fm and `E = 10` |
+| `T` | not required (resolvent) | 1 MeV^-1 | relative error of `G(E)` 1 to 2 percent at `eps = 4`, 7 to 16 percent at `eps = 2` |
+| `dt` | not required | 0.005 MeV^-1 | relative error of `G(E)` 1 percent at `a = 2 fm`, 2 to 7 percent at `a = 1 fm` |
+
+The time scan was made with the constant coupling. The propagation column does not satisfy
+`a << b` or `omega >> eps`, and its `p cot(delta)` is not a physical result. It provides a test of
+the propagation against the exact correlator in the same basis. With `N_r = 5` one application of
+`H_2` has 10,100 quartic rotations at `l_max = 1` and 164,630 at `l_max = 2`. A symmetric step
+requires about twice this number, and `T = 1` requires 200 steps. The values of `delta` and `k_max`
+require the engine of Stage 3.
 
 ## Stage 3. Dictionary engine and measurement (branch `stage-3-dict-engine`)
 

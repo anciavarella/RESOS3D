@@ -5,8 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project status
 
 The code is written in the stages of `PLAN.md`, with one cloud session per stage. The package
-`rlm3d/` contains the basis, the Hamiltonian, its Majorana form, and the Trotter factors (Stage 1).
-No propagation code exists yet. Read `PLAN.md` before any work, and follow its rules for cloud
+`rlm3d/` contains the basis, the Hamiltonian, its Majorana form, and the Trotter factors (Stage 1),
+and the sources, the exact two-nucleon reference, the estimator, and the tuning (Stage 2). No
+propagation code exists yet. Read `PLAN.md` before any work, and follow its rules for cloud
 sessions. Add further commands to the list below when they are introduced. Each open decision below
 is settled with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for
 him.
@@ -15,10 +16,13 @@ him.
 
 All commands are run from the root of the repository.
 
-- `python -m pytest` runs all tests (about 40 seconds). `python -m pytest tests/test_majorana.py`
+- `python -m pytest` runs all tests (about 80 seconds). `python -m pytest tests/test_majorana.py`
   runs one file.
 - `python scripts/count_rotations.py [--out FILE]` counts the factors and rotations of `H_2` for
   `l_max <= 2`. An existing file is not overwritten.
+- `python scripts/scan_reference.py basis` and `python scripts/scan_reference.py time` produce the
+  scans of Stage 2 in `data/`. Rows that are already in the files are skipped. Set
+  `OMP_NUM_THREADS=1` when several scripts run at the same time.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -146,7 +150,8 @@ These points follow from the goals above and constrain any implementation.
   two-body term couples all pairs of radii and is expected to dominate the cost of the propagation.
   Therefore, at small basis sizes, it is compared with the case `omega = 0`, where the center of
   mass is free and its motion is divided out analytically. For a Gaussian center-of-mass source of
-  width `b`, the factor is `(1 + i t/(M b^2))^(-3/2)`. With the penalty, `omega` is chosen in the
+  width `b`, the factor is `(1 + i t/(2 M b^2))^(-3/2)` (corrected in Stage 2, for a source
+  proportional to `exp(-R^2/(2 b^2))`). With the penalty, `omega` is chosen in the
   window `b = (M omega)^(-1/2) >> a`, `omega >> epsilon`, and `l_max >~ R(T) sqrt(M omega)`. The
   independence of `p cot(delta)` from `omega` is used as a systematic check.
 - One pion exchange (after the first milestone). The local potential
@@ -209,8 +214,16 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Numerical parameters for the first milestone (Stage 2). These are `a`, `l_max`, `omega`, `b`,
-  `epsilon`, `T`, `dt`, `delta`, `k_max`, and the wall position of the finite lattice used for the
+- Coupling of the contact interaction (Stage 2). With a single `l_max` at all radii the ultraviolet
+  cutoff `l_max/r` depends on the radius, and constant `C_S` and `C_T` do not reproduce a constant
+  `p cot(delta)` at any `l_max` that was tested. Couplings `C_S(r_n)` and `C_T(r_n)` that depend on
+  the radius approach the target (within 0.003 fm^-1 in the real part and 0.024 fm^-1 in the
+  imaginary part at `l_max = 24`). The numbers are in `PLAN.md`, "Results of Stage 2". The
+  Hamiltonian contains only constant couplings until this is settled.
+- Tuning of the couplings (Stage 2). The scattering lengths 5.42 fm and -23.7 fm and the tuning
+  energy -5 MeV were used in the scans and are to be confirmed.
+- Numerical parameters for the first milestone (Stage 2). Proposed values are in `PLAN.md`.
+  These are `a`, `l_max`, `omega`, `b`, `epsilon`, `T`, `dt`, `delta`, `k_max`, and the wall position of the finite lattice used for the
   exact reference.
 - Structure of the propagation engine (Stage 3, `PROPAGATION_OPTIMIZATIONS.md`, Section 4). One
   Trotter step contains a rotation for every monomial of `H_2`, so a scan of all stored monomials
