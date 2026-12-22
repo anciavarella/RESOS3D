@@ -1,0 +1,7 @@
+l_max,block,terms_density,terms_hop,terms_pair,fermion_factors,grouped_factors,fermion_len2,fermion_len4,grouped_len2,grouped_len4,merged_len2,merged_len4
+0,one radius,6,0,1,7,2,12,14,4,14,4,14
+0,pair of radii,0,0,0,0,0,0,0,0,0,0,0
+1,one radius,108,0,104,212,99,216,940,16,868,16,868
+1,pair of radii,0,0,96,96,80,0,768,0,576,0,576
+2,one radius,534,108,1885,2527,1776,1284,15830,36,14494,36,14494
+2,pair of radii,0,0,1536,1536,1280,0,12288,0,9216,0,9216

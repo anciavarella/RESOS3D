@@ -4,11 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-This directory contains no simulation code yet. The code is written in the stages of `PLAN.md`,
-with one cloud session per stage. Read `PLAN.md` before any work, and follow its rules for cloud
-sessions. The tests are run with `pytest` once the first stage exists. Add further commands to this
-file when they are introduced. Each open decision below is settled with Anthony at the stage that
-`PLAN.md` assigns to it, and a session does not choose for him.
+The code is written in the stages of `PLAN.md`, with one cloud session per stage. The package
+`rlm3d/` contains the basis, the Hamiltonian, its Majorana form, and the Trotter factors (Stage 1).
+No propagation code exists yet. Read `PLAN.md` before any work, and follow its rules for cloud
+sessions. Add further commands to the list below when they are introduced. Each open decision below
+is settled with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for
+him.
+
+## Commands
+
+All commands are run from the root of the repository.
+
+- `python -m pytest` runs all tests (about 40 seconds). `python -m pytest tests/test_majorana.py`
+  runs one file.
+- `python scripts/count_rotations.py [--out FILE]` counts the factors and rotations of `H_2` for
+  `l_max <= 2`. An existing file is not overwritten.
+- `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
 
@@ -192,7 +203,9 @@ Each of these is settled with Anthony at the stage named, and the outcome is rec
   particle number, so a product of rotations of the merged monomials `h_Q Gamma_Q` does not leave
   the vacuum invariant and does not act within the two-nucleon sector. The recommended form takes
   the Hermitian fermion terms as the factors, each applied as its commuting rotations. Stage 1
-  reports the number of rotations of both forms.
+  found a third form, in which commuting fermion terms are grouped into one factor. It conserves the
+  particle number and has the merged number of rotations. The counts are in `PLAN.md`, and
+  `rlm3d/trotter.py` contains the forms `fermion` and `grouped`.
 - Numerical parameters for the first milestone (Stage 2). These are `a`, `l_max`, `omega`, `b`,
   `epsilon`, `T`, `dt`, `delta`, `k_max`, and the wall position of the finite lattice used for the
   exact reference.

@@ -30,7 +30,9 @@ numbers, and does not choose for Anthony.
 Each session updates the line of its stage on its branch.
 
 - Stage 0 (preparation of the repository). Files prepared on 2026-12-22.
-- Stage 1 (basis, Hamiltonian, and Majorana form). Not started.
+- Stage 1 (basis, Hamiltonian, and Majorana form). Code and tests completed on 2026-12-22 on the
+  branch `stage-1-hamiltonian`. The choice of the Trotter factors is open and is made by Anthony
+  with the counts below.
 - Stage 2 (exact two-body reference, sources, and estimator). Not started.
 - Stage 3 (dictionary engine and measurement). Not started.
 - Stage 4 (fast engine). Not started.
@@ -52,6 +54,33 @@ one-body term). Each factor is an exact product of at most 8 commuting rotations
 vacuum. The exact reference applies the same factor as a small rotation in the two-nucleon basis.
 The cost is a larger number of rotations than the merged count of Table I of the note. Stage 1
 reports both counts for `l_max <= 2`, and Anthony confirms the choice before Stage 2 is started.
+
+### Counts obtained in Stage 1
+
+The table gives the number of quartic rotations in one application of `H_2` (contact and penalty).
+The numbers were obtained with `scripts/count_rotations.py` and are stored in
+`data/rotation_counts.csv`. The total for `N_r` radii is `N_r` times the first number plus
+`N_r (N_r - 1)/2` times the second.
+
+| `l_max` | block | fermion terms | rotations, one factor per term | rotations, grouped terms | merged monomials |
+|---|---|---|---|---|---|
+| 0 | one radius | 7 | 14 | 14 | 14 |
+| 0 | pair of radii | 0 | 0 | 0 | 0 |
+| 1 | one radius | 212 | 940 | 868 | 868 |
+| 1 | pair of radii | 96 | 768 | 576 | 576 |
+| 2 | one radius | 2,527 | 15,830 | 14,494 | 14,494 |
+| 2 | pair of radii | 1,536 | 12,288 | 9,216 | 9,216 |
+
+The grouped form was not part of the plan. The fermion terms on the same four modes are sums of the
+same 8 monomials, and these monomials commute. The same holds for the terms
+`n_b (c^dag_a c_c + h.c.)` with equal `a, c` and different `b`, and for all terms `n_a n_b`.
+Therefore, the terms of each group can be applied as one factor in which equal monomials are merged.
+Each factor conserves the particle number and gives zero on the vacuum, and the number of rotations
+is equal to the merged count. It is the same unitary operator as the form with one factor per term
+in the order of the groups. A product of the rotations of the merged monomials is therefore
+excluded only if the rotations of different groups are interleaved.
+
+`trotter.py` contains both forms, and the form is a required argument without a default.
 
 ## File layout
 
