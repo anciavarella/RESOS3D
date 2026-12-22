@@ -219,6 +219,10 @@ These points follow from the goals above and constrain any implementation.
   couplings are tuned such that the amplitude between states with zero momentum at `E = -5 MeV` is
   that of the continuum (condition `forward`). The regulator is `R_0 = 1.2 fm`. The accurate reference
   uses `a = 0.6 fm`, `l_max = 16`, `omega = 4 MeV`, `epsilon = 2 MeV`, and a wall at 24 fm.
+- Estimator for 3S1 and wall with one pion exchange (2026-12-22, `PLAN.md`, "Results of Stage 9"). For 3S1
+  the matrix of amplitudes contains the states `1s` and `0d` of the center of mass, and the `0s` part of `p K^-1`
+  is used (`rlm3d/cm_mixing.py`, estimator `coupled`). The estimator `full` with the `0s` state alone is reported
+  as a check and is used for 1S0. The wall is at 36 fm for energies above 10 MeV and at 24 fm below.
 - Parameters of the propagation with one pion exchange (2026-12-22, `PLAN.md`, "Results of Stage 8"). The
   engine is compared with the reference for `T = 2 MeV^-1`, `epsilon = 4 MeV`, and the extrapolation in
   `dt^2` from `dt = 0.0025` and `0.00125 MeV^-1`. The largest size is `a = 1 fm`, `N_r = 10`, and
@@ -279,9 +283,6 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Estimator and wall for 3S1 with one pion exchange (Stage 9). The inclusion of the `1s` and `0d` states of the
-  center of mass (`rlm3d/cm_mixing.py`) and a wall at 36 fm above 10 MeV are proposed (`PLAN.md`, "Results of
-  Stage 9").
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The

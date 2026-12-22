@@ -40,14 +40,14 @@ def column(rows, key):
     return [r[key] for r in rows]
 
 
-def phase():
-    """Phase shifts, 3D1, and the mixing angle at the settled parameters."""
+def phase(wall=24.0):
+    """Phase shifts, 3D1, and the mixing angle at the settled parameters for one position of the wall."""
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 5))
     E = np.linspace(0.3, 20, 80)
     for ch in ("3S1", "1S0"):
         c = Continuum(ch, BASE["r_0"], SCATTERING_LENGTH[ch])
         x = np.array([phase_shifts(c.p_cot_delta(e), e) for e in E])
-        rows = results(ch)
+        rows = results(ch, wall=wall)
         ax.plot(E, x[:, 0], color=COLOR[ch])
         for tag, mark, face in (("single", "^", "none"), ("coupled", "o", None)):
             ax.plot(column(rows, "E"), column(rows, f"delta0_{tag}"), mark, color=COLOR[ch], mfc=face,
@@ -129,7 +129,9 @@ def deuteron():
     return fig
 
 
-FIGURES = {"ope_phase_shifts_a0.6_l16_om4_R1.2": phase, "ope_cm_mixing_a0.6_l16_R1.2": mixing,
+FIGURES = {"ope_phase_shifts_a0.6_l16_om4_R1.2": phase,
+           "ope_phase_shifts_a0.6_l16_om4_R1.2_wall36": lambda: phase(36.0),
+           "ope_cm_mixing_a0.6_l16_R1.2": mixing,
            "ope_engine_exact_a1_l2_Nr10_T2": engine, "ope_deuteron_energy_om4": deuteron}
 
 if __name__ == "__main__":

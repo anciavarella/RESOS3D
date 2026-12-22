@@ -52,7 +52,7 @@ Each session updates the line of its stage on its branch.
   merged into `main`. The proposal in "Results of Stage 7" was accepted by Anthony on 2026-12-22.
 - Stage 8 (propagation with one pion exchange). Code, tests, and measurements completed on 2026-12-22 and
   merged (section "Results of Stage 8").
-- Stage 9 (results with one pion exchange). Completed on 2026-12-22 on the branch `stage-9-ope-results`
+- Stage 9 (results with one pion exchange). Completed and merged on 2026-12-22
   (section "Results of Stage 9" and `writeup/ope_results_note.tex`).
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -767,11 +767,13 @@ those of the S wave element of `p K^-1` from the continuum at `E + i epsilon`, i
   excited states (107.1 and 106.5 degrees, compared with 107.3).
 - In 1S0 this mixing is small, and it is not the reason for the deviation.
 - Wall. For `E <= 20 MeV` the deviation in 1S0 is 0.046, 0.027, and 0.026 for a wall at 24, 36, and 48 fm.
+  With a wall at 36 fm the largest deviation of the phase shifts between 10 and 20 MeV decreases from 3.2 to
+  1.5 degrees in 1S0 and from 3.9 to 2.0 degrees in 3S1 (`coupled`).
 - Fast engine at `a = 1 fm`, `N_r = 10`, and `l_max = 2`. The largest error of `p K^-1` for `E <= 20 MeV` is 0.010
   and 0.0024 for `dt = 0.0025` and `0.00125`, and 0.0003 after the extrapolation.
 
-**Open for Anthony.** Use of the estimator `coupled` for 3S1 (32 sources in place of 9), and a wall at 36 fm in
-place of 24 fm for energies above 10 MeV.
+**Decisions (2026-12-22).** The estimator `coupled` is used for 3S1 (32 sources in place of 9), and the estimator
+with the `0s` state alone is reported as a check. The wall is at 36 fm for energies above 10 MeV.
 
 ## After the milestone (not planned in detail)
 
