@@ -48,9 +48,8 @@ Each session updates the line of its stage on its branch.
   on 2026-12-22 on the branch `stage-6-milestone`. The form of the estimator at finite `epsilon` was
   settled on 2026-12-22 (section "Results of Stage 6"). Merged into `main`.
 - Stage 7 (one pion exchange in the exact reference). Code, tests, scans, and the note
-  `writeup/ope_estimator_note.tex` completed on 2026-12-22 on the branch `stage-7-ope-reference`. The
-  estimator, the tuning condition, and the parameters are proposed in "Results of Stage 7" and are not
-  settled.
+  `writeup/ope_estimator_note.tex` completed on 2026-12-22 on the branch `stage-7-ope-reference` and
+  merged into `main`. The proposal in "Results of Stage 7" was accepted by Anthony on 2026-12-22.
 - Stages 8 and 9 (one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion exchange").
   Not started.
 
@@ -655,7 +654,7 @@ fm^-1. The energy of the deuteron in the continuum is -1.940 MeV.
 between `a = 1` and 0.5 fm. Therefore, the value at `a = 1 fm` is a cancellation, and `l_max` has to be
 increased when `a` is decreased.
 
-**Proposal.** The full estimator with four momenta, the condition `forward`, `R_0 = 1.2 fm`, `a = 0.6 fm`,
+**Proposal (accepted on 2026-12-22).** The full estimator with four momenta, the condition `forward`, `R_0 = 1.2 fm`, `a = 0.6 fm`,
 `l_max = 16`, `omega = 4 MeV`, `epsilon = 2 MeV`, and a wall at 24 fm for the reference. The full
 estimator requires one source for each momentum and partial wave in addition to the point source, which are
 9 correlators for 3S1 and 5 for 1S0. The size of the test of the propagation in Stage 8 is smaller and is

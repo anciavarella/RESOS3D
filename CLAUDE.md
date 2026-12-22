@@ -206,6 +206,12 @@ These points follow from the goals above and constrain any implementation.
   Schrodinger equation in the continuum with the same regulated potential and a short-range term
   fitted to `a_s`. The energy of the deuteron is a prediction. 1S0 is done before 3S1 with its
   coupling to 3D1.
+- Estimator and parameters with one pion exchange (2026-12-22, `PLAN.md`, "Results of Stage 7"). The
+  sources contain the full potential and the relative motion at four fixed momenta, and the amplitude is
+  interpolated to the momentum of the energy (`rlm3d/ope_estimator.py`, estimator `full`). The
+  couplings are tuned such that the amplitude between states with zero momentum at `E = -5 MeV` is
+  that of the continuum (condition `forward`). The regulator is `R_0 = 1.2 fm`. The accurate reference
+  uses `a = 0.6 fm`, `l_max = 16`, `omega = 4 MeV`, `epsilon = 2 MeV`, and a wall at 24 fm.
 - Propagation and references. The method under study is Heisenberg propagation of `O(t)` as a sum
   of Majorana monomials, without any vacuum-aware pruning. In the single-mode basis
   `{c, c^dag, n, 1-n}`, every product that contains `c^dag` or `n` on some mode gives zero in
@@ -262,10 +268,6 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Estimator, tuning condition, and parameters with one pion exchange (Stage 7). The proposal is the
-  estimator with sources that contain the full potential at four fixed momenta, the tuning of the
-  amplitude at zero momentum, `R_0 = 1.2 fm`, `a = 0.6 fm`, and `l_max = 16` (`PLAN.md`, "Results of
-  Stage 7").
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
