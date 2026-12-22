@@ -37,12 +37,13 @@ Each session updates the line of its stage on its branch.
   2026-12-22 on the branch `stage-2-reference`. Anthony settled the coupling `C(r)`, the tuning
   targets, and the numerical parameters (section "Results of Stage 2").
 - Stage 3 (dictionary engine and measurement). Code, tests, and measurements completed on 2026-12-22
-  on the branch `stage-3-dict-engine`. The structure of the fast engine and the truncation parameters
+  on the branch `stage-3-dict-engine`. The truncation parameters of the Majorana propagation
   are open (section "Results of Stage 3").
-- Stage 4 (fast engine). Not started.
+- Stage 4 (fast engine). Anthony chose the basis `{1, c, c^dag, c^dag c}` for the fast engine. Code,
+  tests, and measurements completed on 2026-12-22 on the branch `stage-4-numba-engine`, after Stage 5
+  (section "Results of Stage 4").
 - Stage 5 (second operator basis). Derivation, code, tests, and comparison completed on 2026-12-22 on
-  the branch `stage-5-opbasis`, before Stage 4. The purpose of Stage 4 is open (section "Results of
-  Stage 5").
+  the branch `stage-5-opbasis`, before Stage 4 (section "Results of Stage 5").
 - Stage 6 (first milestone). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -108,7 +109,7 @@ rlm3d/
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
-  prop_numba/     fast engine (Stage 4)
+  prop_numba.py   fast engine in the basis {1, c, c^dag, n} (Stage 4)
   io.py           data file names, results files that are written after every finished item
 tests/            pytest, one file per module
 scripts/          one script per scan or figure
@@ -359,7 +360,10 @@ coefficients of these products evolve among themselves. Therefore, for `A = 2` t
 modes should be exact and should reproduce the pair evolution with 3160 terms at the settled size.
 Anthony chose this order on 2026-12-22. The argument was confirmed in Stage 5.
 
-## Stage 4. Fast engine (branch `stage-4-numba-engine`, after Stage 3 is settled)
+## Stage 4. Fast engine (branch `stage-4-numba-engine`, after Stage 5)
+
+The list below is the original plan for Majorana monomials. The changes are given in "Results of
+Stage 4".
 
 - `prop_numba/` with the parts of `PROPAGATION_OPTIMIZATIONS.md`, Section 2, that apply to the
   settled structure (in-place update of pairs, partitioned hash index with tags, row storage and
@@ -431,8 +435,66 @@ comparison. The number of states without the use of symmetries is as follows.
 **Recommendation.** The fast engine of Stage 4 should be written for the basis
 `{1, c, c^dag, c^dag c}` with `w_max = A` and not for Majorana monomials. The Majorana dictionary
 engine is sufficient to document the failure of the truncation at small sizes. This changes the
-method of goal 5 in `CLAUDE.md`, so the decision is made by Anthony. A correlator in a state other than
+method of goal 5 in `CLAUDE.md`. Anthony accepted it on 2026-12-22. A correlator in a state other than
 the vacuum was not studied, and the argument above does not apply to it.
+
+## Results of Stage 4
+
+The engine is `rlm3d/prop_numba.py`, and the measurements are in `data/stage4_error.csv` and
+`data/stage4_speed.csv` (`scripts/measure_fast.py`).
+
+**Structure.** The amplitudes of all states of `A` nucleons in one sector `(M_L, 2 S_z, 2 T_z)` are
+stored in an array. The pairs of states coupled by each fermion term are determined once, and a step
+applies the rotations in order. The hash index, the row storage, and the compaction of
+`PROPAGATION_OPTIMIZATIONS.md` are not needed, since the set of states is fixed. The adjacent diagonal
+terms are combined into one vector of phases. The engine applies to any `A` for which a state fits
+into 63 bits. The kernels use one thread, because the pairs of one term are few at the sizes below.
+Therefore, the test of the number of threads does not apply, and different channels and parameters
+are run as separate processes.
+
+**Tests.** The Hamiltonian, the Trotter step, and the correlators agree with the full Fock space for
+`A = 1` to `5` on 8 modes. The engine agrees with the pair evolution of Stage 2 to `1e-11` up to
+`l_max = 2`, and with the dictionary engine of Stage 5 to `1e-12` at equal `delta`. The removed weight
+agrees with a direct evolution of the pair amplitudes with the same cutoff. It is smaller than the
+weight reported by the dictionary engine, which also counts products on more than two modes. For
+`A = 3` at `l_max = 1` the Trotter error decreases with the square of `dt`.
+
+**Error for two nucleons.** The largest error of the correlator up to `T = 1` with `dt = 0.005` and
+`N_r = 5` is listed, with `C(0) = 1`.
+
+| `delta` | `l_max = 1`, 3S1 | `l_max = 1`, 1S0 | `l_max = 2`, 3S1 | `l_max = 2`, 1S0 |
+|---|---|---|---|---|
+| 0 | 3e-15 | 2e-15 | 3e-15 | 2e-15 |
+| `1e-5` | 4e-5 | 1e-4 | 1e-4 | 4e-4 |
+| `1e-4` | 0.003 | 0.005 | 0.004 | 0.010 |
+| `1e-3` | 0.056 | 0.12 | 0.077 | 0.16 |
+| `1e-2` | 1.0 | 1.1 | 0.90 | 0.80 |
+
+At errors below one percent, the cutoff removes at most about 10 percent of the reached states, and
+it does not reduce the time. Therefore, `delta = 0` is recommended.
+
+**Cost.** One thread is used. The run of 200 steps at the settled size takes 0.002 seconds for 3S1,
+compared with 43 seconds with the dictionary engine.
+
+| `A` | `l_max` | `N_r` | states | rotations per step | memory (MB) | preparation (s) | time per step (s) |
+|---|---|---|---|---|---|---|---|
+| 2 | 2 | 5 | 475 | 3610 | 0.3 | 0.8 | 5e-5 |
+| 3 | 1 | 5 | 3700 | 32560 | 0.5 | 0.2 | 2e-4 |
+| 3 | 2 | 5 | 26275 | 461980 | 5.5 | 0.9 | 0.003 |
+| 3 | 2 | 10 | 210850 | 3403110 | 36 | 3.0 | 0.025 |
+| 3 | 3 | 5 | 108400 | 3203080 | 30 | 11 | 0.027 |
+| 4 | 1 | 5 | 63950 | 875230 | 10 | 0.4 | 0.007 |
+| 4 | 2 | 5 | 1025675 | 31122550 | 234 | 9 | 0.46 |
+
+The rate is `7e7` to `2e8` rotations per second for `A >= 3`. The preparation includes the
+construction of the terms of the Hamiltonian in Python, which takes most of the time at
+`l_max = 3` and limits larger values of `l_max`. The runs with `A > 2` measure the cost only. They use
+the couplings tuned for two nucleons without a three-body interaction, and leading order pionless EFT
+requires one for `A >= 3`.
+
+**Consequence for Stage 6.** The scans of `delta` and `k_max` are not needed for the results with the
+fast engine, and the remaining errors are those of `dt`, `T`, `a`, `l_max`, `omega`, and the wall. The
+scans of the Majorana propagation are those of Stage 3.
 
 ## Stage 6. First milestone (branch `stage-6-milestone`)
 

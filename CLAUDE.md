@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The code is written in the stages of `PLAN.md`, with one cloud session per stage. The package
 `rlm3d/` contains the basis, the Hamiltonian, its Majorana form, and the Trotter factors (Stage 1),
 the sources, the exact two-nucleon reference, the estimator, and the tuning (Stage 2), the
-dictionary engine of the Majorana propagation (Stage 3), and the dictionary engine in the basis
-`{1, c, c^dag, c^dag c}` (Stage 5). Read `PLAN.md` before any work, and follow its rules for cloud
+dictionary engine of the Majorana propagation (Stage 3), the dictionary engine in the basis
+`{1, c, c^dag, c^dag c}` (Stage 5), and the fast engine in this basis (Stage 4). Read `PLAN.md` before any work, and follow its rules for cloud
 sessions. Add further commands to the list below when they are introduced. Each open decision below
 is settled with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for
 him.
@@ -17,7 +17,7 @@ him.
 
 All commands are run from the root of the repository.
 
-- `python -m pytest` runs all tests (about 80 seconds). `python -m pytest tests/test_majorana.py`
+- `python -m pytest` runs all tests (about two minutes). `python -m pytest tests/test_majorana.py`
   runs one file.
 - `python scripts/count_rotations.py [--out FILE]` counts the factors and rotations of `H_2` for
   `l_max <= 2`. An existing file is not overwritten.
@@ -29,6 +29,9 @@ All commands are run from the root of the repository.
   gives the number of monomials without truncation.
 - `python scripts/measure_opbasis.py L_MAX N_R [options]` does the same for the basis
   `{1, c, c^dag, c^dag c}` and appends to `data/stage5_error.csv`.
+- `python scripts/measure_fast.py error L_MAX N_R [options]` and
+  `python scripts/measure_fast.py speed A L_MAX N_R` measure the fast engine and append to
+  `data/stage4_*.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -45,9 +48,10 @@ are in `..\DeuteronScattering\References\` (`RESOSLetter.pdf`, `RESOSFormalism.p
    the orbital angular momentum quantum numbers. Nucleons also carry spin and isospin.
 3. The Hamiltonian is written in second quantization in this basis.
 4. The center of mass is confined with the energy penalty `omega^2 r_CM^2` added to the Hamiltonian.
-5. The time evolution is performed with Majorana-based Pauli path propagation. Determining how
-   accurately and at what cost this method computes these correlators is one of the goals of the
-   project.
+5. The time evolution is performed with operator propagation in the basis `{1, c, c^dag, c^dag c}`
+   (changed on 2026-12-22 from Majorana-based Pauli path propagation). Determining how accurately and
+   at what cost Majorana propagation computes these correlators remains a goal of the project, and it
+   is studied with the dictionary engine at small sizes.
 
 The first milestone is the NN two-body problem with the leading order contact interaction. The
 correlators and the RESOS phase shifts are compared with an exact two-body calculation. One pion
@@ -232,6 +236,10 @@ These points follow from the goals above and constrain any implementation.
   and merges it.
 
 - Order of the stages (2026-12-22). Stage 5 is done before Stage 4.
+- Fast engine (2026-12-22). The fast engine `rlm3d/prop_numba.py` is written for the basis
+  `{1, c, c^dag, c^dag c}` with at most `A` modes, which is the evolution of `<0| O` in the space of `A`
+  nucleons, and not for Majorana monomials (`PLAN.md`, "Results of Stage 4"). This replaces the open
+  choices of Section 4 of `PROPAGATION_OPTIMIZATIONS.md`.
 
 ## Open decisions
 
@@ -241,9 +249,3 @@ Each of these is settled with Anthony at the stage named, and the outcome is rec
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
   numbers are in `PLAN.md`, "Results of Stage 3".
-- Purpose of Stage 4 after the results of Stage 5 (`PLAN.md`, "Results of Stage 5").
-- Structure of the propagation engine (Stage 3, `PROPAGATION_OPTIMIZATIONS.md`, Section 4). One
-  Trotter step contains a rotation for every monomial of `H_2`, so a scan of all stored monomials
-  per rotation is not expected to be affordable. The handling of this (occupancy mask, monomials
-  grouped by support, or expand and merge over blocks of commuting rotations) and the
-  representation of a monomial (bit mask or sorted index list) are to be decided.
