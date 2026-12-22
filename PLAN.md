@@ -50,8 +50,8 @@ Each session updates the line of its stage on its branch.
 - Stage 7 (one pion exchange in the exact reference). Code, tests, scans, and the note
   `writeup/ope_estimator_note.tex` completed on 2026-12-22 on the branch `stage-7-ope-reference` and
   merged into `main`. The proposal in "Results of Stage 7" was accepted by Anthony on 2026-12-22.
-- Stage 8 (propagation with one pion exchange). Code, tests, and measurements completed on 2026-12-22 on
-  the branch `stage-8-ope-propagation` (section "Results of Stage 8").
+- Stage 8 (propagation with one pion exchange). Code, tests, and measurements completed on 2026-12-22 and
+  merged (section "Results of Stage 8").
 - Stage 9 (results with one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion
   exchange"). Not started.
 
@@ -737,7 +737,7 @@ For two nucleons the preparation takes most of the time and limits the size. At 
 takes 30 s. The size of the accurate reference (`a = 0.6 fm`, `l_max = 16`) is not reached by the engine.
 Therefore, the phase shifts in Stage 9 are obtained with the exact reference.
 
-**Proposal for Stage 9.** `T = 2 MeV^-1`, `epsilon = 4 MeV`, `dt = 0.0025` and `0.00125 MeV^-1` with the
+**Proposal for Stage 9 (accepted on 2026-12-22).** `T = 2 MeV^-1`, `epsilon = 4 MeV`, `dt = 0.0025` and `0.00125 MeV^-1` with the
 extrapolation in `dt^2`, and `a = 1 fm`, `N_r = 10`, `l_max = 2` as the largest size for the comparison of the
 engine with the reference.
 

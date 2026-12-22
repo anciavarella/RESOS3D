@@ -215,6 +215,10 @@ These points follow from the goals above and constrain any implementation.
   couplings are tuned such that the amplitude between states with zero momentum at `E = -5 MeV` is
   that of the continuum (condition `forward`). The regulator is `R_0 = 1.2 fm`. The accurate reference
   uses `a = 0.6 fm`, `l_max = 16`, `omega = 4 MeV`, `epsilon = 2 MeV`, and a wall at 24 fm.
+- Parameters of the propagation with one pion exchange (2026-12-22, `PLAN.md`, "Results of Stage 8"). The
+  engine is compared with the reference for `T = 2 MeV^-1`, `epsilon = 4 MeV`, and the extrapolation in
+  `dt^2` from `dt = 0.0025` and `0.00125 MeV^-1`. The largest size is `a = 1 fm`, `N_r = 10`, and
+  `l_max = 2`. The phase shifts are obtained with the exact reference.
 - Propagation and references. The method under study is Heisenberg propagation of `O(t)` as a sum
   of Majorana monomials, without any vacuum-aware pruning. In the single-mode basis
   `{c, c^dag, n, 1-n}`, every product that contains `c^dag` or `n` on some mode gives zero in
@@ -270,11 +274,6 @@ These points follow from the goals above and constrain any implementation.
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
-
-- Parameters of the propagation with one pion exchange (Stage 8). The proposal is `T = 2 MeV^-1`,
-  `epsilon = 4 MeV`, and the extrapolation in `dt^2` from `dt = 0.0025` and `0.00125 MeV^-1`
-  (`PLAN.md`, "Results of Stage 8").
-
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
