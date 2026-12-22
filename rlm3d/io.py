@@ -29,8 +29,11 @@ class ResultsFile:
             with open(self.path, newline="") as fh:
                 self.done = {tuple(r[k] for k in keys) for r in csv.DictReader(fh)}
 
+    def _key(self, item):
+        return tuple("" if item[k] is None else str(item[k]) for k in self.keys)   # as in the file
+
     def has(self, item):
-        return tuple(str(item[k]) for k in self.keys) in self.done
+        return self._key(item) in self.done
 
     def append(self, row):
         new = not self.path.exists()
@@ -39,4 +42,4 @@ class ResultsFile:
             if new:
                 w.writeheader()
             w.writerow(row)
-        self.done.add(tuple(str(row[k]) for k in self.keys))
+        self.done.add(self._key(row))

@@ -36,7 +36,9 @@ Each session updates the line of its stage on its branch.
 - Stage 2 (exact two-body reference, sources, and estimator). Code, tests, and scans completed on
   2026-12-22 on the branch `stage-2-reference`. Anthony settled the coupling `C(r)`, the tuning
   targets, and the numerical parameters (section "Results of Stage 2").
-- Stage 3 (dictionary engine and measurement). Not started.
+- Stage 3 (dictionary engine and measurement). Code, tests, and measurements completed on 2026-12-22
+  on the branch `stage-3-dict-engine`. The structure of the fast engine, the truncation parameters,
+  and the order of Stages 4 and 5 are open (section "Results of Stage 3").
 - Stage 4 (fast engine). Not started.
 - Stage 5 (second operator basis). Not started.
 - Stage 6 (first milestone). Not started.
@@ -268,6 +270,94 @@ require the engine of Stage 3.
 - The session ends with these numbers and a recommendation for Section 4 of
   `PROPAGATION_OPTIMIZATIONS.md` (selection of rows, bit mask or index list). Anthony settles the
   structure, and it is recorded in `CLAUDE.md`.
+
+## Results of Stage 3
+
+The measurements are in `data/stage3_error.csv`, `data/stage3_rows.csv`, and `data/stage3_bound.csv`
+and are produced by `scripts/measure_dict.py`. All runs use `a = 2 fm`, `omega = 4 MeV`, the couplings
+`C(r)`, and a source with `C(0) = 1`. The errors are absolute errors of the correlator, compared with
+the exact evolution with the same Trotter circuit. Unless stated otherwise, the channel is 3S1,
+`dt = 0.005 MeV^-1`, and the truncation is applied after every rotation.
+
+**Differences from the plan.** A monomial is stored as an integer bit mask and not as a sorted tuple.
+The complete circuit at the smallest `l_max = 1` case can reach `2^27` monomials. Therefore, the
+comparison without truncation at `l_max = 1` uses circuits with a random part of the factors, for
+`N_r = 1` and `2`. The complete circuit is tested without truncation at `l_max = 0` for `N_r = 1` and
+`2`.
+
+**Number of monomials without truncation.** The products of the generators form a group with `2^k`
+elements, which bounds the number of rows. The bound is saturated in the two cases that were run
+(`l_max = 0`, `N_r = 1, 2`). For `N_r = 2`, 97 percent of it is reached in the first step.
+
+| `l_max` | `N_r` | `k` | pair states of the exact reference |
+|---|---|---|---|
+| 0 | 2 | 13 | 28 |
+| 0 | 3 | 21 | 66 |
+| 0 | 5 | 37 | 190 |
+| 1 | 1 | 27 | 120 |
+| 1 | 5 (settled size) | 155 | 3160 |
+
+**Error with the cutoff `delta`.** The largest error up to the time `t` and the number of rows at `t`
+are listed.
+
+| `l_max`, `N_r` | `delta` | `t = 0.005` | `t = 0.02` | `t = 0.1` | `t = 1` |
+|---|---|---|---|---|---|
+| 0, 2 | `1e-4` | 0.001 (64) | 0.003 (116) | 0.12 (736) | 0.78 (4150) |
+| 0, 2 | `1e-5` | 8e-5 (116) | 4e-4 (376) | 0.023 (3449) | 0.033 (7267) |
+| 0, 2 | `1e-6` | 3e-6 (280) | 2e-4 (1156) | 0.002 (6460) | 0.002 (7233) |
+| 0, 5 | `1e-5` | 6e-5 (216) | 4e-4 (588) | 0.021 (9994) | not reached |
+| 1, 5 | `1e-3` | 0.16 (88) | 0.60 (88) | 1.0 (88) | not reached |
+| 1, 5 | `1e-4` | 0.012 (2096) | 0.17 (3112) | not reached | not reached |
+| 1, 5 | `1e-5` | 6e-4 (15832) | not reached | not reached | not reached |
+
+At `l_max = 0` and `N_r = 2`, an error of a few percent at `T = 1` is obtained only if about 90 percent
+of all `8192` monomials are stored. At the settled size, the evolution to `T = 1` requires 200 steps,
+and the error exceeds 10 percent after 4 steps with `delta = 1e-4`. An accurate correlator at
+`T = 1` is therefore not expected at the settled size with any number of rows that can be stored.
+This is an extrapolation from the small sizes and the first steps, and it was not measured directly.
+
+**Other parameters.**
+
+- At `l_max = 0`, `N_r = 2`, and `T = 1`, the caps `k_max = 4` and `k_max = 6` without a cutoff have
+  errors larger than 2. With `delta = 1e-4` at `N_r = 3`, the cap `k_max = 6` increases the error at
+  `t = 0.2` from 0.25 to 0.59.
+- The error depends mainly on `delta/dt`. For `delta/dt = 0.02` the largest error is 0.82, 0.78, and
+  0.75 for `dt = 0.01`, `0.005`, and `0.0025`. At fixed `delta = 1e-4` it is 0.34, 0.78, and 2.3.
+  Therefore, a smaller `dt` requires a proportionally smaller `delta`.
+- The truncation once per factor has a smaller error than the truncation after every rotation (0.44
+  against 0.78 for `delta = 1e-4`). However, the factor with all density terms contains many
+  rotations, and the number of rows grows within it. At `l_max = 1` and `N_r = 1` this exceeds
+  `4e5` rows in the first step for `delta = 1e-4`.
+- The removed weight `sum |o|^2` does not indicate the error. It is 0.003 for an error of 0.78.
+
+**Rows that are touched by a rotation.** The fractions are averages over the rotations of one step at
+the last time measured for each size.
+
+| | `l_max = 0`, `N_r = 3`, `t = 0.4` | `l_max = 1`, `N_r = 1`, `t = 0.05` | `l_max = 1`, `N_r = 5`, `t = 0.01` |
+|---|---|---|---|
+| rows that anticommute | 0.43 | 0.42 | 0.09 |
+| rows that share an index | 0.65 | 0.66 | 0.16 |
+| rows on the same radii | 0.93 | 1.0 | 0.47 |
+| rotations that change no row | 0 | 0 | 0.008 |
+| rotations skipped by the occupancy mask | 0 | 0 | 0.005 |
+
+**Recommendation for the fast engine.** The occupancy mask skips almost no rotation after the first
+step. A list of rows per radius reduces the scan by a factor of about 2 and a list per mode by a factor
+of about 6 at `N_r = 5`, and both factors are expected to decrease as the monomials become longer. The
+in-place update with a full scan is the simplest structure, and lists per mode can be added
+later. A bit mask with 3 words is sufficient at the settled size with `l_max = 1` (6 words for
+`l_max = 2`). None of these choices changes the number of rows, which is the limitation.
+
+**Recommendation for the order of the stages.** Stage 5 should be done before Stage 4. The correlator
+is a vacuum matrix element, and in the Majorana basis it is a sum over many monomials with
+cancellations, since `n = (1 + i gamma gamma')/2` has terms of equal size. In the basis
+`{1, c, c^dag, c^dag c}` only the products of two annihilation operators contribute to the
+correlator. The factors conserve the particle number and give zero on the vacuum, so the
+coefficients of these products evolve among themselves. Therefore, for `A = 2` the cutoff at two
+modes should be exact and should reproduce the pair evolution with 3160 terms at the settled size.
+This argument was not tested. It also implies that the comparison for `A = 2` does not test the
+truncation in this basis, and that a test requires `A > 2` with fewer than `A` modes, or a cutoff
+`delta`.
 
 ## Stage 4. Fast engine (branch `stage-4-numba-engine`, after Stage 3 is settled)
 
