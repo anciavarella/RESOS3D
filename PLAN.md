@@ -52,8 +52,8 @@ Each session updates the line of its stage on its branch.
   merged into `main`. The proposal in "Results of Stage 7" was accepted by Anthony on 2026-12-22.
 - Stage 8 (propagation with one pion exchange). Code, tests, and measurements completed on 2026-12-22 and
   merged (section "Results of Stage 8").
-- Stage 9 (results with one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion
-  exchange"). Not started.
+- Stage 9 (results with one pion exchange). Completed on 2026-12-22 on the branch `stage-9-ope-results`
+  (section "Results of Stage 9" and `writeup/ope_results_note.tex`).
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -748,6 +748,30 @@ engine with the reference.
   `omega`.
 - The comparison of the fast engine with the exact reference at the sizes it reaches.
 - Every figure shows the exact reference, and a results note is written in `writeup/`.
+
+### Results of Stage 9
+
+The results are in `writeup/ope_results_note.tex`, the data in `data/stage9_ope_*.csv`
+(`scripts/ope_results.py`), and the figures are drawn with `scripts/plot_ope_results.py`. The deviations are
+those of the S wave element of `p K^-1` from the continuum at `E + i epsilon`, in fm^-1. No operator is truncated.
+
+- At the settled parameters the phase shifts of 1S0 and 3S1 agree with the continuum within 3 degrees for
+  `E <= 10 MeV`, 3D1 within 0.04 degrees, and the mixing angle within 0.2 degrees. The energy of the deuteron is
+  -1.992 MeV (-1.940 in the continuum).
+- Excited states of the center of mass (`rlm3d/cm_mixing.py`). In 3S1 the source is coupled to the `0d`
+  state with up to 0.47 times the elastic amplitude below 10 MeV. If the states `1s` and `0d` are included in
+  the matrix of amplitudes (estimator `coupled`), the largest deviation decreases from 0.020 to 0.007 for
+  `E <= 5 MeV` and from 0.028 to 0.016 for `E <= 10 MeV`. This confirms a large part of the reason proposed in
+  Stage 7. The use of `K` in place of `K^-1` does not give this reduction above `2 omega`, so the result depends on
+  the form of the estimator. At 5 MeV the extrapolated 3S1 phase shift is closer to the continuum without the
+  excited states (107.1 and 106.5 degrees, compared with 107.3).
+- In 1S0 this mixing is small, and it is not the reason for the deviation.
+- Wall. For `E <= 20 MeV` the deviation in 1S0 is 0.046, 0.027, and 0.026 for a wall at 24, 36, and 48 fm.
+- Fast engine at `a = 1 fm`, `N_r = 10`, and `l_max = 2`. The largest error of `p K^-1` for `E <= 20 MeV` is 0.010
+  and 0.0024 for `dt = 0.0025` and `0.00125`, and 0.0003 after the extrapolation.
+
+**Open for Anthony.** Use of the estimator `coupled` for 3S1 (32 sources in place of 9), and a wall at 36 fm in
+place of 24 fm for energies above 10 MeV.
 
 ## After the milestone (not planned in detail)
 

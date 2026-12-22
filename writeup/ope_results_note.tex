@@ -1,0 +1,237 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{placeins}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{Two-Nucleon Phase Shifts with One Pion Exchange from Correlators in the $|r\,l\,m\rangle$ Basis}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+The phase shifts of two nucleons that interact through a contact interaction and regulated one pion exchange
+are computed from real time correlators in the basis of a radial lattice and spherical harmonics. The contact
+coupling is tuned at $-5$ MeV, and the solution of the Schr\"odinger equation in the continuum with the same
+potential is used for comparison. With a lattice spacing of $0.6$ fm and an angular cutoff of $l_{max}=16$, the
+$^1S_0$ and $^3S_1$ phase shifts agree with the continuum within $3$ degrees for energies up to $10$ MeV. The
+energy of the deuteron is $-1.99$ MeV, compared with $-1.94$ MeV in the continuum. In $^3S_1$, a large part of
+the deviation is caused by transitions of the center of mass to a $d$ state. Including the excited states of
+the center of mass in the matrix of amplitudes reduces the largest deviation of $p\,K^{-1}$ from $0.028$ to
+$0.016$ fm$^{-1}$. At a smaller size, the operator propagation reproduces the exact correlators, and the
+extrapolation in the time step reduces its error of $p\,K^{-1}$ to at most $3\times10^{-4}$ fm$^{-1}$.
+\end{abstract}
+
+\maketitle
+
+\section{Setup}
+\label{sec:setup}
+The Hamiltonian contains the kinetic energy, the center-of-mass penalty with frequency $\omega$, the contact
+interaction, and one pion exchange with the local regulator $R_0$. The estimators and the tuning are
+derived in the note on the estimators with one pion exchange in this repository. The sources contain the full
+interaction and the relative motion at four fixed momenta, and the amplitude is interpolated to the momentum
+of the energy. The coupling at each radius is tuned such that the amplitude between states with zero momentum
+at $E=-5$ MeV is equal to that of the continuum. The scattering lengths $a_s=5.42$ fm for $^3S_1$ and
+$a_s=-23.7$ fm for $^1S_0$ enter through the solution in the continuum. The energy dependence of the phase
+shifts, the mixing angle, the $^3D_1$ phase shift, and the energy of the deuteron are then predictions of the
+lattice calculation that are compared with the continuum.
+
+The parameters are $a=0.6$ fm, $l_{max}=16$, $\omega=4$ MeV, $\epsilon=2$ MeV, $R_0=1.2$ fm, and a wall at
+$24$ fm, unless other values are given. These results were obtained with the exact two-nucleon
+calculation for an infinite evolution time, and no operator is truncated.
+
+\section{Mixing with Excited States of the Center of Mass}
+\label{sec:mixing}
+The exact interaction does not change the state of the center of mass. This symmetry is broken by the
+angular cutoff and the lattice, and the source with the center of mass in the $0s$ state is coupled to the states
+$1s$ and $0d$. These states have an additional energy of $2\omega$, and a transition is possible for
+$E>2\omega$. The amplitude $\mathcal{T}$ for the $0s$ state alone is then not unitary.
+
+To determine the size of this effect, sources $\hat{V}\ket{\phi_L(k);N}$ are constructed for the center-of-mass
+states $N=0s$, $1s$, and $0d$ and for all relative waves with $L=0$ and $2$ that they couple to. This gives $8$
+channels for $^3S_1$ and $3$ for $^1S_0$. The amplitudes form a matrix in these channels, and
+\begin{equation}
+\left(p\,K^{-1}\right)_{ab} = -\frac{4\pi}{m_N}\left(\mathcal{T}^{-1}\right)_{ab} + i\,p_a\,\delta_{ab} \ \ \ , \ \ \ p_a=\sqrt{m_N(E+i\epsilon-\Delta_a)} \ \ \ ,
+\label{eq:coupled}
+\end{equation}
+where $\Delta_a=0$ for the $0s$ state and $\Delta_a=2\omega$ for the $1s$ and $0d$ states. The elements of
+$p\,K^{-1}$ for the $0s$ state are used for the phase shifts. This is referred to as the coupled estimator, and
+the estimator with the $0s$ state alone is referred to as the single estimator. Eq.~\eqref{eq:coupled} removes
+the transitions to the excited states if the mixing occurs in the propagation of the pair at one point, since
+the inverse of the amplitude is then linear in this loop. If the elements of $K$ are used in place of the
+elements of $K^{-1}$, the deviation in $^3S_1$ is not reduced above $2\omega$. Therefore, the removal of the
+mixing depends on this choice.
+
+Fig.~\ref{fig:mixing} shows the deviation from the continuum for three values of $\omega$. In $^3S_1$ the
+amplitude for the transition to the $0d$ state is up to $0.47$ times the elastic amplitude for energies up to
+$10$ MeV. For the $1s$ state this ratio is up to $0.20$. With the coupled estimator, the deviation for energies
+up to $5$ MeV decreases from $0.020$ to $0.007$ fm$^{-1}$, and it decreases from $0.028$ to $0.016$ fm$^{-1}$
+for energies up to $10$ MeV. The difference between the estimators is largest for $\omega=2$ MeV at low energies
+and is small for $\omega=8$ MeV, as expected from the threshold at $2\omega$. In $^1S_0$ the ratio is at most
+$0.05$ for the $1s$ state and negligible for the $0d$ state, and the two estimators are equal within $0.001$
+fm$^{-1}$. The tensor force and the $d$ state of the center of mass are therefore the main source of the
+mixing.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{ope_cm_mixing_a0.6_l16_R1.2.pdf}
+\caption{Magnitude of the deviation of the $S$ wave element of $p\,K^{-1}$ in fm$^{-1}$ from the continuum at the
+energy $E+i\epsilon$ with $\epsilon=2$ MeV, for $\omega=2$, $4$, and $8$ MeV. The open points were computed with
+the center of mass in the $0s$ state alone, and the filled points were computed with Eq.~\eqref{eq:coupled}. The
+dashed lines connect the points. The parameters are $a=0.6$ fm, $l_{max}=16$, $R_0=1.2$ fm, and a wall at $24$ fm.}
+\label{fig:mixing}
+\end{figure}
+
+The remaining deviation is partly an effect of the wall. In $^1S_0$ the largest deviation for energies up to
+$20$ MeV decreases from $0.046$ to $0.027$ fm$^{-1}$ if the wall is moved from $24$ to $36$ fm, and it is $0.026$
+fm$^{-1}$ at $48$ fm. In $^3S_1$ with $l_{max}=12$ and the coupled estimator, it decreases from $0.047$ to
+$0.032$ fm$^{-1}$ between $24$ and $36$ fm.
+
+\section{Phase Shifts}
+\label{sec:phase}
+Fig.~\ref{fig:phase} shows the phase shifts and the mixing angle, and Table~\ref{tab:phase} gives their values.
+For energies up to $10$ MeV, the $^3S_1$ phase shift differs from the continuum by at most $2.9$ degrees with the
+single estimator and $1.9$ degrees with the coupled estimator. The $^1S_0$ phase shift differs by at most $1.8$
+degrees. The $^3D_1$ phase shift agrees within $0.04$ degrees. The largest deviation of the mixing angle decreases
+from $0.19$ to $0.06$ degrees with the coupled estimator. The coupled estimator is not closer to the continuum
+at every energy. At $5$ MeV, the $^3S_1$ phase shift is $107.1$ degrees with the single estimator and $106.5$
+degrees with the coupled estimator, compared with $107.3$ degrees in the continuum. Between $10$ and $20$ MeV
+the deviations of the $S$ wave phase shifts are up to about $4$ degrees and vary with the energy, which is
+likely caused by the discrete levels in the finite volume.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{ope_phase_shifts_a0.6_l16_om4_R1.2.pdf}
+\caption{The left panel shows the $^3S_1$ and $^1S_0$ phase shifts, and the right panel shows the $^3D_1$ phase
+shift and the mixing angle in the Stapp convention, as a function of the energy in MeV. The solid lines are the
+solution in the continuum. The points were computed from the exact correlators with the single estimator (open)
+and the coupled estimator (filled). The parameters are $a=0.6$ fm, $l_{max}=16$, $\omega=4$ MeV, $\epsilon=2$
+MeV, $R_0=1.2$ fm, and a wall at $24$ fm.}
+\label{fig:phase}
+\end{figure}
+
+\begin{table}
+\caption{Phase shifts and mixing angle in degrees in the continuum (cont.) and with the single (s) and coupled
+(c) estimators, for the parameters of Fig.~\ref{fig:phase}.}
+\label{tab:phase}
+\begin{ruledtabular}
+\begin{tabular}{r|ccc|ccc|ccc|ccc}
+ & \multicolumn{3}{c|}{$\delta(^1S_0)$} & \multicolumn{3}{c|}{$\delta(^3S_1)$} & \multicolumn{3}{c|}{$\delta(^3D_1)$} & \multicolumn{3}{c}{$\epsilon_1$} \\
+$E$ (MeV) & cont. & s & c & cont. & s & c & cont. & s & c & cont. & s & c \\
+\hline
+$1$ & $70.2$ & $68.7$ & $68.7$ & $137.4$ & $137.3$ & $136.8$ & $-0.02$ & $-0.03$ & $-0.03$ & $0.21$ & $0.23$ & $0.24$ \\
+$2$ & $72.8$ & $71.8$ & $71.8$ & $124.9$ & $125.1$ & $124.3$ & $-0.11$ & $-0.12$ & $-0.12$ & $0.42$ & $0.42$ & $0.45$ \\
+$5$ & $74.6$ & $73.7$ & $73.7$ & $107.3$ & $107.1$ & $106.5$ & $-0.63$ & $-0.64$ & $-0.64$ & $0.66$ & $0.65$ & $0.69$ \\
+$8$ & $75.3$ & $74.5$ & $74.5$ & $98.4$ & $96.4$ & $97.7$ & $-1.34$ & $-1.38$ & $-1.36$ & $0.54$ & $0.73$ & $0.59$ \\
+$10$ & $75.7$ & $73.9$ & $73.9$ & $94.4$ & $91.5$ & $92.5$ & $-1.87$ & $-1.91$ & $-1.89$ & $0.36$ & $0.54$ & $0.42$ \\
+$14$ & $76.3$ & $76.9$ & $76.9$ & $88.5$ & $88.1$ & $88.8$ & $-2.94$ & $-2.97$ & $-2.96$ & $-0.15$ & $0.06$ & $-0.04$ \\
+$20$ & $77.2$ & $75.4$ & $75.5$ & $82.7$ & $79.8$ & $80.2$ & $-4.49$ & $-4.51$ & $-4.50$ & $-1.09$ & $-0.87$ & $-0.94$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+Table~\ref{tab:sys} shows the dependence on the parameters. In $^3S_1$ the deviation decreases with $a$ and with
+$l_{max}$. The mixing also decreases with both, and the coupled estimator is closer to the continuum for all
+parameters in the table. The deviation depends weakly on $R_0$ between $1.0$ and $1.2$ fm when the continuum with
+the same $R_0$ is used for comparison.
+
+\begin{table}
+\caption{Largest deviation of the $S$ wave element of $p\,K^{-1}$ in fm$^{-1}$ from the continuum at $E+i\epsilon$ for
+$E\leq10$ MeV with the single (s) and coupled (c) estimators, and the energy of the deuteron in MeV. The parameters
+that are not listed are $\omega=4$ MeV, $\epsilon=2$ MeV, $R_0=1.2$ fm, and a wall at $24$ fm.}
+\label{tab:sys}
+\begin{ruledtabular}
+\begin{tabular}{lcccccc}
+parameters & $^1S_0$, s & $^1S_0$, c & $^3S_1$, s & $^3S_1$, c & deuteron & continuum \\
+\hline
+$a=0.6$ fm, $l_{max}=16$ & $0.017$ & $0.017$ & $0.028$ & $0.016$ & $-1.992$ & $-1.940$ \\
+$a=0.6$ fm, $l_{max}=8$ & $0.035$ & $0.034$ & $0.059$ & $0.022$ & $-2.035$ & $-1.940$ \\
+$a=0.6$ fm, $l_{max}=12$ & $0.023$ & $0.022$ & $0.035$ & $0.019$ & $-2.002$ & $-1.940$ \\
+$a=0.6$ fm, $l_{max}=20$ & $0.015$ & $0.015$ & $0.026$ & $0.015$ & $-1.990$ & $-1.940$ \\
+$a=0.5$ fm, $l_{max}=12$ & $0.025$ & $0.025$ & $0.029$ & $0.018$ & $-1.976$ & $-1.940$ \\
+$a=0.75$ fm, $l_{max}=16$ & $0.022$ & $0.021$ & $0.048$ & $0.022$ & $-2.043$ & $-1.940$ \\
+$a=1$ fm, $l_{max}=16$ & $0.035$ & $0.033$ & $0.104$ & $0.042$ & $-2.162$ & $-1.940$ \\
+$a=0.6$ fm, $\omega=2$ MeV, $l_{max}=16$ & $0.025$ & $0.025$ & $0.037$ & $0.026$ & $-2.076$ & $-1.940$ \\
+$a=0.6$ fm, $\omega=8$ MeV, $l_{max}=16$ & $0.027$ & $0.026$ & $0.027$ & $0.024$ & $-2.009$ & $-1.940$ \\
+$a=0.6$ fm, $R_0=1.0$ fm, $l_{max}=12$ & $0.022$ & $0.021$ & $0.026$ & $0.014$ & $-2.118$ & $-2.057$ \\
+$a=0.6$ fm, $R_0=1.1$ fm, $l_{max}=12$ & $0.022$ & $0.022$ & $0.033$ & $0.016$ & $-2.068$ & $-2.001$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\section{Energy of the Deuteron}
+\label{sec:deuteron}
+The energy of the deuteron is the lowest level minus $3\omega/2$. Fig.~\ref{fig:deuteron} shows its dependence on
+$a$ and $R_0$. At $l_{max}=16$ the difference from the continuum decreases from $0.22$ MeV at $a=1$ fm to $0.05$ MeV
+at $a=0.6$ fm. At $a=0.6$ fm it changes by less than $0.003$ MeV between $l_{max}=16$ and $20$. The dependence
+on $R_0$ in the continuum is reproduced with a shift that is nearly constant. The continuum value of $-1.94$ MeV
+at $R_0=1.2$ fm follows from the scattering length and one pion exchange. The measured value is $-2.22$ MeV, and
+the difference is an effect of the interactions that are not included at this order. \aitodo{A reference for the measured value is needed.}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{ope_deuteron_energy_om4.pdf}
+\caption{Energy of the deuteron in MeV as a function of the lattice spacing in fm at $R_0=1.2$ fm (left), and as a
+function of the regulator in fm at $a=0.6$ fm (right). The solid lines are the solution in the continuum with the
+same $R_0$, and the points are the exact lattice results with $\omega=4$ MeV and a wall at $24$ fm.}
+\label{fig:deuteron}
+\end{figure}
+
+\section{Operator Propagation}
+\label{sec:propagation}
+The correlators of all sources of the single estimator were computed with the operator propagation in the basis
+$\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$ with products on at most two modes, which is exact for
+two nucleons apart from the Trotter error. No coefficient was removed, so there is no truncation error. The
+size is $a=1$ fm with $10$ radii and $l_{max}=2$, which has $360$ modes. The evolution time is $T=2$ MeV$^{-1}$
+with $\epsilon=4$ MeV, and the time steps are $0.0025$ and $0.00125$ MeV$^{-1}$.
+
+Fig.~\ref{fig:engine} compares the results with the exact correlators in the same basis for an infinite evolution
+time. For $^3S_1$ the largest error of $p\,K^{-1}$ is $0.010$ fm$^{-1}$ at the larger time step and $0.0024$
+fm$^{-1}$ at the smaller one. The extrapolation in the square of the time step reduces it to $0.0003$ fm$^{-1}$, which
+includes the effect of the finite evolution time. This size does not
+give the phase shifts of the continuum, since $l_{max}$ is too small. It is a test of the propagation. The number
+of rotations per pair of radii increases from $9,248$ at $l_{max}=1$ to $170,240$ at $l_{max}=2$, so the size of
+Fig.~\ref{fig:phase} was not computed with the propagation.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{ope_engine_exact_a1_l2_Nr10_T2.pdf}
+\caption{The left panel shows the $S$ wave element of $p\,K^{-1}$ in fm$^{-1}$ as a function of the energy in MeV. The
+points were computed with the operator propagation and extrapolated in the square of the time step, and the
+solid lines connect the results of the exact correlators at the same energies. The right panel shows the
+magnitude of the difference for each time step in MeV$^{-1}$ and for the extrapolation. Differences below
+$10^{-5}$ fm$^{-1}$ are shown at $10^{-5}$ fm$^{-1}$. The parameters are $a=1$ fm, $10$ radii, $l_{max}=2$,
+$\omega=4$ MeV, $\epsilon=4$ MeV, $T=2$ MeV$^{-1}$, and $R_0=1.2$ fm.}
+\label{fig:engine}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+In this work, the phase shifts of two nucleons with one pion exchange have been computed from correlators in the
+$|r\,l\,m\rangle$ basis. The results agree with the continuum within a few degrees at low energies. Transitions of the
+center of mass to a $d$ state were found to be a large lattice effect in $^3S_1$, and they can be reduced by
+including the excited states in the matrix of amplitudes. The coupled estimator requires $32$ sources in place of $9$
+for $^3S_1$. It has been tested only with the exact calculation, and the coupling was tuned with the
+single estimator.
+
+The couplings of this work can be used for systems with more nucleons, where a three-body interaction is required at
+leading order. The cost of the propagation at $l_{max}=2$ is dominated by one pion exchange between different radii.
+Future work will determine the values of $l_{max}$ and $a$ that can be used for three nucleons.
+
+\end{document}

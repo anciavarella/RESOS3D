@@ -10,8 +10,9 @@ the sources, the exact two-nucleon reference, the estimator, and the tuning (Sta
 dictionary engine of the Majorana propagation (Stage 3), the dictionary engine in the basis `{1, c,
 c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), the results of the first
 milestone (Stage 6, `writeup/milestone_note.tex`), the exact reference and the estimators with one
-pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), and the propagation with one pion
-exchange (Stage 8). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
+pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), the propagation with one pion
+exchange (Stage 8), and the results with one pion exchange (Stage 9,
+`writeup/ope_results_note.tex`). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
 further commands to the list below when they are introduced. Each open decision below is settled
 with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for him.
 
@@ -42,6 +43,9 @@ All commands are run from the root of the repository.
 - `python scripts/measure_ope.py error A_FM N_R L_MAX [options]` and
   `python scripts/measure_ope.py cost A N_R L_MAX` measure the fast engine with one pion exchange and
   append to `data/stage8_ope_*.csv`.
+- `python scripts/ope_results.py CHANNEL [options]` computes the phase shifts with one pion exchange with and
+  without the excited states of the center of mass and appends to `data/stage9_ope_<channel>.csv`.
+  `python scripts/plot_ope_results.py` draws the figures and does not overwrite existing files.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -275,6 +279,9 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
+- Estimator and wall for 3S1 with one pion exchange (Stage 9). The inclusion of the `1s` and `0d` states of the
+  center of mass (`rlm3d/cm_mixing.py`) and a wall at 36 fm above 10 MeV are proposed (`PLAN.md`, "Results of
+  Stage 9").
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
