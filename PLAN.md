@@ -47,7 +47,11 @@ Each session updates the line of its stage on its branch.
 - Stage 6 (first milestone). Calculations, figures, and the note `writeup/milestone_note.tex` completed
   on 2026-12-22 on the branch `stage-6-milestone`. The form of the estimator at finite `epsilon` was
   settled on 2026-12-22 (section "Results of Stage 6"). Merged into `main`.
-- Stages 7 to 9 (one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion exchange").
+- Stage 7 (one pion exchange in the exact reference). Code, tests, scans, and the note
+  `writeup/ope_estimator_note.tex` completed on 2026-12-22 on the branch `stage-7-ope-reference`. The
+  estimator, the tuning condition, and the parameters are proposed in "Results of Stage 7" and are not
+  settled.
+- Stages 8 and 9 (one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion exchange").
   Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -110,6 +114,10 @@ rlm3d/
   exact2b.py      two-nucleon basis, sparse H, continuous-time and Trotter evolution of <0| O
   estimator.py    G(E), T(E), p cot(delta), unitarity check, free bubble
   tuning.py       tuning of the couplings on the exact correlator
+  ope.py          matrix elements of one pion exchange (Stage 7)
+  continuum.py    relative motion in the continuum with one pion exchange (Stage 7)
+  exact_ope.py    exact reference with one pion exchange for 1S0 and 3S1-3D1 (Stage 7)
+  ope_estimator.py  estimators and tuning with one pion exchange (Stage 7)
   spectral.py     correlators from the complete spectrum, one-nucleon correlator (Stage 6)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
@@ -577,9 +585,9 @@ again. The points below were agreed with Anthony before Stage 7.
   substitution `z = 1 - 2 x^2` at equal radii, and the matrix `V^{nn'}` of Eq. (Vope), taken from
   `writeup/check_matrix_elements.py`. Tests against quadrature, of Hermiticity, and of the conservation
   of the total angular momentum.
-- `exact2b.py`. The reference basis with one pion exchange. For 1S0 the central part is added in the
+- `exact_ope.py`. The reference basis with one pion exchange. For 1S0 the central part is added in the
   basis of total orbital angular momentum zero. For 3S1 the basis has `J = 1` with total orbital
-  angular momentum 0 and 2. Both are compared with the basis of all two-nucleon states built from the
+  angular momentum 0, 1, and 2 (the value 1 was added in Stage 7). Both are compared with the basis of all two-nucleon states built from the
   fermion terms at a small size (`1e-11`).
 - `continuum.py`. The radial equation of the relative motion in the continuum (1S0, and 3S1 coupled to
   3D1) with the regulated potential and a short-range term, which gives the target phase shifts, the
@@ -592,6 +600,66 @@ again. The points below were agreed with Anthony before Stage 7.
 - Scans of `a`, `l_max`, `R_0`, `omega`, `epsilon`, and the wall with the reference only.
 - The session ends with the proposed estimator, tuning, and numerical parameters. Anthony settles
   them, and they are recorded in `CLAUDE.md`.
+
+### Results of Stage 7
+
+The derivations are in `writeup/ope_estimator_note.tex`, the scans in `data/stage7_ope_*.csv`
+(`scripts/scan_ope.py`), and the figure in `figures/ope_phase_shift_and_deuteron_l12_om4_R1.2.pdf`. No
+operator is truncated, and the evolution time is infinite.
+
+**Exact reference.** The reference agrees with the Hamiltonian built from the fermion terms within `1e-11`
+for the correlator (`l_max = 1, 2`). In 3S1 the total orbital angular momentum 1 is required in addition to 0
+and 2, since the tensor force in the truncated basis couples to it.
+
+**Continuum.** The contact interaction has zero range, and its divergence is removed with `a_s`. The solution
+was compared with a Gaussian contact interaction of range 0.2 and 0.1 fm, whose phase shifts approach it
+linearly in the range. The energy of the deuteron is -1.94, -2.00, and -2.06 MeV for `R_0 = 1.2`, 1.1, and
+1.0 fm. For `R_0` below a value between 1.1 and 1.15 fm, one pion exchange alone has a bound state in 3S1 (at
+-0.60 MeV for `R_0 = 1.0 fm`), and the contact interaction is then repulsive in the limit of zero range.
+
+**Tuning.** The left-hand cut of one pion exchange starts at `-m_pi^2/(4 m) = -5.07 MeV`. The amplitude at
+the momentum of the energy is therefore not usable at the tuning energy of -5 MeV. Two conditions at the same
+energy were tested, `tau` (amplitude of the point source) and `forward` (amplitude between states with zero
+momentum). Both use the continuum solution as the target.
+
+**Results in 3S1** at `l_max = 12`, `omega = 4 MeV`, `epsilon = 2 MeV`, `R_0 = 1.2 fm`, and a wall at 24 fm.
+The deviation is the largest one of the S wave element of `p K^-1` from the continuum for `E <= 10 MeV`, in
+fm^-1. The energy of the deuteron in the continuum is -1.940 MeV.
+
+| `a` (fm) | tuning | deuteron (MeV) | deviation, full | deviation, point |
+|---|---|---|---|---|
+| 1.0 | forward | -2.179 | 0.072 | 0.134 |
+| 0.75 | forward | -2.056 | 0.038 | 0.070 |
+| 0.6 | forward | -2.002 | 0.029 | 0.042 |
+| 0.5 | forward | -1.976 | 0.025 | 0.029 |
+| 1.0 | tau | -3.044 | 0.047 | 0.110 |
+| 0.75 | tau | -2.423 | 0.022 | 0.056 |
+| 0.6 | tau | -2.189 | 0.019 | 0.033 |
+| 0.5 | tau | -2.083 | 0.019 | 0.023 |
+
+- With `forward` the largest deviation occurs at 10 MeV. For `E <= 5 MeV` the full estimator deviates by at
+  most 0.003 fm^-1 at `a = 0.6 fm`, and the phase shift at 5 MeV is 107.2 degrees (107.3 in the continuum). With
+  `tau` it deviates by up to 0.010 fm^-1 in this range. At 10 MeV `tau` is closer.
+- The phase shift of 3D1 agrees within 0.1 degrees and the mixing angle within 0.4 degrees up to 20 MeV
+  at `a = 0.6 fm` with the full estimator and `forward`.
+- `l_max`. At `a = 0.6 fm` the deviation is 0.037, 0.040, 0.029, 0.023, and 0.021 for `l_max = 4`, 8, 12, 16,
+  and 20.
+- `omega`. The deviation is 0.046, 0.029, and 0.010 for 2, 4, and 8 MeV. A possible reason for the
+  deviation at 10 MeV is the coupling to excited states of the center of mass, which start at
+  `2 omega = 8 MeV` for `omega = 4 MeV`. This was not tested separately.
+- `epsilon`. At 1 MeV the deviation is 0.107, since the levels in the finite volume are resolved. At
+  4 MeV it is 0.021, but the extrapolation to `epsilon = 0` changes 1S0 by 0.014 at 1 MeV.
+
+**Results in 1S0.** Both estimators and both conditions are nearly equal. At `a = 0.6 fm` the deviation is
+0.022 for `l_max = 12` and 0.013 for `l_max = 20`. At fixed `l_max = 12` it increases from 0.007 to 0.025
+between `a = 1` and 0.5 fm. Therefore, the value at `a = 1 fm` is a cancellation, and `l_max` has to be
+increased when `a` is decreased.
+
+**Proposal.** The full estimator with four momenta, the condition `forward`, `R_0 = 1.2 fm`, `a = 0.6 fm`,
+`l_max = 16`, `omega = 4 MeV`, `epsilon = 2 MeV`, and a wall at 24 fm for the reference. The full
+estimator requires one source for each momentum and partial wave in addition to the point source, which are
+9 correlators for 3S1 and 5 for 1S0. The size of the test of the propagation in Stage 8 is smaller and is
+to be chosen from the counts of rotations.
 
 ### Stage 8. Propagation with one pion exchange (branch `stage-8-ope-propagation`)
 

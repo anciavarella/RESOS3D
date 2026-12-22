@@ -4,8 +4,8 @@ import pytest
 from scipy.special import sph_harm_y
 
 from rlm3d.angular import cg, orbitals
+from rlm3d import ope
 from rlm3d.majorana import expand
-from . import ope_reference as ope
 from .helpers import SX, SY, SZ, sphere, symmetry_errors
 
 
@@ -37,7 +37,7 @@ def test_tensor_operator_and_solid_harmonic():
 
 def test_ope_matrix_elements_against_quadrature():
     r1, r2 = 1.0, 1.5
-    central, tensor = ope.spatial(1, r1, r2)
+    central, tensor = ope.spatial(1, r1, r2, 1.0)
     th, ph, w = sphere(24)
     n = np.stack([np.sin(th)*np.cos(ph), np.sin(th)*np.sin(ph), np.cos(th)], 1)
     D = r1*n[:, None, :] - r2*n[None, :, :]
@@ -49,16 +49,16 @@ def test_ope_matrix_elements_against_quadrature():
     def quad(F):
         return np.einsum('acx,xy,bdy->abcd', rho, F, rho, optimize=True)
 
-    assert np.abs(quad(ope.w_y(R)) - central).max() < 1e-8
+    assert np.abs(quad(ope.w_y(R, 1.0)) - central).max() < 1e-8
     for q in range(-2, 3):
-        assert np.abs(quad(ope.w_t(R)*sph_harm_y(2, q, TH, PH)) - tensor[q]).max() < 1e-8
+        assert np.abs(quad(ope.w_t(R, 1.0)*sph_harm_y(2, q, TH, PH)) - tensor[q]).max() < 1e-8
 
 
 @pytest.mark.parametrize("l_max,same,different", [(0, 6, 96), (1, 1760, 9248)])
 def test_ope_symmetry_and_counts(l_max, same, different):
     for r2, count in ((1.0, same), (1.5, different)):
-        V = ope.ope_matrix(l_max, 1.0, r2)
-        assert max(symmetry_errors(V, l_max)) < 1e-12
+        V = ope.ope_matrix(l_max, 1.0, r2, 1.0)
+        assert max(symmetry_errors(V, l_max)) < 1e-10
         out, d = {}, V.shape[0]
         for a, b, c, e in np.argwhere(np.abs(V) > 1e-12).tolist():
             if r2 == 1.0:

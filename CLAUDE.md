@@ -9,7 +9,8 @@ The code is written in the stages of `PLAN.md`, with one cloud session per stage
 the sources, the exact two-nucleon reference, the estimator, and the tuning (Stage 2), the
 dictionary engine of the Majorana propagation (Stage 3), the dictionary engine in the basis
 `{1, c, c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), and the results of the
-first milestone (Stage 6, `writeup/milestone_note.tex`). Read `PLAN.md` before any work, and follow
+first milestone (Stage 6, `writeup/milestone_note.tex`), and the exact reference and the estimators
+with one pion exchange (Stage 7, `writeup/ope_estimator_note.tex`). Read `PLAN.md` before any work, and follow
 its rules for cloud sessions. Add further commands to the list below when they are introduced. Each open decision below
 is settled with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for
 him.
@@ -36,6 +37,8 @@ All commands are run from the root of the repository.
 - `python scripts/milestone.py PART` with `phase SET`, `time`, `cm`, `omega0`, or `engine` computes the
   results of the first milestone and appends to `data/stage6_*.csv`.
   `python scripts/plot_milestone.py` draws the figures and does not overwrite existing files.
+- `python scripts/scan_ope.py CHANNEL SET [--tuning forward|tau]` computes the scans with one pion
+  exchange and appends to `data/stage7_ope_<channel>.csv`. `python scripts/plot_ope.py` draws the figure.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -259,10 +262,10 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Estimator with one pion exchange (Stage 7). The source at one point contains only the vertex of the
-  contact interaction, and the RESOS papers do not give an explicit estimator for a general process.
-  Two candidates are derived and compared on the exact reference (`PLAN.md`, Stage 7).
-- Lattice spacing and `R_0` with one pion exchange (Stage 7).
+- Estimator, tuning condition, and parameters with one pion exchange (Stage 7). The proposal is the
+  estimator with sources that contain the full potential at four fixed momenta, the tuning of the
+  amplitude at zero momentum, `R_0 = 1.2 fm`, `a = 0.6 fm`, and `l_max = 16` (`PLAN.md`, "Results of
+  Stage 7").
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").

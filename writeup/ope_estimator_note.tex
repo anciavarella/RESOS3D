@@ -1,0 +1,116 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\begin{document}
+
+\title{Estimators for Two Nucleons with One Pion Exchange}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+Two estimators of the two-nucleon scattering amplitude from real time correlators are derived for an
+interaction that is the sum of a contact term and regulated one pion exchange. The first uses sources that
+contain the full potential, and the second uses the source of the contact interaction and
+the solution for one pion exchange alone. The condition that determines the contact coupling at each radius is
+also given.
+\end{abstract}
+
+\maketitle
+
+\section{Amplitude}
+\label{sec:amplitude}
+The interaction of two nucleons is $\hat{V}=\hat{C}+\hat{V}_\pi$, where $\hat{C}$ is the contact
+interaction with the coupling $C_{ch}(R)$ and $\hat{V}_\pi$ is one pion exchange with the regulator $R_0$. The
+relative motion in the channel has the partial waves $L=0$ for $^1S_0$ and $L=0,2$ for $^3S_1$ and
+$^3D_1$. The free states are
+\begin{equation}
+\ket{\phi_L(k)} = \sqrt{4\pi}\ j_L(kr) \left[Y_L(\hat{\bm{r}})\otimes S\right]_{JJ_z} \phi_{0s}(R) \ \ \ ,
+\label{eq:phi}
+\end{equation}
+with the center of mass in the ground state $\phi_{0s}$ of the penalty. The amplitude at the relative
+energy $z=E+i\epsilon$ is
+\begin{equation}
+\mathcal{T}_{LL'}(z;k,k') = \bra{\phi_L(k)}\hat{V}\ket{\phi_{L'}(k')} + \bra{\phi_L(k)}\hat{V} \ \frac{1}{z+\frac{3}{2}\omega-\hat{H}} \ \hat{V}\ket{\phi_{L'}(k')} \ \ \ ,
+\label{eq:T}
+\end{equation}
+and scattering requires $k=k'=p$ with $p=\sqrt{m_Nz}$. The matrix element with the resolvent is the
+Fourier transform of a correlator with the source $\hat{V}\ket{\phi_L(k)}$. For $\hat{V}_\pi=0$ and constant
+$C_{ch}$ this reduces to $C_{ch}+C_{ch}^2\,\mathcal{G}(E)$. The phase shifts and the mixing angle
+follow from
+\begin{equation}
+p\,K^{-1} = -\frac{4\pi}{m_N}\mathcal{T}^{-1} + ip \ \ \ ,
+\label{eq:K}
+\end{equation}
+where $\mathcal{T}$ and $K$ are matrices in $L$. The functions $p^L(pK^{-1})_{LL'}p^{L'}$ are analytic
+at $E=0$ and real at $\epsilon=0$. Therefore, their real part at $E+i\epsilon$ is equal to the value at $E$ up to
+$\mathcal{O}(\epsilon^2)$.
+
+\section{Full Estimator}
+\label{sec:full}
+The source $\hat{V}\ket{\phi_L(p)}$ depends on the energy, and a correlator would be required for each
+energy. However, $j_L(kr)/k^L$ is an entire function of $k^2$, and $\hat{V}_\pi$ has a finite range. The
+amplitude $\mathcal{T}_{LL'}(z;k,k')/(k^Lk'^{L'})$ is therefore a smooth function of $k^2$ and $k'^2$, and it is
+computed for a few fixed real momenta $k_i$ and interpolated to $p^2=m_Nz$,
+\begin{equation}
+\mathcal{T}_{LL'}(z) = p^{L+L'}\sum_{ij} \ell_i(p^2)\,\ell_j(p^2)\ \frac{\mathcal{T}_{LL'}(z;k_i,k_j)}{k_i^L\,k_j^{L'}} \ \ \ , \ \ \ \ell_i(x)=\prod_{j\neq i}\frac{x-k_j^2}{k_i^2-k_j^2} \ \ \ .
+\label{eq:full}
+\end{equation}
+The momenta are Chebyshev nodes in $k^2$ for energies between $0$ and $20$ MeV. The error of the
+interpolation was determined with the solution in the continuum. With four momenta the error of the $S$ wave
+element of $pK^{-1}$ is below $0.002$ fm$^{-1}$. The contact part of the source is independent of $k$ and is the
+source of the first milestone. The first term of Eq.~\eqref{eq:T} is a radial integral for one
+pion exchange and $\int d^3R\,\phi_{0s}^2\,C_{ch}$ for the contact interaction.
+
+\section{Point Estimator}
+\label{sec:point}
+The amplitude can also be separated into the amplitude $\mathcal{T}_\pi$ of one pion exchange alone and the
+rest,
+\begin{equation}
+\mathcal{T}(z) = \mathcal{T}_\pi(z) + \chi(z)\,\tau(z)\,\chi^T(z) \ \ \ , \ \ \ \tau^{-1}(z) = C_{ch}^{-1} - I_\pi(z) \ \ \ ,
+\label{eq:point}
+\end{equation}
+where $\chi_L$ is the value at $r=0$ of the scattering wavefunction with one pion exchange alone and $I_\pi$ is
+the loop with two nucleons at one point. The source of the contact interaction gives $\tau$ through
+\begin{equation}
+\tau(z) = \int d^3R \ \phi_{0s}^2(R)\, C_{ch}(R) + \mathcal{G}(z) \ \ \ ,
+\label{eq:tau}
+\end{equation}
+which has the form of the estimator of the first milestone. The functions $\mathcal{T}_\pi$ and $\chi$ are not
+obtained from this correlator and are taken from the solution in the continuum. The lattice error of
+$\tau$ is then not compensated by the lattice error of $\chi$.
+
+\section{Tuning}
+\label{sec:tuning}
+The coupling is determined at $E_t=-5$ MeV. One pion exchange has a left-hand cut that starts at
+$E=-m_\pi^2/(4m_N)=-5.07$ MeV, where the integral in the first term of Eq.~\eqref{eq:T} at $k=k'=p$ diverges. For
+this reason the amplitude at $k=p$ is not suitable for the tuning at this energy. Two quantities without this
+cut are $\tau(E_t)$ and the amplitude $\mathcal{T}_{00}(E_t;0,0)$ between states with zero momentum. Both
+are computed in the continuum with a contact interaction of zero range, where the divergent constant
+of $I_\pi$ is removed by the scattering length.
+
+At each radius, $C_{ch}(R)$ is determined by the condition that the state $\phi_{0s}$ is not coupled to other $s$
+states of the center of mass,
+\begin{equation}
+\left(\frac{1}{C_{ch}(R)} - \hat{I}_\pi(E_t)\right)\phi_{0s}(R) = x \ \phi_{0s}(R) \ \ \ ,
+\label{eq:profile}
+\end{equation}
+where $\hat{I}_\pi$ is the loop on the lattice as a matrix in the radius of the pair. In $^3S_1$, the tensor force
+in the truncated basis also couples the pair to the $d$ states of the center of mass, and the loop
+through these states is included in $\hat{I}_\pi$. The number $x$ is equal to $\tau^{-1}(E_t)$ in the first
+condition. In the second condition it is chosen such that $\mathcal{T}_{00}(E_t;0,0)$ on the lattice is
+equal to the value in the continuum. The second condition includes the lattice error of $\chi$ in the tuning.
+
+\end{document}

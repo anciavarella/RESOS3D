@@ -1,7 +1,7 @@
 """The Hamiltonian as a list of Hermitian fermion terms.
 
-The kinetic term, the leading-order contact interaction, and the center-of-mass penalty are
-included. One pion exchange is not part of the first milestone. The list of terms returned by
+The kinetic term, the leading-order contact interaction, the center-of-mass penalty, and one pion
+exchange (if Params.r_0 is given) are included. The list of terms returned by
 hamiltonian_terms is the only source of the Hamiltonian, and the Majorana form is computed from it
 in majorana.py.
 """
@@ -11,6 +11,7 @@ import numpy as np
 
 from .angular import contact_angular, legendre_pair
 from .basis import HBARC
+from .ope import ope_matrix
 
 # Matrix elements below this fraction of the largest element of their block are rounding errors.
 REL_TOL = 1e-12
@@ -129,19 +130,25 @@ def different_radii_terms(V, offset1, offset2):
 
 
 def two_body_terms(p):
-    """Contact interaction and two-body term of the penalty as Hermitian fermion terms.
+    """Contact interaction, two-body term of the penalty, and one pion exchange as fermion terms.
 
-    At equal radii the two interactions are added before the terms are formed.
+    At equal radii the interactions are added before the terms are formed.
     """
     d = p.modes_per_radius
     unit = penalty_matrix(p, 1, 1)      # the penalty is proportional to r_n r_n'
     terms = []
     for n in range(1, p.n_r + 1):
-        terms += same_radius_terms(contact_matrix(p, n) + unit*n**2, (n - 1)*d)
-    if p.omega != 0:
+        V = contact_matrix(p, n) + unit*n**2
+        if p.r_0 is not None:
+            V = V + ope_matrix(p.l_max, p.radius(n), p.radius(n), p.r_0)
+        terms += same_radius_terms(V, (n - 1)*d)
+    if p.omega != 0 or p.r_0 is not None:
         for n in range(1, p.n_r + 1):
             for np_ in range(n + 1, p.n_r + 1):
-                terms += different_radii_terms(unit*n*np_, (n - 1)*d, (np_ - 1)*d)
+                V = unit*n*np_
+                if p.r_0 is not None:
+                    V = V + ope_matrix(p.l_max, p.radius(n), p.radius(np_), p.r_0)
+                terms += different_radii_terms(V, (n - 1)*d, (np_ - 1)*d)
     return terms
 
 

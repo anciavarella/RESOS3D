@@ -30,6 +30,7 @@ class Params:
     c_t: float | tuple      # C_T(r_n) in MeV fm^3
     n_nucleons: int = 2     # A in the prefactor of the penalty
     m_n: float = M_N        # nucleon mass in MeV
+    r_0: float | None = None    # regulator R_0 of one pion exchange in fm, None without one pion exchange
 
     def __post_init__(self):
         if self.a <= 0 or self.n_r < 1 or self.l_max < 0 or self.n_nucleons < 1:
