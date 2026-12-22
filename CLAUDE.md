@@ -196,8 +196,13 @@ These points follow from the goals above and constrain any implementation.
   `tau_1.tau_2 sigma_1.sigma_2 = -3` in both the 1S0 and 3S1 channels. The
   constants are `g_A = 1.27`, `f_pi = 92.2 MeV`, and the isospin averaged `m_pi = 138 MeV`, without
   charge dependence. In the `|r l m>` basis the potential is diagonal in both radii and is expanded
-  in multipoles of `r_hat_1 . r_hat_2` up to `k = 2 l_max`. The estimator with one pion exchange,
-  including the mixing of 3S1 and 3D1, is decided after the first milestone.
+  in multipoles of `r_hat_1 . r_hat_2` up to `k = 2 l_max`.
+- Plan for one pion exchange (2026-12-22, `PLAN.md`, Stages 7 to 9). One pion exchange is iterated to
+  all orders in the Hamiltonian, and the couplings `C_ch(r_n)` are tuned again at `E = -5 MeV`. The
+  target amplitude at the tuning energy and the target phase shifts are taken from the solution of the
+  Schrodinger equation in the continuum with the same regulated potential and a short-range term
+  fitted to `a_s`. The energy of the deuteron is a prediction. 1S0 is done before 3S1 with its
+  coupling to 3D1.
 - Propagation and references. The method under study is Heisenberg propagation of `O(t)` as a sum
   of Majorana monomials, without any vacuum-aware pruning. In the single-mode basis
   `{c, c^dag, n, 1-n}`, every product that contains `c^dag` or `n` on some mode gives zero in
@@ -253,6 +258,11 @@ These points follow from the goals above and constrain any implementation.
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
+
+- Estimator with one pion exchange (Stage 7). The source at one point contains only the vertex of the
+  contact interaction, and the RESOS papers do not give an explicit estimator for a general process.
+  Two candidates are derived and compared on the exact reference (`PLAN.md`, Stage 7).
+- Lattice spacing and `R_0` with one pion exchange (Stage 7).
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").

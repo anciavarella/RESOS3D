@@ -47,6 +47,8 @@ Each session updates the line of its stage on its branch.
 - Stage 6 (first milestone). Calculations, figures, and the note `writeup/milestone_note.tex` completed
   on 2026-12-22 on the branch `stage-6-milestone`. The form of the estimator at finite `epsilon` was
   settled on 2026-12-22 (section "Results of Stage 6"). Merged into `main`.
+- Stages 7 to 9 (one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion exchange").
+  Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -547,15 +549,76 @@ obtained with the exact reference, and the fast engine is compared with the refe
 The settled numbers `dt = 0.005` and `T = 1` give errors of the amplitude up to 3 percent at
 `a = 2 fm`, `l_max <= 2` and 12 percent at `a = 1 fm`. A smaller `dt` is required at a smaller `a`.
 
+## One pion exchange (Stages 7 to 9, planned on 2026-12-22)
+
+The potential, the regulator, and the constants are settled in `CLAUDE.md`. One pion exchange is part
+of the Hamiltonian and is therefore iterated to all orders, and `C_S(r_n)` and `C_T(r_n)` are tuned
+again. The points below were agreed with Anthony before Stage 7.
+
+- The estimator of the first milestone does not apply. The source creates the pair at one point and
+  contains only the vertex of the contact interaction. With `V = C + V_pi` the amplitude is
+  `T = <phi|V|phi> + <phi|V G V|phi>`, which requires sources with a finite relative separation. The
+  RESOS papers do not give an explicit estimator for a general process (it is sketched in the letter),
+  so the form is derived in Stage 7.
+- `p cot(delta)` is not constant. The target is the solution of the Schrodinger equation in the
+  continuum for the relative motion with the same regulated potential and a short-range term fitted
+  to the same `a_s`. The agreement is expected up to the effects of the regulator.
+- Tuning. The tuning energy remains `E = -5 MeV`, and the target amplitude at this energy is taken
+  from the continuum solution in both channels. The energy of the deuteron is then a prediction.
+- Order. 1S0 is done first, since the tensor force vanishes for `S = 0` and the reference basis with
+  total orbital angular momentum zero remains sufficient. 3S1 follows with the coupling to 3D1.
+- The lattice spacing `a = 1 fm` is not small compared with `R_0` (1.0 to 1.2 fm) and with the range
+  `1/m_pi = 1.4 fm`. Values between 0.5 and 0.75 fm are expected to be required, and this is
+  determined with the exact reference in Stage 7.
+
+### Stage 7. One pion exchange in the exact reference, and the estimator (branch `stage-7-ope-reference`)
+
+- `ope.py`. The Legendre coefficients `w^Y` and `w^T` of Eq. (wlambda) of the note, with the
+  substitution `z = 1 - 2 x^2` at equal radii, and the matrix `V^{nn'}` of Eq. (Vope), taken from
+  `writeup/check_matrix_elements.py`. Tests against quadrature, of Hermiticity, and of the conservation
+  of the total angular momentum.
+- `exact2b.py`. The reference basis with one pion exchange. For 1S0 the central part is added in the
+  basis of total orbital angular momentum zero. For 3S1 the basis has `J = 1` with total orbital
+  angular momentum 0 and 2. Both are compared with the basis of all two-nucleon states built from the
+  fermion terms at a small size (`1e-11`).
+- `continuum.py`. The radial equation of the relative motion in the continuum (1S0, and 3S1 coupled to
+  3D1) with the regulated potential and a short-range term, which gives the target phase shifts, the
+  mixing angle, and the energy of the deuteron.
+- Estimator. Two candidates are derived and evaluated on the exact reference. The first uses sources
+  weighted with the full potential at several relative separations, which is the generalization of
+  the present formula. The second uses the source at one point, which gives the short-range part of
+  the amplitude, and requires the phase shift of one pion exchange alone from another calculation.
+- Tuning of `C_ch(r_n)` with one pion exchange.
+- Scans of `a`, `l_max`, `R_0`, `omega`, `epsilon`, and the wall with the reference only.
+- The session ends with the proposed estimator, tuning, and numerical parameters. Anthony settles
+  them, and they are recorded in `CLAUDE.md`.
+
+### Stage 8. Propagation with one pion exchange (branch `stage-8-ope-propagation`)
+
+- `hamiltonian.py` and `trotter.py`. The fermion terms of one pion exchange in the factors of `H_2`,
+  and the counts of factors and rotations (`scripts/count_rotations.py`).
+- `sources.py`. The sources of the estimator settled in Stage 7.
+- `prop_numba.py`. Sectors of the total `J_z` in place of `L_z` and `S_z`.
+- Tests. Agreement with the exact reference of Stage 7 at a small size without truncation (`1e-11`
+  for the same Trotter circuit), and the convergence of the Trotter error as `dt^2`.
+- Measurement of the Trotter error and of the cost as functions of `a`, `l_max`, and `dt`.
+
+### Stage 9. Results with one pion exchange (branch `stage-9-ope-results`)
+
+- The phase shifts of 1S0 and 3S1, the mixing angle, the phase shift of 3D1, and the energy of the
+  deuteron, compared with the continuum solution, with the dependence on `a`, `l_max`, `R_0`, and
+  `omega`.
+- The comparison of the fast engine with the exact reference at the sizes it reaches.
+- Every figure shows the exact reference, and a results note is written in `writeup/`.
+
 ## After the milestone (not planned in detail)
 
-One pion exchange (the matrix elements are already checked in the script), the exact orthogonal
-rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted length, and
-stochastic rounding at the cutoff.
+The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
+length, and stochastic rounding at the cutoff.
 
 ## Order of the stages
 
-`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6`. Stages 1, 2, 3, and 5 each end with a decision by
+`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6 -> 7 -> 8 -> 9`. Stages 1, 2, 3, 5, and 7 each end with a decision by
 Anthony, so the next session is started after the branch is merged and the decision is recorded.
 
 ## Verification
