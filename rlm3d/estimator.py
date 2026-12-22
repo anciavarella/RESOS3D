@@ -45,7 +45,10 @@ def _scale(m_n):
 
 
 def p_cot_delta(T_inv, m_n=M_N):
-    """-(4 pi/m_N) Re T^-1 in fm^-1 (Eq. estimator)."""
+    """-(4 pi/m_N) Re T^-1 in fm^-1 (Eq. estimator).
+
+    At finite eps this contains a shift, and it is kept for comparison with p_cot_delta_complex.
+    """
     return -_scale(m_n)*np.real(T_inv)
 
 
@@ -55,7 +58,8 @@ def unitarity_ratio(T_inv, E, m_n=M_N):
 
 
 def p_cot_delta_complex(T_inv, E, eps, m_n=M_N):
-    """-(4 pi/m_N) T^-1 + i p at the complex energy E + i eps, in fm^-1.
+    """-(4 pi/m_N) T^-1 + i p at the complex energy E + i eps, in fm^-1. The real part is the settled
+    estimator of p cot(delta).
 
     The amplitude is analytic in the upper half plane. Therefore, for an exact amplitude this is the
     function p cot(delta) at E + i eps, which is real for a constant p cot(delta). The real part does

@@ -45,8 +45,8 @@ Each session updates the line of its stage on its branch.
 - Stage 5 (second operator basis). Derivation, code, tests, and comparison completed on 2026-12-22 on
   the branch `stage-5-opbasis`, before Stage 4 (section "Results of Stage 5").
 - Stage 6 (first milestone). Calculations, figures, and the note `writeup/milestone_note.tex` completed
-  on 2026-12-22 on the branch `stage-6-milestone`. The form of the estimator at finite `epsilon` is
-  open (section "Results of Stage 6").
+  on 2026-12-22 on the branch `stage-6-milestone`. The form of the estimator at finite `epsilon` was
+  settled on 2026-12-22 (section "Results of Stage 6"). Merged into `main`.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -204,7 +204,7 @@ The scans are in the files `data/stage2_scan_*.csv` and are produced by
 `a_s = 5.42 fm` (3S1) and `a_s = -23.7 fm` (1S0) at `E = -5 MeV`, which Anthony confirmed. For a constant `p cot(delta)`, the exact values are
 `-1/a_s = -0.185` and `0.042 fm^-1`. The values below are
 `-(4 pi/m) T^-1 + i p` at the energy `E + i eps`, for which the exact result is real and does not
-depend on `eps`. The settled estimator `-(4 pi/m) Re T^-1` differs from the real part by
+depend on `eps`. The estimator `-(4 pi/m) Re T^-1` (replaced in Stage 6) differs from the real part by
 `Im sqrt(m (E + i eps))`, which is 0.07 fm^-1 at `E = 5 MeV` and `eps = 2 MeV`.
 
 **A constant coupling does not reproduce the target.** With one `l_max` at all radii, the transverse
@@ -526,10 +526,10 @@ obtained with the exact reference, and the fast engine is compared with the refe
   `l_max >= 12`. With `a = 0.75 fm` it is 0.013, and with `omega = 2` and `8 MeV` it is 0.018 and 0.023.
   Therefore, part of the agreement at the reference point is a cancellation, and the uncertainty is
   about 0.02 fm^-1.
-- Estimator. The settled form with `Re T^-1` deviates by up to 0.13 fm^-1 at `epsilon = 2 MeV`,
+- Estimator. The earlier form with `Re T^-1` deviates by up to 0.13 fm^-1 at `epsilon = 2 MeV`,
   because the momentum at `E + i epsilon` is complex. The form
-  `-(4 pi/m) T^-1 + i sqrt(m (E + i epsilon))` does not contain this shift and was used. This choice is to
-  be confirmed by Anthony.
+  `-(4 pi/m) T^-1 + i sqrt(m (E + i epsilon))` does not contain this shift and was used. It was
+  confirmed by Anthony on 2026-12-22 and is the settled form.
 - Center-of-mass energy. The correlator of one nucleon in the penalty gives 5.94 MeV in place of 6 MeV
   at `a = 1 fm` and changes `p cot(delta)` by at most 0.002 fm^-1. The splitting of the `0s` and `1s`
   bound states gives 4.95 MeV and has a large lattice error (3.60 MeV at `a = 2 fm`, 5.28 MeV at

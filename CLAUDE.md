@@ -173,6 +173,11 @@ These points follow from the goals above and constrain any implementation.
   `T^{-1} = 1/C_ch - I(E)`. The off-diagonal correlators between the `0s` source and a `1s`
   center-of-mass source are part of the first milestone and measure the mixing of the
   center-of-mass and relative motion.
+- Form of the estimator at finite `epsilon` (2026-12-22). The phase shift is obtained from
+  `p cot(delta) = Re[-(4 pi/m) T^-1(E) + i sqrt(m (E + i epsilon))]` (`p_cot_delta_complex` in
+  `rlm3d/estimator.py`), and the imaginary part of the bracket measures the violation of unitarity. This
+  replaces `-(4 pi/m) Re T^-1` of the previous item, which contains a shift from the complex momentum at
+  `E + i epsilon` and is kept only for comparison.
 - Center-of-mass penalty. The penalty is
   `H_pen = (m omega^2/2A) [sum_i r_i^2 + sum_{i != j} r_i . r_j]`, where the one-body term is
   exact (`r_n^2`, diagonal) and the two-body term is projected onto the truncated basis. The
@@ -248,10 +253,6 @@ These points follow from the goals above and constrain any implementation.
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
-
-- Form of the estimator at finite `epsilon` (Stage 6). The settled form uses `Re T^-1`. The results of
-  Stage 6 use `-(4 pi/m) T^-1 + i sqrt(m (E + i epsilon))`, which removes the shift from `epsilon`
-  (`PLAN.md`, "Results of Stage 6").
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
