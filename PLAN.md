@@ -50,8 +50,10 @@ Each session updates the line of its stage on its branch.
 - Stage 7 (one pion exchange in the exact reference). Code, tests, scans, and the note
   `writeup/ope_estimator_note.tex` completed on 2026-12-22 on the branch `stage-7-ope-reference` and
   merged into `main`. The proposal in "Results of Stage 7" was accepted by Anthony on 2026-12-22.
-- Stages 8 and 9 (one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion exchange").
-  Not started.
+- Stage 8 (propagation with one pion exchange). Code, tests, and measurements completed on 2026-12-22 on
+  the branch `stage-8-ope-propagation` (section "Results of Stage 8").
+- Stage 9 (results with one pion exchange). Planned with Anthony on 2026-12-22 (section "One pion
+  exchange"). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -669,6 +671,75 @@ to be chosen from the counts of rotations.
 - Tests. Agreement with the exact reference of Stage 7 at a small size without truncation (`1e-11`
   for the same Trotter circuit), and the convergence of the Trotter error as `dt^2`.
 - Measurement of the Trotter error and of the cost as functions of `a`, `l_max`, and `dt`.
+
+### Results of Stage 8
+
+The measurements are in `data/stage8_ope_error.csv` and `data/stage8_ope_cost.csv`
+(`scripts/measure_ope.py`), the counts in `data/rotation_counts_ope.csv`, and the correlators of one size in
+`data/correlator_*_fast_R1.2.npz`. No operator is truncated (`delta = 0`).
+
+**Counts.** The number of quartic rotations in one application of `H_2` with contact, penalty, and one pion
+exchange (grouped form) is listed. The grouped form of Stage 1 applies without a change, and the number of
+rotations is equal to the number of merged monomials.
+
+| `l_max` | block | fermion terms | grouped factors | rotations | rotations without one pion exchange |
+|---|---|---|---|---|---|
+| 0 | one radius | 7 | 2 | 14 | 14 |
+| 0 | pair of radii | 26 | 11 | 96 | 0 |
+| 1 | one radius | 388 | 199 | 1,768 | 868 |
+| 1 | pair of radii | 1,580 | 1,125 | 9,248 | 576 |
+| 2 | one radius | 6,135 | 4,308 | 36,110 | 14,494 |
+| 2 | pair of radii | 25,374 | 21,255 | 170,240 | 9,216 |
+
+**Engine.** The tensor force conserves only `J_z`, so the sectors are `(2 J_z, 2 T_z)`. The 3S1 source with
+`S_z = 1` is in the sector `J_z = 1`. The sources of the full estimator are taken from the vectors of the
+exact reference (`CoupledBasis.mode_source`).
+
+**Tests.** The engine agrees with the evolution of all two-nucleon states with the same Trotter circuit
+within `1e-11` for `l_max = 1` and 2. The sources and the Hamiltonian agree with the exact reference of Stage 7
+within `1e-11`. The Trotter error decreases with the square of `dt`.
+
+**Error.** All correlators between the 5 (1S0) and 9 (3S1) sources were propagated up to `T = 2 MeV^-1` with
+`epsilon = 4 MeV`. The table gives the largest error of a correlator relative to the norms of its sources, the
+largest relative error of the amplitude, and the largest error of the S wave element of `p K^-1` in fm^-1 from
+the Trotter step, for 3S1 and energies up to 20 MeV. The reference is exact in the same basis. In the
+last column the element is extrapolated to `dt = 0` from `dt = 0.0025` and `0.00125 MeV^-1`.
+
+| `a` (fm) | `N_r` | `l_max` | `dt` | correlator | amplitude | `p K^-1` | extrapolated |
+|---|---|---|---|---|---|---|---|
+| 2 | 5 | 1 | 0.0025 | 0.003 | 0.0013 | 0.0006 | |
+| 2 | 5 | 1 | 0.00125 | 0.0007 | 0.0006 | 0.0001 | 0.00001 |
+| 2 | 5 | 2 | 0.0025 | 0.014 | 0.0039 | 0.0045 | |
+| 1 | 10 | 1 | 0.0025 | 0.041 | 0.0075 | 0.0038 | |
+| 1 | 10 | 1 | 0.00125 | 0.010 | 0.0020 | 0.0009 | 0.00002 |
+| 1 | 10 | 2 | 0.0025 | 0.084 | 0.024 | 0.0096 | |
+| 1 | 10 | 2 | 0.00125 | 0.021 | 0.0061 | 0.0024 | 0.00009 |
+| 0.6 | 16 | 1 | 0.0025 | 0.117 | 0.023 | 0.015 | |
+| 0.6 | 16 | 1 | 0.00125 | 0.030 | 0.0058 | 0.0038 | 0.00016 |
+
+The error increases with `1/a` and `l_max`, and it is smaller in 1S0. The finite time contributes at most 0.0005 to
+the relative error of the amplitude at `T = 2`, and about 0.01 to 0.03 at `T = 1`. Therefore, `T = 2` is required.
+The settled `dt = 0.005` gives an error of the amplitude of 0.03 at `a = 1 fm` and `l_max = 1`.
+
+**Cost.** One thread is used. The runs for `A > 2` do not contain a three-body interaction and measure the
+cost only. The step times were measured while other processes were running.
+
+| `A` | `l_max` | `N_r` | states | rotations per step | peak memory (MB) | preparation (s) | time per step (s) |
+|---|---|---|---|---|---|---|---|
+| 2 | 1 | 5 | 375 | 6,089 | 190 | 0.4 | 7e-5 |
+| 2 | 2 | 5 | 1,525 | 87,520 | 364 | 6.5 | 8e-4 |
+| 2 | 2 | 10 | 6,100 | 371,490 | 908 | 27 | 0.004 |
+| 3 | 1 | 5 | 7,725 | 314,395 | 195 | 0.8 | 0.003 |
+| 3 | 2 | 5 | 63,025 | 8,593,195 | 449 | 6.6 | 0.04 |
+| 4 | 1 | 3 | 17,514 | 1,160,085 | 195 | 0.3 | 0.005 |
+
+For two nucleons the preparation takes most of the time and limits the size. At `l_max = 3` with 3 radii it
+takes 30 s. The size of the accurate reference (`a = 0.6 fm`, `l_max = 16`) is not reached by the engine.
+Therefore, the phase shifts in Stage 9 are obtained with the exact reference.
+
+**Proposal for Stage 9.** `T = 2 MeV^-1`, `epsilon = 4 MeV`, `dt = 0.0025` and `0.00125 MeV^-1` with the
+extrapolation in `dt^2`, and `a = 1 fm`, `N_r = 10`, `l_max = 2` as the largest size for the comparison of the
+engine with the reference.
 
 ### Stage 9. Results with one pion exchange (branch `stage-9-ope-results`)
 

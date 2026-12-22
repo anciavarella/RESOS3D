@@ -16,10 +16,10 @@ import scipy.linalg as la
 from scipy.special import sph_harm_y, spherical_jn
 
 from .angular import cg
-from .basis import HBARC
+from .basis import HBARC, Mode, mode_index
 from .continuum import SPIN_WAVES
 from .ope import V_PI, w_t, w_y
-from .sources import cm_wavefunction, cm_width
+from .sources import _pair_projections, cm_wavefunction, cm_width
 
 SPIN = {"1S0": 0, "3S1": 1}
 
@@ -254,6 +254,48 @@ class CoupledBasis:
                     out[i:i + self.na] = np.sqrt(2)*v
                 else:
                     out[i:i + self.ns] = self.U.T @ v
+        return out
+
+
+    def mode_source(self, v, tol=1e-14):
+        """The state v as the dictionary {(a, b): s_ab} of sum s_ab c^dag_a c^dag_b |0> with a < b.
+
+        The component is J_z = 0 for 1S0 and J_z = 1 for 3S1, with T_z = 0, as in sources.py. The coefficient
+        is sqrt(2) times the antisymmetric wavefunction of the two nucleons.
+        """
+        S, l_max = SPIN[self.channel], self.p.l_max
+        spin = {M: _pair_projections(S, M) for M in range(-S, S + 1)}
+        isospin = _pair_projections(1 - S, 0)
+        # amplitudes of each angular state in (l1 m1 s1, l2 m2 s2)
+        parts = []
+        for l1, l2, La in self.states:
+            rows = []
+            for M, sp in spin.items():
+                m = S - M
+                if abs(m) > La:
+                    continue
+                for m1 in range(-l1, l1 + 1):
+                    if abs(m - m1) <= l2:
+                        x = cg(La, m, S, M, S, S)*cg(l1, m1, l2, m - m1, La, m)
+                        rows += [((l1, m1, s1), (l2, m - m1, s2), x*y) for s1, s2, y in sp if x]
+            parts.append(rows)
+        out, cut = {}, tol*np.abs(v).max()
+        for n in range(1, self.p.n_r + 1):
+            block = v[self.starts[n - 1]:self.starts[n]]
+            for k in range(1, n + 1):
+                y = (block[(k - 1)*self.na:k*self.na]*np.sqrt(0.5) if k < n
+                     else self.U @ block[(n - 1)*self.na:])
+                for amp, rows in zip(y, parts):
+                    if abs(amp) <= cut:
+                        continue
+                    for (l1, m1, s1), (l2, m2, s2), x in rows:
+                        for t1, t2, ct in isospin:
+                            i = mode_index(Mode(n, l1, m1, s1, t1), l_max)
+                            j = mode_index(Mode(k, l2, m2, s2, t2), l_max)
+                            # for n1 > n2 the exchanged term of the wavefunction gives the same operator
+                            z = amp*x*ct*(np.sqrt(0.5) if k == n else np.sqrt(2))
+                            key, z = ((i, j), z) if i < j else ((j, i), -z)
+                            out[key] = out.get(key, 0.0) + z
         return out
 
 

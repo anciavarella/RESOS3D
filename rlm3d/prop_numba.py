@@ -2,7 +2,7 @@
 
 The stored products are those of A annihilation operators, and their coefficients are the amplitudes
 of <0| O(t) with the states of A nucleons (Appendix A of the note). All states of one symmetry sector
-are stored in an array. The pairs of states that are coupled by each fermion term are determined
+are stored in an array. The sector is (M_L, 2 S_z, 2 T_z), or (2 J_z, 2 T_z) with one pion exchange. The pairs of states that are coupled by each fermion term are determined
 once, so that a Trotter step is a sequence of rotations of two amplitudes without a search. The
 only truncation is the cutoff delta, which is applied to both amplitudes after every rotation. This is
 equal to cut="term" in prop_opbasis.py. The kernels use one thread.
@@ -22,9 +22,15 @@ from .trotter import trotter_terms
 
 
 def quantum_number_codes(p):
-    """One integer per mode that contains (m, 2 s_z, 2 t_z). The integers of several modes add."""
+    """One integer per mode that contains (m, 2 s_z, 2 t_z). The integers of several modes add.
+
+    With one pion exchange the tensor force conserves only m + s_z, and the integer contains 2 (m + s_z)
+    and 2 t_z.
+    """
     j = np.arange(p.n_modes)
     m = np.array([m for _, m in orbitals(p.l_max)])[(j//4) % (p.l_max + 1)**2]
+    if p.r_0 is not None:
+        return (2*m + 1 - 2*((j//2) % 2) + 100000*(1 - 2*(j % 2))).astype(np.int64)
     return (m + 1000*((1 - 2*((j//2) % 2)) + 100*(1 - 2*(j % 2)))).astype(np.int64)
 
 

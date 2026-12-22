@@ -6,6 +6,7 @@ obtained for one radius and for one pair of different radii, and the total for N
 over the radii and the pairs. With --out the table is written to a CSV file that does not exist yet.
 
     python scripts/count_rotations.py --out data/rotation_counts.csv
+    python scripts/count_rotations.py --r-0 1.2 --out data/rotation_counts_ope.csv
 """
 import argparse
 import csv
@@ -52,13 +53,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--l-max", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--r-0", type=float, help="regulator of one pion exchange, which is omitted without it")
     args = ap.parse_args()
     if args.out and args.out.exists():
         ap.error(f"{args.out} exists and is not overwritten")
     rows = []
     for l_max in args.l_max:
         # The values are generic. The counts do not depend on them unless coefficients cancel.
-        p = Params(a=0.5, n_r=2, l_max=l_max, omega=4.0, c_s=-250.0, c_t=80.0)
+        p = Params(a=0.5, n_r=2, l_max=l_max, omega=4.0, c_s=-250.0, c_t=80.0,
+                   r_0=args.r_0)
         d = p.modes_per_radius
         blocks = {"one radius": [], "pair of radii": []}
         for t in two_body_terms(p):

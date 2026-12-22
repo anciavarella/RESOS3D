@@ -17,6 +17,8 @@ tau      The amplitude tau(E_t) of the point source is that of the continuum. Wi
          this is the condition of coupling_profile.
 forward  The amplitude between states with zero momentum at E_t is that of the continuum.
 """
+from dataclasses import replace
+
 import numpy as np
 from scipy.optimize import newton
 
@@ -57,8 +59,10 @@ class OpeReference:
         sigma = E_t + self.e_cm
         self.c = self._tune(tuning, E_t, B.factor(sigma), floor)
         self.contact = np.sum(self.phi**2*self.c/B.strength)    # <0s|C|0s>
-        v = [B.point_vector(self.c*self.phi)[:, None], B.pion_vectors(self.momenta)]
-        self.resolvent = Resolvent(B, np.concatenate(v, axis=1), sigma, self.c,
+        # the sources C |r12 = 0; 0s> and V_pi |phi_L(k_i); 0s>, with the partial wave slowest
+        self.vectors = np.concatenate([B.point_vector(self.c*self.phi)[:, None],
+                                       B.pion_vectors(self.momenta)], axis=1)
+        self.resolvent = Resolvent(B, self.vectors, sigma, self.c,
                                    test=np.array(test) + self.e_cm)
         self.born = self.continuum.born(self.momenta)
 
@@ -110,26 +114,37 @@ class OpeReference:
         """Amplitude of the point source at the complex energy z = E + i eps."""
         return self.contact + self.resolvent(z + self.e_cm)[0, 0]
 
-    def off_shell(self, z):
-        """Amplitude between the states with the fixed momenta."""
-        g, n = self.resolvent(z + self.e_cm), len(self.momenta)
+    def off_shell(self, z, g=None):
+        """Amplitude between the states with the fixed momenta.
+
+        g is the matrix of the Fourier transforms of the correlators of the sources in vectors. It is taken
+        from the exact resolvent if it is not given.
+        """
+        g, n = self.resolvent(z + self.e_cm) if g is None else g, len(self.momenta)
         T = g[1:, 1:] + self.born
         T[:n] += g[0, 1:]
         T[:, :n] += g[1:, [0]]
         T[:n, :n] += g[0, 0] + self.contact
         return T
 
-    def amplitude(self, z, estimator="full"):
-        """T(E + i eps) in MeV fm^3 as a matrix in the partial waves."""
+    def amplitude(self, z, estimator="full", g=None):
+        """T(E + i eps) in MeV fm^3 as a matrix in the partial waves, from g if it is given."""
         cont = self.continuum
         if estimator == "full":
-            return interpolate(self.off_shell(z), self.momenta, complex(cont.momentum(z)), cont.waves)
+            return interpolate(self.off_shell(z, g), self.momenta, complex(cont.momentum(z)), cont.waves)
         T, chi = cont.pion(z)
-        return T + np.outer(chi, chi)*self.tau(z)
+        return T + np.outer(chi, chi)*(self.tau(z) if g is None else self.contact + g[0, 0])
 
     def bound_state(self):
         """Lowest level minus the energy of the center of mass in MeV."""
         return self.resolvent.sigma + 1/self.resolvent.theta.max() - self.e_cm
+
+
+def tuned_references(p, **options):
+    """The parameters with C_S(r_n) and C_T(r_n) tuned with one pion exchange, and the two references."""
+    refs = {ch: OpeReference(p, ch, **options) for ch in SCATTERING_LENGTH}
+    s, t = refs["1S0"].c, refs["3S1"].c
+    return replace(p, c_s=tuple((s + 3*t)/4), c_t=tuple((t - s)/4)), refs
 
 
 def real_axis(pk, z, waves, m_n=938.92):

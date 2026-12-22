@@ -7,13 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The code is written in the stages of `PLAN.md`, with one cloud session per stage. The package
 `rlm3d/` contains the basis, the Hamiltonian, its Majorana form, and the Trotter factors (Stage 1),
 the sources, the exact two-nucleon reference, the estimator, and the tuning (Stage 2), the
-dictionary engine of the Majorana propagation (Stage 3), the dictionary engine in the basis
-`{1, c, c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), and the results of the
-first milestone (Stage 6, `writeup/milestone_note.tex`), and the exact reference and the estimators
-with one pion exchange (Stage 7, `writeup/ope_estimator_note.tex`). Read `PLAN.md` before any work, and follow
-its rules for cloud sessions. Add further commands to the list below when they are introduced. Each open decision below
-is settled with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for
-him.
+dictionary engine of the Majorana propagation (Stage 3), the dictionary engine in the basis `{1, c,
+c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), the results of the first
+milestone (Stage 6, `writeup/milestone_note.tex`), the exact reference and the estimators with one
+pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), and the propagation with one pion
+exchange (Stage 8). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
+further commands to the list below when they are introduced. Each open decision below is settled
+with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for him.
 
 ## Commands
 
@@ -39,6 +39,9 @@ All commands are run from the root of the repository.
   `python scripts/plot_milestone.py` draws the figures and does not overwrite existing files.
 - `python scripts/scan_ope.py CHANNEL SET [--tuning forward|tau]` computes the scans with one pion
   exchange and appends to `data/stage7_ope_<channel>.csv`. `python scripts/plot_ope.py` draws the figure.
+- `python scripts/measure_ope.py error A_FM N_R L_MAX [options]` and
+  `python scripts/measure_ope.py cost A N_R L_MAX` measure the fast engine with one pion exchange and
+  append to `data/stage8_ope_*.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -267,6 +270,10 @@ These points follow from the goals above and constrain any implementation.
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
+
+- Parameters of the propagation with one pion exchange (Stage 8). The proposal is `T = 2 MeV^-1`,
+  `epsilon = 4 MeV`, and the extrapolation in `dt^2` from `dt = 0.0025` and `0.00125 MeV^-1`
+  (`PLAN.md`, "Results of Stage 8").
 
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
