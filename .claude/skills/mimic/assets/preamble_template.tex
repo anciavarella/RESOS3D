@@ -1,0 +1,88 @@
+% Preamble template matching the conventions in Anthony Ciavarella's first-author papers.
+% Two-column PRD style. For long papers use:
+%   \documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+% and change figure widths to \linewidth.
+\documentclass[reprint,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{orcidlink}
+\usepackage{graphicx}% Include figure files
+\usepackage{dcolumn}% Align table columns on decimal point
+\usepackage{bm}% bold math
+\usepackage{textgreek}
+\usepackage{placeins}
+\usepackage{braket}
+\usepackage{physics}
+\usepackage{overpic}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{subfigure}
+\usepackage{qcircuit}
+\usepackage{tikz}
+\usepackage{adjustbox}
+\usepackage{longtable}
+\usepackage{soul}
+\usepackage{xcolor}
+
+% Margin-comment macro
+\newcommand{\ANC}[1]{{\textcolor{blue}{ [ANC: #1] }}}
+
+\begin{document}
+
+\preprint{}
+
+\title{TITLE}
+
+\author{Anthony N. Ciavarella\,\orcidlink{0000-0003-3918-4110}}
+\email{}
+\affiliation{AFFILIATION}
+
+\date{\today}
+
+\begin{abstract}
+% 5 to 8 sentences. Motivation -> "X is developed" -> "This is applied to Y" -> what is shown -> concrete numerical or hardware result.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+% Paragraph 1: physics motivation, why classical methods fail. Dense ~\cite{}.
+% Paragraph 2: prior work in flat declarative sentences.
+% Paragraph 3: "In this work, ..." one contribution per sentence, in paper order.
+
+\section{SECTION TITLE}
+% Context sentence. "The Hamiltonian describing this theory ... is given by"
+\begin{align}
+& \hat{H} = \hat{H}_{Kin} + \hat{H}_m + \hat{H}_{E} \nonumber \\
+& \hat{H}_{E} = \sum_{x,c} \frac{g^2}{2} \hat{E}_{x,x+1}^c\hat{E}_{x,x+1}^c \ \ \ ,
+\label{eq:Hamiltonian}
+\end{align}
+% "where $\hat{E}_{x,x+1}^c$ is ..." define every symbol.
+
+\begin{figure}
+\centering
+\includegraphics[width=8.6cm]{FIGURE.pdf}
+\caption{QUANTITY as a function of PARAMETER on a lattice with $N$ sites. The solid lines were computed using ... and the points were computed by ....}
+\label{fig:example}
+\end{figure}
+\FloatBarrier
+
+\section{Discussion}
+% Paragraph 1: "In this work, ... has been introduced." Past tense recap including limitations.
+% Paragraph 2: generalizations. "should be generalizable to", "Future work will extend", "This will enable ... in the near term."
+
+\begin{acknowledgments}
+The authors would like to thank NAMES for useful discussions.
+FUNDING SENTENCES.
+We acknowledge the use of IBM Quantum services for this work. The views expressed are those of the authors and do not reflect the official policy or position of IBM or the IBM Quantum team.
+\end{acknowledgments}
+
+\bibliographystyle{apsrev4-1}
+\bibliography{ref}
+
+\appendix
+\onecolumngrid
+
+\section{APPENDIX TITLE}
+\label{sec:appendix}
+
+\end{document}

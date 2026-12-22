@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-This directory contains no code yet. The project is in the goal-setting stage. There are no build,
-test, or lint commands. Add them to this file when the first code is written. Do not start coding
-before the open decisions below are settled with Anthony.
+This directory contains no simulation code yet. The code is written in the stages of `PLAN.md`,
+with one cloud session per stage. Read `PLAN.md` before any work, and follow its rules for cloud
+sessions. The tests are run with `pytest` once the first stage exists. Add further commands to this
+file when they are introduced. Each open decision below is settled with Anthony at the stage that
+`PLAN.md` assigns to it, and a session does not choose for him.
 
 ## Goals
 
@@ -40,7 +42,9 @@ exchange and systems with more nucleons follow after this milestone.
    together with every result.
 3. **Do not delete data or figures.** Look at a file before overwriting it. The folder is a git
    repository with the remote `https://github.com/anciavarella/RESOS3D.git`. Commit or push only
-   when Anthony asks.
+   when Anthony asks. The one standing exception is a cloud session that works on a stage of
+   `PLAN.md`. It may commit to and push its own branch `stage-N-<name>`. It does not open a pull
+   request, does not merge, and does not push to `main`.
 
 ## Environment
 
@@ -50,6 +54,13 @@ Call it as `/c/Users/Work/anaconda3/envs/stateprep/python.exe` (Bash) or
 `C:\Users\Work\anaconda3\envs\stateprep\python.exe` (PowerShell). Do not use the conda base
 environment, the `C:\ProgramData\Anaconda3` install, or the Windows Store `python` alias. Ask before
 installing or upgrading packages.
+
+A cloud session runs on Linux and does not have this conda environment. It uses the Python of the
+session with `pip install -r requirements.txt` (numpy, scipy, numba, matplotlib, pytest), and asks
+before adding a package to that file. The copies of the `mimic` and `plotstyle` skills in
+`.claude/skills/` are the ones a cloud session loads. The sibling project `..\DeuteronScattering`
+and the RESOS papers are not in this repository, and the estimator formulas needed here are in
+Section V of `writeup/hamiltonian_basis_note.tex`.
 
 ## Structure of the calculation
 
@@ -163,17 +174,30 @@ These points follow from the goals above and constrain any implementation.
   reference is the error measure. The branch coefficient is `sin 2 theta ~ dt/(m a^2)`, so `delta`
   and `dt` are scanned together.
 
+- Language (2026-12-22). The code is custom Python, with Numba kernels for the fast engine. No
+  existing propagation package is used.
+- Order of development (2026-12-22). A dictionary engine without optimization is written and
+  validated against the exact reference before the fast engine. The row statistics measured with it
+  are used to settle the structure of the fast engine.
+- File layout and data file naming (2026-12-22). The package is `rlm3d/`, with `tests/`,
+  `scripts/`, `data/`, and `figures/`. The modules and the data file names are listed in `PLAN.md`.
+- Delivery (2026-12-22). Each cloud session pushes one branch `stage-N-<name>`, and Anthony reviews
+  and merges it.
+
 ## Open decisions
 
-Settle these with Anthony before writing code, and record the outcome in this file.
+Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Language and library for the Majorana propagation (custom Python, custom Julia, or an existing
-  package).
-- Numerical parameters for the first milestone (`a`, `l_max`, `omega`, `b`, `epsilon`, `T`, `dt`,
-  `delta`, `k_max`, and the wall position of the finite lattice used for the exact reference).
-- Structure of the propagation engine (`PROPAGATION_OPTIMIZATIONS.md`, Section 4). One Trotter step
-  contains a rotation for every monomial of `H_2`, so a scan of all stored monomials per rotation is
-  not expected to be affordable. The handling of this (occupancy mask, monomials grouped by
-  support, or expand and merge over blocks of commuting rotations) and the representation of a
-  monomial (bit mask or sorted index list) are to be decided.
-- File layout and data file naming.
+- Factors of the Trotter step (Stage 1). A single quartic Majorana monomial does not conserve the
+  particle number, so a product of rotations of the merged monomials `h_Q Gamma_Q` does not leave
+  the vacuum invariant and does not act within the two-nucleon sector. The recommended form takes
+  the Hermitian fermion terms as the factors, each applied as its commuting rotations. Stage 1
+  reports the number of rotations of both forms.
+- Numerical parameters for the first milestone (Stage 2). These are `a`, `l_max`, `omega`, `b`,
+  `epsilon`, `T`, `dt`, `delta`, `k_max`, and the wall position of the finite lattice used for the
+  exact reference.
+- Structure of the propagation engine (Stage 3, `PROPAGATION_OPTIMIZATIONS.md`, Section 4). One
+  Trotter step contains a rotation for every monomial of `H_2`, so a scan of all stored monomials
+  per rotation is not expected to be affordable. The handling of this (occupancy mask, monomials
+  grouped by support, or expand and merge over blocks of commuting rotations) and the
+  representation of a monomial (bit mask or sorted index list) are to be decided.

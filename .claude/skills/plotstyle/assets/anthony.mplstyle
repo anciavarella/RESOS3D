@@ -1,0 +1,44 @@
+# Anthony Ciavarella's figure style (matplotlib).
+# Measured from figure PDFs in his first-author papers that were made with matplotlib 3.3.2 and 3.7.1
+# (arXiv:2411.05915, 2502.03533, 2503.11888, 2608.28752). See references/style_evidence.md.
+#
+# The style is mostly matplotlib defaults plus a few deliberate choices:
+# a 6x4 in canvas, 18 pt axis labels, named-CSS color cycle, rainbow colormap.
+
+## Canvas: single-column figure = 6x4 in, included at width=8.6cm (or 0.5\linewidth)
+figure.figsize      : 6, 4
+figure.dpi          : 100
+savefig.format      : pdf
+savefig.bbox        : tight
+pdf.fonttype        : 42
+
+## Fonts: matplotlib default DejaVu Sans + default (dejavusans) mathtext, NO usetex
+font.family         : sans-serif
+font.sans-serif     : DejaVu Sans
+mathtext.fontset    : dejavusans
+text.usetex         : False
+font.size           : 10
+axes.labelsize      : 18
+axes.titlesize      : 16
+xtick.labelsize     : 10
+ytick.labelsize     : 10
+legend.fontsize     : 10
+
+## Color cycle: darkcyan is the primary color; purple second; then darkorange, green, blue, black
+axes.prop_cycle     : cycler('color', ['008b8b', '800080', 'ff8c00', '008000', '0000ff', '000000'])
+
+## Lines and markers: matplotlib defaults (1.5 pt lines, 6 pt markers)
+lines.linewidth     : 1.5
+lines.markersize    : 6
+errorbar.capsize    : 0
+
+## Axes, ticks, legend: defaults (outward ticks on bottom/left only, no grid, framed legend)
+axes.grid           : False
+xtick.direction     : out
+ytick.direction     : out
+legend.frameon      : True
+legend.loc          : best
+
+## Heatmaps (space-time evolution on the lattice)
+image.cmap          : rainbow
+image.aspect        : auto
