@@ -31,15 +31,18 @@ Each session updates the line of its stage on its branch.
 
 - Stage 0 (preparation of the repository). Files prepared on 2026-12-22.
 - Stage 1 (basis, Hamiltonian, and Majorana form). Code and tests completed on 2026-12-22 on the
-  branch `stage-1-hamiltonian`. The choice of the Trotter factors is open and is made by Anthony
-  with the counts below.
+  branch `stage-1-hamiltonian`. Anthony chose the grouped form of the Trotter factors with the counts
+  below.
 - Stage 2 (exact two-body reference, sources, and estimator). Not started.
 - Stage 3 (dictionary engine and measurement). Not started.
 - Stage 4 (fast engine). Not started.
 - Stage 5 (second operator basis). Not started.
 - Stage 6 (first milestone). Not started.
 
-## One point to confirm in Stage 1: the factors of the Trotter step
+## The factors of the Trotter step (settled in Stage 1)
+
+The grouped form described under "Counts obtained in Stage 1" was chosen by Anthony on 2026-12-22.
+The next two paragraphs are the original statement of the question.
 
 The note applies each factor of the Trotter step as a product of rotations of the merged monomials
 `h_Q Gamma_Q`. A single quartic monomial does not conserve the particle number, so a product of
@@ -80,7 +83,8 @@ is equal to the merged count. It is the same unitary operator as the form with o
 in the order of the groups. A product of the rotations of the merged monomials is therefore
 excluded only if the rotations of different groups are interleaved.
 
-`trotter.py` contains both forms, and the form is a required argument without a default.
+`trotter.py` contains both forms. The grouped form is the default, and the form with one factor per
+term is kept as a check.
 
 ## File layout
 

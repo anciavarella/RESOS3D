@@ -174,11 +174,21 @@ These points follow from the goals above and constrain any implementation.
   factor on a product of these operators has to be derived (it is not the two-term rotation of a
   Majorana monomial), and the two bases are compared at an equal number of stored terms.
 - Trotter scheme. A symmetric second-order Trotter formula is used with the split `H = H_1 + H_2`.
-  `H_1` is quadratic (radial hopping, centrifugal term, one-body trap, and normal-ordering shifts)
-  and `H_2` is quartic (contact, two-body penalty, and later one pion exchange). Contact terms at
+  `H_1` contains the one-body terms (radial hopping, centrifugal term, and one-body trap) and `H_2`
+  contains the two-body terms (contact, two-body penalty, and later one pion exchange). The
+  quadratic monomials from the normal ordering of the two-body terms remain in the factors of `H_2`,
+  so that every factor gives zero on the vacuum. Contact terms at
   different radii commute. The constants from writing `1 - 2n` in Majorana form are tracked so that
   the vacuum energy is zero. The quadratic part is first Trotterized. Its exact application as an
   orthogonal rotation of the Majoranas is tried later as a variant.
+- Factors of the Trotter step (2026-12-22). The grouped form is used. The Hermitian fermion terms
+  that commute and share monomials form one factor, and equal monomials of a factor are merged into
+  one rotation. The groups are the terms on the same four modes, the terms
+  `n_b (c^dag_a c_c + h.c.)` with equal `a, c`, and all terms `n_a n_b`. Each factor conserves the
+  particle number and gives zero on the vacuum, and the number of rotations is equal to the number
+  of merged monomials (counts in `PLAN.md`). The rotations of different groups are not interleaved,
+  since a single quartic monomial does not conserve the particle number. The form with one factor
+  per fermion term is kept in `rlm3d/trotter.py` as a check.
 - Truncation rule. Monomials are dropped if the magnitude of their coefficient is below `delta` or
   their Majorana length exceeds `k_max`. The discarded Hilbert-Schmidt weight is reported with every
   result. It does not bound the error of the vacuum correlator, so the comparison with the exact
@@ -199,13 +209,6 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Factors of the Trotter step (Stage 1). A single quartic Majorana monomial does not conserve the
-  particle number, so a product of rotations of the merged monomials `h_Q Gamma_Q` does not leave
-  the vacuum invariant and does not act within the two-nucleon sector. The recommended form takes
-  the Hermitian fermion terms as the factors, each applied as its commuting rotations. Stage 1
-  found a third form, in which commuting fermion terms are grouped into one factor. It conserves the
-  particle number and has the merged number of rotations. The counts are in `PLAN.md`, and
-  `rlm3d/trotter.py` contains the forms `fermion` and `grouped`.
 - Numerical parameters for the first milestone (Stage 2). These are `a`, `l_max`, `omega`, `b`,
   `epsilon`, `T`, `dt`, `delta`, `k_max`, and the wall position of the finite lattice used for the
   exact reference.

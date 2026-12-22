@@ -4,12 +4,13 @@ Every factor is the exponential of a sum of Hermitian fermion terms whose Majora
 with each other. Therefore, a factor is an exact product of rotations, conserves the particle
 number, and leaves the vacuum invariant. Two forms are provided.
 
-fermion   Each Hermitian fermion term is one factor.
 grouped   The fermion terms that commute and share monomials are placed in one factor, and equal
-          monomials of a factor are merged into one rotation.
+          monomials of a factor are merged into one rotation. This is the settled form and the
+          default.
+fermion   Each Hermitian fermion term is one factor. This form is kept as a check.
 
 The two forms give the same unitary operator if the fermion terms are applied in the order of the
-groups. The choice between them is open (CLAUDE.md, "Open decisions").
+groups.
 """
 from typing import NamedTuple
 
@@ -62,7 +63,7 @@ def group_key(term):
     return ("pair",) + support
 
 
-def two_body_factors(terms, form):
+def two_body_factors(terms, form="grouped"):
     """Factors of H_2 in the order of the first appearance of each group."""
     if form not in FORMS:
         raise ValueError(f"form has to be one of {FORMS}")
@@ -74,7 +75,7 @@ def two_body_factors(terms, form):
     return [make_factor([t]) for g in groups.values() for t in g]
 
 
-def trotter_step(p, dt, form):
+def trotter_step(p, dt, form="grouped"):
     """Symmetric step exp(-i H_1 dt/2) exp(-i H_2 dt) exp(-i H_1 dt/2) (Eq. trotter).
 
     The factors of H_2 are applied for dt/2 in one order and for dt/2 in the opposite order, with
