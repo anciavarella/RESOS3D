@@ -8,8 +8,9 @@ The code is written in the stages of `PLAN.md`, with one cloud session per stage
 `rlm3d/` contains the basis, the Hamiltonian, its Majorana form, and the Trotter factors (Stage 1),
 the sources, the exact two-nucleon reference, the estimator, and the tuning (Stage 2), the
 dictionary engine of the Majorana propagation (Stage 3), the dictionary engine in the basis
-`{1, c, c^dag, c^dag c}` (Stage 5), and the fast engine in this basis (Stage 4). Read `PLAN.md` before any work, and follow its rules for cloud
-sessions. Add further commands to the list below when they are introduced. Each open decision below
+`{1, c, c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), and the results of the
+first milestone (Stage 6, `writeup/milestone_note.tex`). Read `PLAN.md` before any work, and follow
+its rules for cloud sessions. Add further commands to the list below when they are introduced. Each open decision below
 is settled with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for
 him.
 
@@ -32,6 +33,9 @@ All commands are run from the root of the repository.
 - `python scripts/measure_fast.py error L_MAX N_R [options]` and
   `python scripts/measure_fast.py speed A L_MAX N_R` measure the fast engine and append to
   `data/stage4_*.csv`.
+- `python scripts/milestone.py PART` with `phase SET`, `time`, `cm`, `omega0`, or `engine` computes the
+  results of the first milestone and appends to `data/stage6_*.csv`.
+  `python scripts/plot_milestone.py` draws the figures and does not overwrite existing files.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -244,6 +248,10 @@ These points follow from the goals above and constrain any implementation.
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
+
+- Form of the estimator at finite `epsilon` (Stage 6). The settled form uses `Re T^-1`. The results of
+  Stage 6 use `-(4 pi/m) T^-1 + i sqrt(m (E + i epsilon))`, which removes the shift from `epsilon`
+  (`PLAN.md`, "Results of Stage 6").
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").

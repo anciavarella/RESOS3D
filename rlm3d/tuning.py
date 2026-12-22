@@ -79,16 +79,17 @@ def tune_constant(basis, a_s, E_t=E_TUNE, b=None):
     return min(roots, key=lambda c: abs(1/c - 1/guess)), len(roots)
 
 
-def coupling_profile(basis, a_s, E_t=E_TUNE, b=None, floor=1e-2):
+def coupling_profile(basis, a_s, E_t=E_TUNE, b=None, floor=1e-2, e_cm=None):
     """C(r_n) for which the 0s state has the target amplitude at E_t without a transition to other states.
 
     The condition is (1/C(r) - I(E_t)) phi_0s = T^-1 phi_0s at every radius, where I(E_t) is the
     loop at C = 0 as a matrix in the radius of the pair. At radii where phi_0s is below floor times
-    its maximum the last value is used, since the condition has no numerical meaning there.
+    its maximum the last value is used, since the condition has no numerical meaning there. The energy
+    of the center of mass is e_cm, and 3 omega/2 is used if it is not given.
     """
     p = basis.p
     phi = basis.source_profile(b=b)
-    g0 = basis.free_resolvent(E_t + 1.5*p.omega).real
+    g0 = basis.free_resolvent(E_t + (1.5*p.omega if e_cm is None else e_cm)).real
     last = np.flatnonzero(phi >= floor*phi.max())[-1]
     loop = basis.strength*(g0 @ phi)
     x = target_inverse(E_t, a_s, p.m_n) + loop[:last + 1]/phi[:last + 1]

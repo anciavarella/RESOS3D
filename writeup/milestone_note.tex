@@ -1,0 +1,210 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{placeins}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{Two-Nucleon Phase Shifts from Correlators in the $|r\,l\,m\rangle$ Basis}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+The $^1S_0$ and $^3S_1$ phase shifts of leading-order pionless effective field theory are computed
+from real time correlators of two nucleons in the basis of a radial lattice and spherical harmonics.
+The coupling depends on the radius and is tuned to the scattering length below threshold. With an
+angular cutoff $l_{max}=16$, a lattice spacing of $1$ fm, and a center-of-mass penalty with
+$\omega=4$ MeV, $p\cot\delta$ agrees with $-1/a_s$ within $0.006$ fm$^{-1}$ for energies up to $10$ MeV.
+Changes of the lattice spacing, the penalty, and the angular cutoff shift the result by up to about
+$0.02$ fm$^{-1}$ in the range of parameters where they are small. The correlators of the operator
+propagation agree with the exact two-body calculation up to the Trotter error, which decreases with
+the square of the time step.
+\end{abstract}
+
+\maketitle
+
+\section{Setup}
+\label{sec:setup}
+The Hamiltonian, the interpolating operators, and the correlators are defined in the note on the
+Hamiltonian in this repository. Three changes to that note are used here.
+
+The contact interaction has the couplings $C_S(r_n)$ and $C_T(r_n)$ at each radius $r_n=na$, since a
+single angular cutoff corresponds to a momentum cutoff $l_{max}/r$ that depends on the radius. In
+each channel the coupling $C_{ch}(r)$ is determined on the exact two-nucleon problem at $E=-5$ MeV
+with $a_s=5.42$ fm for $^3S_1$ and $a_s=-23.7$ fm for $^1S_0$. The interpolating operator contains the
+factor $C_{ch}(r)$, and the amplitude is
+\begin{equation}
+\mathcal{T}(E) = \langle\phi_{0s}|C_{ch}|\phi_{0s}\rangle + \mathcal{G}(E) \ \ \ ,
+\label{eq:amplitude}
+\end{equation}
+where $\mathcal{G}(E)$ is the Fourier transform of the correlator with the regulator $\epsilon$ and
+the center-of-mass energy $3\omega/2$ removed.
+
+At finite $\epsilon$ the amplitude is evaluated at the energy $E+i\epsilon$~\cite{Burbano:2025pef}.
+The momentum in the unitarity relation is then complex, and it contributes to the real part of
+$\mathcal{T}^{-1}$. Therefore, the phase shift is obtained from
+\begin{equation}
+p\cot\delta = -\frac{4\pi}{m_N}\mathcal{T}^{-1}(E) + i\sqrt{m_N(E+i\epsilon)} \ \ \ .
+\label{eq:pcot}
+\end{equation}
+At leading order this is the constant $-1/a_s$, and its imaginary part vanishes for an exact amplitude.
+
+The time evolution of the interpolating operator is performed in the basis
+$\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$ with products on at most two modes,
+which is exact for two nucleons. No coefficient cutoff is used, so there is no truncation error. The
+exact reference uses the states of total orbital angular momentum zero, where the integral over an
+infinite evolution time follows from the resolvent.
+
+\section{Phase Shifts}
+\label{sec:phase}
+Fig.~\ref{fig:phase} shows the results of the exact reference with $a=1$ fm, $l_{max}=16$,
+$\omega=4$ MeV, $\epsilon=2$ MeV, and a wall at $24$ fm. For energies up to $10$ MeV, $p\cot\delta$
+differs from $-1/a_s$ by at most $0.006$ fm$^{-1}$ in both channels, and the phase shift differs by at
+most $2$ degrees between $1$ and $10$ MeV. At $E=5$ MeV the phase shifts are $117.8$ degrees for $^3S_1$ and $83.6$ degrees for $^1S_0$,
+compared with $118.0$ and $83.1$ degrees for the constant $p\cot\delta=-1/a_s$. Between $15$ and $20$
+MeV the deviations of $p\cot\delta$ increase to about $0.025$ fm$^{-1}$. The imaginary part of
+Eq.~\eqref{eq:pcot} is at most $0.03$ fm$^{-1}$ below $10$ MeV.
+
+Note that the coupling is tuned to $a_s$. The result that is tested is therefore the independence of
+$p\cot\delta$ from the energy between the tuning point at $-5$ MeV and $10$ MeV. The estimator
+$-(4\pi/m_N)\,\text{Re}\,\mathcal{T}^{-1}$ without the second term of Eq.~\eqref{eq:pcot} is also
+shown in Fig.~\ref{fig:phase}. It deviates by up to $0.13$ fm$^{-1}$ at $\epsilon=2$ MeV, and it would
+require an extrapolation to $\epsilon=0$.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{phase_shift_reference_a1_l16_om4.pdf}
+\caption{The left panel shows $p\cot\delta$ in fm$^{-1}$ as a function of the energy in MeV. The filled
+points were computed with Eq.~\eqref{eq:pcot} and the open points with the real part of
+$\mathcal{T}^{-1}$ alone. The right panel shows the phase shift from the filled points. The solid
+lines correspond to $p\cot\delta=-1/a_s$. The parameters are $a=1$ fm, $l_{max}=16$, $\omega=4$ MeV,
+$\epsilon=2$ MeV, and a wall at $24$ fm.}
+\label{fig:phase}
+\end{figure}
+
+Fig.~\ref{fig:dependence} shows the dependence on $l_{max}$ and $\omega$, and Table~\ref{tab:sys} gives
+the largest deviation for each change of a parameter. The deviation decreases from $0.13$ fm$^{-1}$ at
+$l_{max}=2$ to less than $0.01$ fm$^{-1}$ for $l_{max}\geq12$. The deviation at the reference point is
+smaller than at the neighboring values of $a$ and $\omega$. Therefore, part of the agreement is a
+cancellation of errors, and $0.02$ fm$^{-1}$ is a more realistic estimate of the uncertainty. At $\epsilon=1$ MeV the
+separation of the levels in the finite volume is not small compared with $\epsilon$, and the
+deviation increases.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{pcot_lmax_omega_a1.pdf}
+\caption{Dependence of $p\cot\delta$ in fm$^{-1}$ on the angular cutoff (left) and on the frequency
+$\omega$ in MeV of the center-of-mass penalty (right) at $E=5$ and $10$ MeV. The other parameters are
+those of Fig.~\ref{fig:phase}. The solid lines are $-1/a_s$. The couplings were tuned for each set
+of parameters.}
+\label{fig:dependence}
+\end{figure}
+
+\begin{table}
+\caption{Largest deviation of $p\cot\delta$ from $-1/a_s$ for $E\leq10$ MeV in both channels. One
+parameter is changed from the values of Fig.~\ref{fig:phase} in each row.}
+\label{tab:sys}
+\begin{ruledtabular}
+\begin{tabular}{lc}
+parameters & deviation (fm$^{-1}$) \\
+\hline
+reference & $0.005$ \\
+$l_{max}=8$, $12$, $20$, $24$ & $0.026$, $0.008$, $0.007$, $0.008$ \\
+$a=0.75$, $1.5$, $2$ fm & $0.013$, $0.017$, $0.029$ \\
+$\omega=2$, $8$, $16$ MeV & $0.018$, $0.023$, $0.048$ \\
+wall at $18$, $30$ fm & $0.010$, $0.005$ \\
+$\epsilon=1$, $4$ MeV & $0.046$, $0.007$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+For a finite evolution time $T$, the results at $E=2$, $5$, and $10$ MeV agree with infinite time within
+$0.001$ fm$^{-1}$ for $T=3$ MeV$^{-1}$ at $\epsilon=2$ MeV and for $T=1.5$ MeV$^{-1}$ at
+$\epsilon=4$ MeV.
+
+\section{Center of Mass}
+\label{sec:cm}
+The energy of the center of mass was measured with two correlators and compared with $3\omega/2$. The
+first is the correlator of one nucleon in the penalty with $A=1$. At $a=1$ fm it gives $5.94$ MeV
+for $\omega=4$ MeV, where the exact value is $6$ MeV. The use of this energy changes $p\cot\delta$ by at most
+$0.002$ fm$^{-1}$. The second is $3/4$ of the splitting between the $^3S_1$ bound state with the center of
+mass in the $0s$ and in the $1s$ state, which is $2\omega$ in the continuum. It gives $4.95$ MeV at $a=1$ fm,
+$3.60$ MeV at $a=2$ fm, and $5.28$ MeV at $a=0.75$ fm. This splitting has a much larger lattice error, and
+the coupling is tuned only for the $0s$ state. Therefore, it is not a measurement of the energy
+of the $0s$ state, and the use of this energy changes $p\cot\delta$ by about $0.03$ fm$^{-1}$ at $a=1$ fm.
+
+The mixing of the $0s$ and $1s$ states is measured by the ratio of the off-diagonal amplitude to the
+diagonal amplitude, which vanishes in the continuum. Fig.~\ref{fig:cm} shows this ratio for $^3S_1$. It has a maximum of
+$0.23$ at $l_{max}=16$ near $E=5$ MeV and decreases with $l_{max}$ and with the lattice spacing. At the
+lattice spacing of $0.75$ fm the maximum is $0.16$. The energy of the maximum is close to that of the bound
+state with the center of mass in the $1s$ state.
+
+At $\omega=0$ the correlator is divided by the factor $\left(1+it/(2Mb^2)\right)^{-3/2}$ of the free
+center of mass, with the same source and the same couplings. Fig.~\ref{fig:cm} shows that both
+methods agree within $0.023$ fm$^{-1}$ for $\epsilon=4$ MeV and $T=1$ MeV$^{-1}$. For $\epsilon=2$ MeV and
+$T=2$ MeV$^{-1}$ the difference is $0.11$ fm$^{-1}$ in $^3S_1$, and the results with the penalty remain
+within $0.01$ fm$^{-1}$ of $-1/a_s$. The difference is expected to come from late
+times, where the center of mass has spread to radii with a lower momentum cutoff and the division
+multiplies the errors. This explanation was not tested separately.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{omega0_and_mixing_a1.pdf}
+\caption{The left panel shows $p\cot\delta$ in fm$^{-1}$ with the penalty ($\omega=4$ MeV) and without it
+($\omega=0$), where the factor of the free center of mass was divided out, for $\epsilon=4$ MeV and
+$T=1$ MeV$^{-1}$. The solid lines are $-1/a_s$. The right panel shows the ratio of the amplitude between the $0s$ and
+$1s$ states of the center of mass to the diagonal amplitude in $^3S_1$ for $\epsilon=2$ MeV and infinite
+time. The energies are in MeV.}
+\label{fig:cm}
+\end{figure}
+
+\section{Operator Propagation}
+\label{sec:engine}
+The operator propagation was performed at sizes with $l_{max}\leq3$ and compared with the exact
+reference at the same size. These sizes test the propagation and do not give the physical phase shift.
+Fig.~\ref{fig:engine} shows the comparison for $a=2$ fm, $l_{max}=2$, and $5$ radial points. The
+amplitudes with $T=2$ MeV$^{-1}$, $dt=0.0025$ MeV$^{-1}$, and $\epsilon=4$ MeV agree within $0.3$ percent. For
+$a=1$ fm and $10$ radial points the difference is $3$ percent, since the Trotter error is larger at
+a smaller lattice spacing. The error of the correlator decreases by a factor of $3$ to $4$ when $dt$ is
+reduced by a factor of $2$.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{engine_exact_a2_l2_Nr5_dt0.0025.pdf}
+\caption{The left panel shows the real part of the correlator as a function of the time in MeV$^{-1}$ and the
+right panel shows $p\cot\delta$ in fm$^{-1}$ as a function of the energy in MeV. The points were computed with
+the operator propagation with $dt=0.0025$ MeV$^{-1}$, and the solid lines were computed with the exact
+two-body Hamiltonian. The right panel uses $T=2$ MeV$^{-1}$ for the points and infinite time for the lines.
+The parameters are $a=2$ fm, $l_{max}=2$, $5$ radial points, $\omega=4$ MeV, and $\epsilon=4$ MeV.}
+\label{fig:engine}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+In this work, the phase shifts of two nucleons with the leading-order contact interaction were computed
+from correlators in the $|r\,l\,m\rangle$ basis. An angular cutoff of about $12$ is required for a
+deviation of $p\cot\delta$ below $0.01$ fm$^{-1}$. The operator propagation was performed only for
+$l_{max}\leq3$, and the phase shifts were obtained with the exact reference. The propagation of
+Majorana monomials was not used, since its truncation error was large at all sizes that were studied.
+Future work will include one pion exchange, which requires an estimator for the mixing of $^3S_1$ and
+$^3D_1$.
+
+\bibliographystyle{apsrev4-2}
+\bibliography{hamiltonian_basis_note}
+
+\end{document}

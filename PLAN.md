@@ -44,7 +44,9 @@ Each session updates the line of its stage on its branch.
   (section "Results of Stage 4").
 - Stage 5 (second operator basis). Derivation, code, tests, and comparison completed on 2026-12-22 on
   the branch `stage-5-opbasis`, before Stage 4 (section "Results of Stage 5").
-- Stage 6 (first milestone). Not started.
+- Stage 6 (first milestone). Calculations, figures, and the note `writeup/milestone_note.tex` completed
+  on 2026-12-22 on the branch `stage-6-milestone`. The form of the estimator at finite `epsilon` is
+  open (section "Results of Stage 6").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -106,6 +108,7 @@ rlm3d/
   exact2b.py      two-nucleon basis, sparse H, continuous-time and Trotter evolution of <0| O
   estimator.py    G(E), T(E), p cot(delta), unitarity check, free bubble
   tuning.py       tuning of the couplings on the exact correlator
+  spectral.py     correlators from the complete spectrum, one-nucleon correlator (Stage 6)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -506,6 +509,43 @@ scans of the Majorana propagation are those of Stage 3.
 - Dependence on `l_max`.
 - Every figure shows the exact reference, and every data file carries the truncation record. A
   results note is written in `writeup/`.
+
+## Results of Stage 6
+
+The results are in `writeup/milestone_note.tex`, the figures in `figures/`, and the data in
+`data/stage6_*.csv` and `data/correlator_*_fast.npz` (`scripts/milestone.py`). The phase shifts are
+obtained with the exact reference, and the fast engine is compared with the reference at
+`l_max <= 3`. The scans of `delta` and `k_max` were not repeated, since the fast engine is used with
+`delta = 0`.
+
+- Phase shifts. With `a = 1 fm`, `l_max = 16`, `omega = 4 MeV`, `epsilon = 2 MeV`, and a wall at 24 fm,
+  `p cot(delta)` differs from `-1/a_s` by at most 0.006 fm^-1 for `E <= 10 MeV` in both channels, and by
+  about 0.025 fm^-1 between 15 and 20 MeV. The coupling is tuned to `a_s`, so this tests the independence
+  of the energy.
+- Systematic changes. The deviation is 0.13 fm^-1 at `l_max = 2` and below 0.01 fm^-1 for
+  `l_max >= 12`. With `a = 0.75 fm` it is 0.013, and with `omega = 2` and `8 MeV` it is 0.018 and 0.023.
+  Therefore, part of the agreement at the reference point is a cancellation, and the uncertainty is
+  about 0.02 fm^-1.
+- Estimator. The settled form with `Re T^-1` deviates by up to 0.13 fm^-1 at `epsilon = 2 MeV`,
+  because the momentum at `E + i epsilon` is complex. The form
+  `-(4 pi/m) T^-1 + i sqrt(m (E + i epsilon))` does not contain this shift and was used. This choice is to
+  be confirmed by Anthony.
+- Center-of-mass energy. The correlator of one nucleon in the penalty gives 5.94 MeV in place of 6 MeV
+  at `a = 1 fm` and changes `p cot(delta)` by at most 0.002 fm^-1. The splitting of the `0s` and `1s`
+  bound states gives 4.95 MeV and has a large lattice error (3.60 MeV at `a = 2 fm`, 5.28 MeV at
+  `a = 0.75 fm`). The subtraction of `3 omega/2` is sufficient. `CLAUDE.md` does not define the
+  separate correlator, and these two were chosen by the session.
+- `omega = 0`. The correlator divided by the analytic factor agrees with the penalty within
+  0.023 fm^-1 for `epsilon = 4 MeV` and `T = 1 MeV^-1`. For `epsilon = 2 MeV` and `T = 2 MeV^-1` the
+  difference is 0.11 fm^-1 in 3S1, and the penalty is more accurate.
+- Mixing. The ratio of the `1s`-`0s` amplitude to the `0s` amplitude has a maximum of 0.23 in 3S1 and
+  0.14 in 1S0, and it decreases with `l_max` and `a`.
+- Fast engine. With `dt = 0.0025` and `T = 2 MeV^-1` the amplitudes agree with the reference within 0.3
+  percent at `a = 2 fm`, `l_max = 2` and within 3 percent at `a = 1 fm`, `l_max = 2`. The difference
+  is mainly the Trotter error.
+
+The settled numbers `dt = 0.005` and `T = 1` give errors of the amplitude up to 3 percent at
+`a = 2 fm`, `l_max <= 2` and 12 percent at `a = 1 fm`. A smaller `dt` is required at a smaller `a`.
 
 ## After the milestone (not planned in detail)
 
