@@ -37,10 +37,12 @@ Each session updates the line of its stage on its branch.
   2026-12-22 on the branch `stage-2-reference`. Anthony settled the coupling `C(r)`, the tuning
   targets, and the numerical parameters (section "Results of Stage 2").
 - Stage 3 (dictionary engine and measurement). Code, tests, and measurements completed on 2026-12-22
-  on the branch `stage-3-dict-engine`. The structure of the fast engine, the truncation parameters,
-  and the order of Stages 4 and 5 are open (section "Results of Stage 3").
+  on the branch `stage-3-dict-engine`. The structure of the fast engine and the truncation parameters
+  are open (section "Results of Stage 3").
 - Stage 4 (fast engine). Not started.
-- Stage 5 (second operator basis). Not started.
+- Stage 5 (second operator basis). Derivation, code, tests, and comparison completed on 2026-12-22 on
+  the branch `stage-5-opbasis`, before Stage 4. The purpose of Stage 4 is open (section "Results of
+  Stage 5").
 - Stage 6 (first milestone). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -355,9 +357,7 @@ cancellations, since `n = (1 + i gamma gamma')/2` has terms of equal size. In th
 correlator. The factors conserve the particle number and give zero on the vacuum, so the
 coefficients of these products evolve among themselves. Therefore, for `A = 2` the cutoff at two
 modes should be exact and should reproduce the pair evolution with 3160 terms at the settled size.
-This argument was not tested. It also implies that the comparison for `A = 2` does not test the
-truncation in this basis, and that a test requires `A > 2` with fewer than `A` modes, or a cutoff
-`delta`.
+Anthony chose this order on 2026-12-22. The argument was confirmed in Stage 5.
 
 ## Stage 4. Fast engine (branch `stage-4-numba-engine`, after Stage 3 is settled)
 
@@ -372,7 +372,7 @@ truncation in this basis, and that a test requires `A > 2` with fewer than `A` m
   - The row budget exception, and scripts that resume from their results file.
 - Report. Rows per second and thread, and memory per row.
 
-## Stage 5. Second operator basis (branch `stage-5-opbasis`, parallel to Stage 4)
+## Stage 5. Second operator basis (branch `stage-5-opbasis`, before Stage 4)
 
 - The action of one particle-number-conserving Trotter factor on a product of
   `{1, c, c^dag, c^dag c}` is derived and added to the note as an appendix before it is coded.
@@ -381,6 +381,58 @@ truncation in this basis, and that a test requires `A > 2` with fewer than `A` m
 - Tests. Agreement with the exact reference without truncation, and agreement with the Majorana
   engine after the change of basis of Eq. (secondbasis) at a small size.
 - Comparison of the two bases at an equal number of stored terms.
+
+## Results of Stage 5
+
+The derivation is in Appendix A of the note, the engine is `rlm3d/prop_opbasis.py`, and the
+measurements are in `data/stage5_error.csv` (`scripts/measure_opbasis.py`). The parameters and the
+normalization are those of Stage 3. The cutoff `w_max` is the maximum number of modes with an operator
+other than the identity.
+
+**The cutoff `w_max` is exact.** Every factor conserves the particle number and leaves the vacuum
+invariant. Therefore, the coefficients of the products of `A` annihilation operators evolve among
+themselves, and only these products contribute to the vacuum correlator of `A` nucleons. For
+`w_max = A` the correlator is exact, for `w_max > A` it is the same with more stored products, and for
+`w_max < A` the interpolating operator itself is removed. This corrects the expectation of Stage 3
+that a value `w_max < A` provides a test of the truncation for `A > 2`. The cutoff `delta` is the only
+truncation that changes the correlator, and its error does not depend on `w_max`.
+
+**Comparison with the Majorana basis.** The channel is 3S1 with `dt = 0.005 MeV^-1`, and the truncation
+follows every rotation or fermion term. The largest error up to `t` and the number of stored terms at
+`t` are listed.
+
+| size | basis | cutoffs | `t` | error | terms |
+|---|---|---|---|---|---|
+| `l_max = 1`, `N_r = 5` | Majorana | `delta = 1e-3` | 0.5 | 1.0 | 112 |
+| `l_max = 1`, `N_r = 5` | Majorana | `delta = 1e-4` | 0.02 | 0.17 | 3112 |
+| `l_max = 1`, `N_r = 5` | products | `w_max = 2` | 1 | 2e-16 | 100 |
+| `l_max = 1`, `N_r = 5` | products | `w_max = 2`, `delta = 1e-4` | 1 | 0.003 | 100 |
+| `l_max = 1`, `N_r = 5` | products | `w_max = 2`, `delta = 1e-3` | 1 | 0.056 | 100 |
+| `l_max = 0`, `N_r = 2` | Majorana | none | 1 | 4e-14 | 8192 |
+| `l_max = 0`, `N_r = 2` | products | none | 0.1 | 2e-16 | 768 |
+| `l_max = 0`, `N_r = 2` | products | `w_max = 2` | 1 | 2e-16 | 4 |
+
+The run without cutoff at the settled size takes 43 seconds with the dictionary engine for 3S1 and
+100 seconds for 1S0, which has 200 terms. The number of terms is smaller than the 3160 pair states
+because of the conserved quantum numbers.
+
+**Consequence.** With `w_max = A` the propagation is the Schrodinger evolution of `<0| O` in the space
+of `A` nucleons, which is the exact reference of Stage 2 for `A = 2`. For `A > 2` it is the sparse
+Fock-space evolution with amplitude truncation that `CLAUDE.md` names as the method for the
+comparison. The number of states without the use of symmetries is as follows.
+
+| | `l_max = 1`, `N_r = 5` | `l_max = 2`, `N_r = 5` |
+|---|---|---|
+| modes | 80 | 180 |
+| `A = 2` | 3160 | 16110 |
+| `A = 3` | 82160 | 955860 |
+| `A = 4` | 1581580 | 42296805 |
+
+**Recommendation.** The fast engine of Stage 4 should be written for the basis
+`{1, c, c^dag, c^dag c}` with `w_max = A` and not for Majorana monomials. The Majorana dictionary
+engine is sufficient to document the failure of the truncation at small sizes. This changes the
+method of goal 5 in `CLAUDE.md`, so the decision is made by Anthony. A correlator in a state other than
+the vacuum was not studied, and the argument above does not apply to it.
 
 ## Stage 6. First milestone (branch `stage-6-milestone`)
 
@@ -401,7 +453,7 @@ stochastic rounding at the cutoff.
 
 ## Order of the stages
 
-`0 -> 1 -> 2 -> 3 -> (4 and 5 in parallel) -> 6`. Stages 1, 2, and 3 each end with a decision by
+`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6`. Stages 1, 2, 3, and 5 each end with a decision by
 Anthony, so the next session is started after the branch is merged and the decision is recorded.
 
 ## Verification

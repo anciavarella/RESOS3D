@@ -6,8 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The code is written in the stages of `PLAN.md`, with one cloud session per stage. The package
 `rlm3d/` contains the basis, the Hamiltonian, its Majorana form, and the Trotter factors (Stage 1),
-the sources, the exact two-nucleon reference, the estimator, and the tuning (Stage 2), and the
-dictionary engine of the Majorana propagation (Stage 3). Read `PLAN.md` before any work, and follow its rules for cloud
+the sources, the exact two-nucleon reference, the estimator, and the tuning (Stage 2), the
+dictionary engine of the Majorana propagation (Stage 3), and the dictionary engine in the basis
+`{1, c, c^dag, c^dag c}` (Stage 5). Read `PLAN.md` before any work, and follow its rules for cloud
 sessions. Add further commands to the list below when they are introduced. Each open decision below
 is settled with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for
 him.
@@ -26,6 +27,8 @@ All commands are run from the root of the repository.
 - `python scripts/measure_dict.py PART L_MAX N_R [options]` with `error` or `rows` measures the
   dictionary engine and appends to `data/stage3_*.csv` (`--help` lists the options). The part `bound`
   gives the number of monomials without truncation.
+- `python scripts/measure_opbasis.py L_MAX N_R [options]` does the same for the basis
+  `{1, c, c^dag, c^dag c}` and appends to `data/stage5_error.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -228,14 +231,17 @@ These points follow from the goals above and constrain any implementation.
 - Delivery (2026-12-22). Each cloud session pushes one branch `stage-N-<name>`, and Anthony reviews
   and merges it.
 
+- Order of the stages (2026-12-22). Stage 5 is done before Stage 4.
+
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
-- Order of Stages 4 and 5, and the position of the truncation (after a factor or after a rotation).
-  The numbers and a recommendation are in `PLAN.md`, "Results of Stage 3".
+- Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
+  numbers are in `PLAN.md`, "Results of Stage 3".
+- Purpose of Stage 4 after the results of Stage 5 (`PLAN.md`, "Results of Stage 5").
 - Structure of the propagation engine (Stage 3, `PROPAGATION_OPTIMIZATIONS.md`, Section 4). One
   Trotter step contains a rotation for every monomial of `H_2`, so a scan of all stored monomials
   per rotation is not expected to be affordable. The handling of this (occupancy mask, monomials

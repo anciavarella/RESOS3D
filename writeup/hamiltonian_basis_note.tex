@@ -556,7 +556,8 @@ vanishing vacuum expectation value, while the corresponding monomial $\hat{\Gamm
 has the value $-1$. The truncation uses the coefficient cutoff $\delta_c$ and a maximum number of
 modes with an operator different from $1$. The products of this basis are not all Hermitian and do
 not square to $1$, so Eq.~\eqref{eq:rotation} does not apply, and a factor of the Trotter step maps
-one product to a sum of several products. The accuracy and the cost of the propagation in the two
+one product to a sum of several products. This action is derived in
+Appendix~\ref{sec:appOpBasis}. The accuracy and the cost of the propagation in the two
 bases are compared at an equal number of stored terms, with the exact reference as the measure of
 the error.
 
@@ -595,9 +596,6 @@ transformation of the Majorana operators and can be
 applied exactly, without the Trotter error from the splitting of $\hat{H}_1$ into rotations and
 without a change of length. It maps one monomial to a sum of many monomials, in contrast to
 Eq.~\eqref{eq:rotation}.
-\item \textit{Propagation in the second operator basis.} The action of the factors of the Trotter
-step on the products of $\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$ and the storage
-of these products are to be derived.
 \item \textit{Language and numerical parameters.} The programming language, the values of $a$,
 $l_{max}$, $\omega$, $\epsilon$, $dt$, $\delta_c$, and $k_{max}$, the evolution time, and the
 number of radial points of the exact reference are to be chosen.
@@ -612,6 +610,77 @@ elements are sums of products of the
 coefficients in Eq.~\eqref{eq:Gaunt}. The number of quartic Majorana monomials in the Hamiltonian
 has been determined for $l_{max}\leq2$, and the penalty between different radii provides most of the rotations of a Trotter step for the contact interaction and the penalty. The design of the propagation code will be chosen
 with these numbers.
+
+\appendix
+
+\section{Action of a Trotter Factor in the Second Operator Basis}
+\label{sec:appOpBasis}
+This appendix derives the action of a factor of the Trotter step on the products of
+$\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$. The factors considered here are the
+exponentials of single Hermitian fermion terms. A single quartic monomial
+$\hat{\Gamma}_{\mathcal{Q}}$ does not conserve the particle number, so a rotation of
+Eq.~\eqref{eq:rotation} is not used by itself in this basis. A fermion term is written as $v\hat{K}$
+with a real coefficient $v$. The off-diagonal terms are
+\begin{equation}
+\hat{K} = \hat{c}^\dagger_a\hat{c}_c + \text{h.c.} \ \ \ , \ \ \ \hat{K} = \hat{c}^\dagger_a\hat{c}^\dagger_b\hat{c}_d\hat{c}_c + \text{h.c.} \ \ \ ,
+\label{eq:Koff}
+\end{equation}
+where in the second form one of the modes $c,d$ may be equal to $a$ or $b$, and the diagonal terms are
+$\hat{K}=\hat{n}_a$ and $\hat{K}=\hat{n}_a\hat{n}_b$ with $\hat{n}_j=\hat{c}^\dagger_j\hat{c}_j$. An
+off-diagonal $\hat{K}$ exchanges two sets of occupation numbers of its modes and gives zero on all
+others. Therefore, $\hat{P}=\hat{K}^2$ is the projector onto these states, $\hat{K}^3=\hat{K}$, and
+\begin{equation}
+\hat{U}(\theta) = e^{-i\theta\hat{K}} = 1 + (\cos\theta-1)\,\hat{P} - i\sin\theta\,\hat{K} \ \ \ .
+\label{eq:Kexp}
+\end{equation}
+A diagonal $\hat{K}$ is a projector and $\hat{U}(\theta)=1+(e^{-i\theta}-1)\hat{K}$. For an operator
+$\hat{X}$ and an off-diagonal $\hat{K}$ this gives
+\begin{align}
+\hat{U}^\dagger\hat{X}\hat{U} = \ & \hat{X} + (\cos\theta-1)\left(\hat{P}\hat{X}+\hat{X}\hat{P}\right) + (\cos\theta-1)^2\,\hat{P}\hat{X}\hat{P} + \sin^2\theta\,\hat{K}\hat{X}\hat{K} \nonumber \\
+& + i\sin\theta\left(\hat{K}\hat{X}-\hat{X}\hat{K}\right) + i\sin\theta\,(\cos\theta-1)\left(\hat{K}\hat{X}\hat{P}-\hat{P}\hat{X}\hat{K}\right) \ \ \ .
+\label{eq:KXK}
+\end{align}
+
+A product is written with the modes in increasing order. The operators on the modes $S$ of $\hat{K}$
+are moved to the left of the others, which gives a sign, and $\hat{U}$ commutes with the operators
+on the other modes since it contains an even number of fermion operators. Eq.~\eqref{eq:KXK} is then
+applied to the part on $S$, which has $4^{|S|}\leq256$ possible values, and the result is expanded in the
+same products. If $f_j=1$ for a mode with $\hat{c}_j$ or $\hat{c}^\dagger_j$ and $f_j=0$ otherwise,
+the sign of moving the operators on $S$ to the left is
+\begin{equation}
+\sigma = \prod_{s\in S} \ \prod_{j\notin S, \, j<s} (-1)^{f_sf_j} \ \ \ ,
+\label{eq:opsign}
+\end{equation}
+and the coefficient of a new product is multiplied by the product of $\sigma$ before and after the
+change of the operators on $S$. As an example, for $\hat{K}=\hat{c}^\dagger_a\hat{c}_c+\text{h.c.}$ and
+$\hat{K}=\hat{n}_a\hat{n}_b$ the result is
+\begin{align}
+\hat{U}^\dagger\hat{c}_a\hat{U} & = \cos\theta\,\hat{c}_a - i\sin\theta\,\hat{c}_c \ \ \ , \nonumber \\
+\hat{U}^\dagger\hat{c}_a\hat{U} & = \hat{c}_a + (e^{-i\theta}-1)\,\hat{c}_a\hat{n}_b \ \ \ ,
+\label{eq:opexamples}
+\end{align}
+respectively. The one-body terms do not increase the number of factors $\hat{c}_j$ and
+$\hat{c}^\dagger_j$ in a product, and the two-body terms do.
+
+Every $\hat{U}$ conserves the particle number and leaves the vacuum invariant. Therefore, an
+interpolating operator that lowers the particle number by $A$ remains a sum of products in which the
+number of annihilation operators exceeds the number of creation operators by $A$. Such a product has
+operators different from $1$ on at least $A$ modes, and the products on exactly $A$ modes contain
+only annihilation operators. The coefficients of the latter are the matrix elements of
+$\bra{0}\hat{O}(t)$ with the states of $A$ nucleons. Since $\bra{0}\hat{U}^\dagger=\bra{0}$, they
+are determined at each step by the same coefficients at the previous step. This has three
+consequences for the truncation.
+\begin{itemize}
+\item A maximum number of modes $w_{max}=A$ does not change the correlator, and the propagation with
+$w_{max}=A$ is the Schr\"{o}dinger evolution of $\bra{0}\hat{O}$ with $A$ nucleons.
+\item A maximum number of modes $w_{max}>A$ gives the same correlator with more stored products, and
+$w_{max}<A$ removes the interpolating operator.
+\item The coefficient cutoff $\delta_c$ changes the correlator only by the removal of products of
+$A$ annihilation operators, so its error is also independent of $w_{max}\geq A$ if each coefficient
+is compared with $\delta_c$ at the same points of the circuit.
+\end{itemize}
+Therefore, for a vacuum correlator in this basis the only truncation that changes the result is that
+of the amplitudes of the $A$-nucleon state.
 
 \bibliographystyle{apsrev4-2}
 \bibliography{hamiltonian_basis_note}
