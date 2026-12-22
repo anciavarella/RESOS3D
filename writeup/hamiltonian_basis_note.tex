@@ -1,0 +1,619 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{placeins}
+\usepackage{braket}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\newcommand{\lm}{\ell}
+
+\begin{document}
+
+\preprint{}
+
+\title{Nucleons in the $\ket{r\,l\,m}$ Basis: Hamiltonian and Majorana Propagation}
+
+\author{Anthony N. Ciavarella}
+\email{anciavarella@lbl.gov}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+This note collects the definitions used in the computation of time-ordered correlators of
+nucleons in $3D$ with Majorana propagation. The Hamiltonian contains the kinetic term, the
+leading-order contact interaction of pionless effective field theory (EFT), a regulated
+one-pion-exchange potential, and a penalty on the center-of-mass position. The single-particle basis
+is the product of a uniform radial lattice and spherical harmonics up to an angular cutoff
+$l_{max}$. The second-quantized Hamiltonian in this basis is derived, and every angular matrix
+element is expressed with the integral of three spherical harmonics. The Majorana form of the
+Hamiltonian, the rotation of a Majorana monomial, the second-order Trotter step, the truncation
+rule, the vacuum readout, and the exact two-body reference are then
+described. A second operator basis for the propagation, with the identity, the annihilation
+operator, the creation operator, and the number operator on each mode, is also defined. The number of
+quartic Majorana monomials in the Hamiltonian is determined for $l_{max}\leq2$, and the design
+decisions of the propagation code that depend on this number are listed.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+The goal of this project is to compute time-ordered correlators of nucleons in $3D$ and to extract
+scattering observables from them with Real-time Estimators for Scattering Observables
+(RESOS)~\cite{Burbano:2025pef,Briceno:2026hbx,Burbano:2026hom}. The time evolution is performed with
+Majorana propagation~\cite{Miller:2025zzb,DAnna:2025zic}. The accuracy and the cost of
+this method for these correlators are to be determined, and the first test is the two-nucleon
+problem with the leading-order contact interaction of pionless
+EFT~\cite{Kaplan:1998tg,Kaplan:1998we,vanKolck:1998bw,Hammer:2019poc}.
+
+This note fixes the formulas that the code will implement. The continuum Hamiltonian and the
+single-particle basis are defined. The second-quantized Hamiltonian in this basis is derived,
+including the matrix elements of one pion exchange. The interpolating operators and the estimator
+of the phase shift are stated. A sketch of the Majorana propagation is given, together with a
+second operator basis in which the propagation will also be performed. The design decisions that
+remain open are listed. Natural units with $\hbar=c=1$ are used.
+
+\section{Continuum Hamiltonian}
+\label{sec:continuum}
+This section defines the Hamiltonian in the continuum. The nucleon field $\hat{\psi}_\alpha(\bm{r})$
+has the index $\alpha=(s_z,t_z)$, where $s_z$ and $t_z$ are the spin and isospin projections, and satisfies
+$\{\hat{\psi}_\alpha(\bm{r}),\hat{\psi}^\dagger_\beta(\bm{r}')\}=\delta_{\alpha\beta}\,\delta^3(\bm{r}-\bm{r}')$.
+The Hamiltonian is given by
+\begin{align}
+& \hat{H} = \hat{H}_{Kin} + \hat{H}_{C} + \hat{H}_{\pi} + \hat{H}_{CM} \nonumber \\
+& \hat{H}_{Kin} = \sum_\alpha \int d^3r \ \hat{\psi}^\dagger_\alpha(\bm{r}) \left(-\frac{\nabla^2}{2m_N}\right) \hat{\psi}_\alpha(\bm{r}) \nonumber \\
+& \hat{H}_{C} = \frac{1}{2}\int d^3r \left[ C_S :\!\left(\hat{\psi}^\dagger\hat{\psi}\right)^2\!: + \, C_T :\!\left(\hat{\psi}^\dagger\bm{\sigma}\hat{\psi}\right)\cdot\left(\hat{\psi}^\dagger\bm{\sigma}\hat{\psi}\right)\!: \right] \nonumber \\
+& \hat{H}_{\pi} = \frac{1}{2}\int d^3r \, d^3r' \ \hat{\psi}^\dagger_\alpha(\bm{r}) \hat{\psi}^\dagger_\beta(\bm{r}') \left[V_\pi(\bm{r}-\bm{r}')\right]_{\alpha\beta,\alpha'\beta'} \hat{\psi}_{\beta'}(\bm{r}') \hat{\psi}_{\alpha'}(\bm{r}) \nonumber \\
+& \hat{H}_{CM} = \frac{m_N\omega^2}{2A}\left[ \int d^3r \ r^2 \, \hat{\psi}^\dagger_\alpha(\bm{r})\hat{\psi}_\alpha(\bm{r}) + \int d^3r \, d^3r' \ \bm{r}\cdot\bm{r}' \ \hat{\psi}^\dagger_\alpha(\bm{r}) \hat{\psi}^\dagger_\beta(\bm{r}') \hat{\psi}_{\beta}(\bm{r}') \hat{\psi}_{\alpha}(\bm{r}) \right] \ \ \ ,
+\label{eq:Hcont}
+\end{align}
+where $m_N$ is the nucleon mass, $\bm{\sigma}$ are the Pauli matrices acting on the spin index, the colons denote normal ordering, and repeated spin-isospin indices are summed. The four terms are
+the kinetic term $\hat{H}_{Kin}$, the contact interaction $\hat{H}_C$, one pion exchange
+$\hat{H}_\pi$, and the center-of-mass term $\hat{H}_{CM}$. The couplings of the
+contact interaction are $C_S$ and $C_T$, $V_\pi$ is the one-pion-exchange potential, $\omega$ is
+the frequency of the center-of-mass penalty, and $A$ is the number of nucleons.
+
+The contact interaction $\hat{H}_C$ acts in the two $S$-wave channels. Two nucleons at the same
+point have either spin $0$ and isospin $1$ or spin $1$ and isospin $0$, and
+$\bm{\sigma}_1\cdot\bm{\sigma}_2$ takes the values $-3$ and $1$ in these two states, where the
+subscripts $1$ and $2$ label the two nucleons. Therefore, the
+couplings in the two $S$-wave channels are
+\begin{equation}
+C_{^1S_0} = C_S - 3 C_T \ \ \ , \ \ \ C_{^3S_1} = C_S + C_T \ \ \ .
+\label{eq:channels}
+\end{equation}
+
+The one-pion-exchange potential is the local potential~\aitodo{cite: one pion exchange potential
+in coordinate space and the values of $g_A$ and $f_\pi$}
+\begin{equation}
+V_\pi(\bm{r}) = v_\pi \ \bm{\tau}_1\cdot\bm{\tau}_2 \left[ \bm{\sigma}_1\cdot\bm{\sigma}_2 \, Y_\pi(r) + S_{12}(\hat{\bm{r}}) \, T_\pi(r) \right] f_{R_0}(r) \ \ \ , \ \ \ v_\pi = \frac{g_A^2 m_\pi^2}{48\pi f_\pi^2} \ \ \ ,
+\label{eq:Vpi}
+\end{equation}
+where $\bm{\tau}$ are the Pauli matrices acting on the isospin index, $\hat{\bm{r}}=\bm{r}/r$, and
+\begin{align}
+& Y_\pi(r) = \frac{e^{-m_\pi r}}{r} \ \ \ , \ \ \ T_\pi(r) = \left(1 + \frac{3}{m_\pi r} + \frac{3}{(m_\pi r)^2}\right)\frac{e^{-m_\pi r}}{r} \nonumber \\
+& S_{12}(\hat{\bm{r}}) = 3\,\bm{\sigma}_1\cdot\hat{\bm{r}} \ \bm{\sigma}_2\cdot\hat{\bm{r}} - \bm{\sigma}_1\cdot\bm{\sigma}_2 \ \ \ , \ \ \ f_{R_0}(r) = 1 - e^{-(r/R_0)^4} \ \ \ .
+\label{eq:VpiFunctions}
+\end{align}
+The constants are the axial coupling $g_A=1.27$, the pion decay constant $f_\pi=92.2$ MeV, and the
+isospin-averaged pion mass $m_\pi=138$ MeV. The local regulator $f_{R_0}$ is the one used for local chiral
+interactions~\cite{Gezerlis:2013ipa,Gezerlis:2014zia}, and its range $R_0$ is taken between $1.0$
+and $1.2$ fm, as in Ref.~\cite{Gezerlis:2014zia}. The delta function in the
+$\bm{\sigma}_1\cdot\bm{\sigma}_2$ term of one pion exchange is omitted. On two nucleons at the same
+point, $\bm{\tau}_1\cdot\bm{\tau}_2\,\bm{\sigma}_1\cdot\bm{\sigma}_2$ is equal to $-3$ in both channels
+of Eq.~\eqref{eq:channels}, so this term is absorbed into $C_S$.
+
+The term $\hat{H}_{CM}$, referred to as the penalty, confines the center of mass. The basis of
+Section~\ref{sec:basis} is centered on a fixed origin, and the Hamiltonian in this basis is
+therefore not translation invariant, so the center-of-mass motion is not removed by momentum
+conservation. On a state of $A$ nucleons with positions $\bm{r}_i$, $\hat{H}_{CM}$ is equal to
+\begin{equation}
+\hat{H}_{CM} = \frac{m_N\omega^2}{2A}\left[\sum_i r_i^2 + \sum_{i\neq j}\bm{r}_i\cdot\bm{r}_j\right] = \frac{1}{2} A \, m_N \, \omega^2 R_{CM}^2 \ \ \ , \ \ \ \bm{R}_{CM} = \frac{1}{A}\sum_i \bm{r}_i \ \ \ ,
+\label{eq:HCM}
+\end{equation}
+which is a harmonic potential for the center of mass, as in the Lawson
+method~\cite{Gloeckner:1974sst}. The center-of-mass motion separates from the relative motion in the
+continuum, and its ground state has the energy $3\omega/2$ and the width
+$b=(A\,m_N\,\omega)^{-1/2}$.
+
+\section{Single-Particle Basis}
+\label{sec:basis}
+This section defines the basis in which the Hamiltonian is written. The radial coordinate is placed
+on the uniform lattice $r_n = n a$ with $n=1,2,\ldots$, where $a$ is the radial lattice spacing, and
+the point $r=0$ is excluded. The angular dependence is expanded in the spherical harmonics
+$Y_{lm}(\hat{\bm{r}})$ with orbital angular momentum $l\leq l_{max}$ and projection $m$, where
+$l_{max}$ is the angular cutoff and the Condon-Shortley phase convention is used. The field
+operator is
+\begin{equation}
+\hat{\psi}_\alpha(r_n\hat{\bm{r}}) = \frac{1}{r_n\sqrt{a}} \sum_{l=0}^{l_{max}}\sum_{m=-l}^{l} Y_{lm}(\hat{\bm{r}}) \ \hat{c}_{nlm\alpha} \ \ \ , \ \ \ \{\hat{c}_{nlm\alpha},\hat{c}^\dagger_{n'l'm'\alpha'}\} = \delta_{nn'}\delta_{ll'}\delta_{mm'}\delta_{\alpha\alpha'} \ \ \ ,
+\label{eq:field}
+\end{equation}
+and integrals are replaced by
+\begin{equation}
+\int d^3r \ F(\bm{r}) \rightarrow a\sum_n r_n^2 \int d\Omega \ F(r_n\hat{\bm{r}}) \ \ \ .
+\label{eq:measure}
+\end{equation}
+The factor $1/r_n$ in Eq.~\eqref{eq:field} corresponds to the reduced radial wavefunction $u(r)$,
+which is $r$ times the radial wavefunction. The operator $\hat{c}^\dagger_{nlm\alpha}$ creates a
+nucleon with $u$ equal to $1/\sqrt{a}$ at $r_n$ and zero at the other points. A mode is labeled by
+$(n,l,m,\alpha)$. The lattice is not terminated at a finite radius. The number of radial points
+that are occupied in a calculation is set by the evolution time and by the truncation of the
+propagation, and is denoted by $N_r$. The number of modes is
+\begin{equation}
+N = 4 N_r (l_{max}+1)^2 \ \ \ .
+\label{eq:Nmodes}
+\end{equation}
+The pair of indices $(l,m)$ is abbreviated as $\lm$ where no confusion is possible, with
+$\lm_i=(l_i,m_i)$.
+
+The angular cutoff regulates the contact interaction. A single value of $l_{max}$ is used at all
+radii, and the delta function in this basis is
+\begin{equation}
+\delta^3(\bm{r}-\bm{r}') \rightarrow \frac{\delta_{nn'}}{a\,r_n^2} \sum_{l\leq l_{max}}\sum_m Y_{lm}(\hat{\bm{r}})Y^*_{lm}(\hat{\bm{r}}') \ \ \ ,
+\label{eq:delta}
+\end{equation}
+so the resolution in the transverse directions at $r_n$ is $r_n/l_{max}$, and the dependence of the
+results on $l_{max}$ has to be determined.
+
+\section{Hamiltonian in the Basis}
+\label{sec:Hbasis}
+This section gives the second-quantized form of each term of Eq.~\eqref{eq:Hcont} in the basis of
+Eq.~\eqref{eq:field}. All angular matrix elements are written with the integral of three spherical
+harmonics,
+\begin{equation}
+G^{\lambda\mu}_{\lm\lm'} = \int d\Omega \ Y^*_{lm} Y_{\lambda\mu} Y_{l'm'} = (-1)^m \sqrt{\frac{(2l+1)(2\lambda+1)(2l'+1)}{4\pi}}
+\begin{pmatrix} l & \lambda & l' \\ 0 & 0 & 0 \end{pmatrix}
+\begin{pmatrix} l & \lambda & l' \\ -m & \mu & m' \end{pmatrix} \ \ \ ,
+\label{eq:Gaunt}
+\end{equation}
+where $\lambda$ and $\mu$ are the order and the projection of the multipole and the arrays are
+Wigner $3j$ symbols. This coefficient is real and vanishes unless
+$m=\mu+m'$, $|l-l'|\leq\lambda\leq l+l'$, and $l+\lambda+l'$ is even. The matrix of the complex
+conjugate harmonic is $\int d\Omega \, Y^*_{lm} Y^*_{\lambda\mu} Y_{l'm'} = (-1)^\mu G^{\lambda,-\mu}_{\lm\lm'}$.
+
+\subsection{One-body terms}
+The kinetic term is discretized with the nearest-neighbor stencil for the reduced radial
+wavefunction $u_n$ at $r_n$,
+\begin{equation}
+-\frac{1}{2m_N}\left(\frac{d^2}{dr^2}-\frac{l(l+1)}{r^2}\right)u \rightarrow -\frac{1}{2m_Na^2}\left(u_{n+1}-2u_n+u_{n-1}\right)+\frac{l(l+1)}{2m_Nr_n^2}u_n \ \ \ ,
+\label{eq:stencil}
+\end{equation}
+with $u_0=0$. Together with the one-body term of $\hat{H}_{CM}$ this gives
+\begin{align}
+& \hat{H}_{Kin} + \hat{H}_{CM}^{(1)} = \sum_{n,\lm,\alpha}\left[ e_{nl} \ \hat{c}^\dagger_{n\lm\alpha}\hat{c}_{n\lm\alpha} - \frac{1}{2m_Na^2}\left(\hat{c}^\dagger_{n+1,\lm\alpha}\hat{c}_{n\lm\alpha} + \text{h.c.}\right)\right] \nonumber \\
+& e_{nl} = \frac{1}{m_Na^2} + \frac{l(l+1)}{2m_Nr_n^2} + \frac{m_N\omega^2}{2A}r_n^2 \ \ \ .
+\label{eq:Honebody}
+\end{align}
+where $e_{nl}$ is the diagonal energy. These terms are diagonal in $l$, $m$, and $\alpha$, and couple
+only neighboring radial points.
+
+\subsection{General form of the two-body terms}
+Every two-body term of Eq.~\eqref{eq:Hcont} is local in the positions of the two nucleons.
+Therefore, it is diagonal in the radial indices of both nucleons and has the form
+\begin{equation}
+\hat{H}_{V} = \frac{1}{2}\sum_{n,n'}\ \sum_{\lm_1\lm_2\lm_3\lm_4}\ \sum_{\alpha\beta\alpha'\beta'} V^{nn'}_{\lm_1\alpha,\lm_2\beta;\lm_3\alpha',\lm_4\beta'} \ \hat{c}^\dagger_{n\lm_1\alpha}\hat{c}^\dagger_{n'\lm_2\beta}\hat{c}_{n'\lm_4\beta'}\hat{c}_{n\lm_3\alpha'} \ \ \ ,
+\label{eq:Htwobody}
+\end{equation}
+where $V^{nn'}$ is the matrix element of the potential between product states, with the first
+nucleon at $r_n$ going from $(\lm_3,\alpha')$ to $(\lm_1,\alpha)$ and the second nucleon at $r_{n'}$
+going from $(\lm_4,\beta')$ to $(\lm_2,\beta)$. No antisymmetrization of $V^{nn'}$ is required. A
+function of the angle between the two nucleons is expanded in Legendre polynomials $P_\lambda(z)$
+of $z=\hat{\bm{r}}_1\cdot\hat{\bm{r}}_2$, and the matrix element of $P_\lambda$ is
+\begin{equation}
+\Pi^\lambda_{\lm_1\lm_2;\lm_3\lm_4} = \frac{4\pi}{2\lambda+1}\sum_{\mu=-\lambda}^{\lambda} (-1)^\mu \ G^{\lambda,-\mu}_{\lm_1\lm_3} \ G^{\lambda\mu}_{\lm_2\lm_4} \ \ \ ,
+\label{eq:Pi}
+\end{equation}
+which follows from the addition theorem~\aitodo{cite: angular momentum reference for the integral
+of three spherical harmonics, the addition theorem, and the tensor identities of
+Eqs.~\eqref{eq:S12} and~\eqref{eq:solid}}
+$P_\lambda(z)=\frac{4\pi}{2\lambda+1}\sum_\mu Y^*_{\lambda\mu}(\hat{\bm{r}}_1)Y_{\lambda\mu}(\hat{\bm{r}}_2)$.
+For $l\leq l_{max}$, only the multipoles with $\lambda\leq2l_{max}$ have nonvanishing matrix
+elements.
+
+\subsection{Center-of-mass penalty}
+The two-body term of $\hat{H}_{CM}$ contains $\bm{r}\cdot\bm{r}'=r\,r'\,P_1(z)$, and its matrix
+element is
+\begin{equation}
+V^{nn'}_{\lm_1\alpha,\lm_2\beta;\lm_3\alpha',\lm_4\beta'} = \frac{m_N\omega^2}{A} \ r_n r_{n'} \ \Pi^1_{\lm_1\lm_2;\lm_3\lm_4} \ \delta_{\alpha\alpha'}\delta_{\beta\beta'} \ \ \ .
+\label{eq:Vpen}
+\end{equation}
+This term changes $l$ by one unit on each nucleon and couples all pairs of radii. Transitions to
+$l=l_{max}+1$ are removed by the angular cutoff, so the two-body term is projected onto the
+truncated basis, while the one-body term in Eq.~\eqref{eq:Honebody} is exact.
+
+\subsection{Contact interaction}
+The contact interaction acts on two nucleons at the same radial point. With
+Eqs.~\eqref{eq:field} and~\eqref{eq:measure}, its matrix element is
+\begin{align}
+& V^{nn'}_{\lm_1\alpha,\lm_2\beta;\lm_3\alpha',\lm_4\beta'} = \frac{\delta_{nn'}}{a\,r_n^2} \ D_{\lm_1\lm_2;\lm_3\lm_4} \left[ C_S \, \delta_{\alpha\alpha'}\delta_{\beta\beta'} + C_T \, \bm{\sigma}_{\alpha\alpha'}\cdot\bm{\sigma}_{\beta\beta'} \right] \nonumber \\
+& D_{\lm_1\lm_2;\lm_3\lm_4} = \int d\Omega \ Y^*_{\lm_1}Y^*_{\lm_2}Y_{\lm_3}Y_{\lm_4} = \sum_{L=0}^{2l_{max}}\sum_{M_L=-L}^{L} G^{l_1m_1}_{LM_L,\lm_2} \ G^{l_3m_3}_{LM_L,\lm_4} \ \ \ ,
+\label{eq:Vcontact}
+\end{align}
+where $\bm{\sigma}_{\alpha\alpha'}$ acts on the spin projection and is diagonal in the isospin
+projection, and
+\begin{equation}
+G^{lm}_{LM_L,\lm'} = \int d\Omega \ Y^*_{LM_L}Y_{lm}Y_{l'm'} = \sqrt{\frac{(2l+1)(2l'+1)}{4\pi(2L+1)}} \ \braket{l\,0\,l'\,0|L\,0}\braket{l\,m\,l'\,m'|L\,M_L}
+\label{eq:Gpair}
+\end{equation}
+is the coefficient of Eq.~\eqref{eq:Gaunt} with $(\lambda,\mu)$ replaced by $(l,m)$ and $\lm$
+replaced by $(L,M_L)$, written with Clebsch-Gordan coefficients. It is the amplitude for two
+nucleons at the same point with angular momenta $\lm$ and $\lm'$ to have the pair angular momentum
+$L$ with projection $M_L$ about the origin. All
+pair terms with $L\leq2l_{max}$ are kept, so that the same Hamiltonian applies to systems with more
+than two nucleons. The contact interaction is also a sum of multipoles,
+$D=\sum_{\lambda=0}^{2l_{max}}\frac{2\lambda+1}{4\pi}\Pi^\lambda$, which is the expansion of the
+delta function in the angle between the two nucleons.
+
+\subsection{One pion exchange}
+One pion exchange couples all pairs of radii, including $n=n'$, and its matrix element is the sum
+of a central and a tensor part,
+\begin{align}
+V^{nn'}_{\lm_1\alpha,\lm_2\beta;\lm_3\alpha',\lm_4\beta'} = v_\pi \ \bm{\tau}_{\alpha\alpha'}\cdot\bm{\tau}_{\beta\beta'} & \left[ \bm{\sigma}_{\alpha\alpha'}\cdot\bm{\sigma}_{\beta\beta'} \sum_{\lambda=0}^{2l_{max}} w^Y_\lambda(r_n,r_{n'}) \ \Pi^\lambda_{\lm_1\lm_2;\lm_3\lm_4} \right. \nonumber \\
+& \left. + \sqrt{\frac{24\pi}{5}}\sum_{q=-2}^{2}(-1)^q \left([\bm{\sigma}\otimes\bm{\sigma}]^{(2)}_{-q}\right)_{\alpha\beta,\alpha'\beta'} \Theta^{q,nn'}_{\lm_1\lm_2;\lm_3\lm_4} \right] \ \ \ ,
+\label{eq:Vope}
+\end{align}
+where $\bm{\tau}_{\alpha\alpha'}$ acts on the isospin projection and is diagonal in the spin
+projection. The radial functions are the Legendre coefficients of the regulated potentials,
+\begin{align}
+& w^Y_\lambda(r,r') = \frac{2\lambda+1}{2}\int_{-1}^{1}dz \ P_\lambda(z) \ Y_\pi(r_{12}) f_{R_0}(r_{12}) \nonumber \\
+& w^T_\lambda(r,r') = \frac{2\lambda+1}{2}\int_{-1}^{1}dz \ P_\lambda(z) \ \frac{T_\pi(r_{12}) f_{R_0}(r_{12})}{r_{12}^2} \ \ \ , \ \ \ r_{12} = \sqrt{r^2+r'^2-2rr'z} \ \ \ .
+\label{eq:wlambda}
+\end{align}
+
+The tensor part is derived in three steps. First, the tensor operator is written as a contraction
+of two tensors of rank $2$,
+\begin{equation}
+S_{12}(\hat{\bm{r}}) = \sqrt{\frac{24\pi}{5}}\sum_q (-1)^q \ Y_{2q}(\hat{\bm{r}}) \ [\bm{\sigma}\otimes\bm{\sigma}]^{(2)}_{-q} \ \ \ , \ \ \ [\bm{\sigma}\otimes\bm{\sigma}]^{(2)}_{q} = \sum_{\nu\nu'}\braket{1\,\nu\,1\,\nu'|2\,q} \ \sigma_{1,\nu} \, \sigma_{2,\nu'} \ \ \ ,
+\label{eq:S12}
+\end{equation}
+with the spherical components $\sigma_{\pm1}=\mp(\sigma_x\pm i\sigma_y)/\sqrt{2}$ and
+$\sigma_0=\sigma_z$, labeled by $\nu=-1,0,1$. Second, the solid harmonic of the relative position
+$\bm{r}_{12}=\bm{r}_1-\bm{r}_2$ is separated into functions of the two positions,
+\begin{equation}
+r_{12}^2 \, Y_{2q}(\hat{\bm{r}}_{12}) = r_1^2 \, Y_{2q}(\hat{\bm{r}}_1) + r_2^2 \, Y_{2q}(\hat{\bm{r}}_2) - \sqrt{\frac{40\pi}{3}} \ r_1 r_2 \sum_\nu \braket{1\,\nu\,1\,q-\nu|2\,q} \ Y_{1\nu}(\hat{\bm{r}}_1) Y_{1,q-\nu}(\hat{\bm{r}}_2) \ \ \ .
+\label{eq:solid}
+\end{equation}
+Third, the remaining function $T_\pi f_{R_0}/r_{12}^2$ is expanded in Legendre polynomials with
+the coefficients $w^T_\lambda$. The spatial matrix element of
+$T_\pi(r_{12})f_{R_0}(r_{12})Y_{2q}(\hat{\bm{r}}_{12})$ is then
+\begin{align}
+\Theta^{q,nn'}_{\lm_1\lm_2;\lm_3\lm_4} = \sum_{\lambda=0}^{2l_{max}+2} \frac{4\pi \, w^T_\lambda(r_n,r_{n'})}{2\lambda+1} \sum_{\mu}(-1)^\mu & \left[ r_n^2 \left(G^{\lambda,-\mu}G^{2q}\right)_{\lm_1\lm_3} G^{\lambda\mu}_{\lm_2\lm_4} + r_{n'}^2 \, G^{\lambda,-\mu}_{\lm_1\lm_3} \left(G^{\lambda\mu}G^{2q}\right)_{\lm_2\lm_4} \right. \nonumber \\
+& \left. - \sqrt{\frac{40\pi}{3}} \ r_n r_{n'} \sum_\nu \braket{1\,\nu\,1\,q-\nu|2\,q} \left(G^{\lambda,-\mu}G^{1\nu}\right)_{\lm_1\lm_3} \left(G^{\lambda\mu}G^{1,q-\nu}\right)_{\lm_2\lm_4} \right] \ \ \ ,
+\label{eq:Tq}
+\end{align}
+where
+\begin{equation}
+\left(G^{\lambda\mu}G^{\lambda'\mu'}\right)_{\lm\lm'}=\sum_{\lm''}G^{\lambda\mu}_{\lm\lm''}G^{\lambda'\mu'}_{\lm''\lm'}
+\label{eq:GG}
+\end{equation}
+is the matrix of the product of two harmonics. The sum over the intermediate $\lm''$ is not
+truncated at $l_{max}$ and extends to $l''=l'+\lambda'$, since it represents a product of functions
+and not a product of truncated operators. For this reason the multipoles of the tensor part extend
+to $\lambda=2l_{max}+2$.
+
+At equal radii the function $T_\pi f_{R_0}/r_{12}^2$ is proportional to $1/r_{12}$ as $z\to1$,
+which is an integrable singularity of the integrand in Eq.~\eqref{eq:wlambda}. The substitution
+$z=1-2x^2$, for which $r_{12}=2r_nx$ at equal radii and $dz=-4x\,dx$, gives a regular integrand.
+The full matrix element in Eq.~\eqref{eq:Vope} is regular, since the regulator removes the
+short-distance singularity of the potential.
+
+\subsection{Numerical check}
+The formulas of this section were compared with numerical quadrature with the script
+{\tt check\_matrix\_elements.py}, which also produces the counts of Table~\ref{tab:counts}. The coefficients in
+Eqs.~\eqref{eq:Gaunt} and~\eqref{eq:Gpair}, the integral $D$, and the matrix elements of the
+penalty and of both parts of one pion exchange at $l_{max}=1$ agree with the quadrature to its
+accuracy. For $l_{max}\leq2$, the matrix of each two-body term between product states of two
+nucleons is Hermitian and commutes with the sum of the orbital angular momenta and the spins of the
+two nucleons.
+
+\section{Correlators and Estimator}
+\label{sec:correlator}
+This section states the correlators that are propagated, as far as they are needed for
+Section~\ref{sec:majorana}. The interpolating operator is the local pair operator of the contact
+interaction with the center of mass in the ground state of the penalty,
+\begin{align}
+& \hat{O}^\dagger_{ST} = \int d^3R \ \phi_{0s}(R) \ \hat{P}^\dagger_{ST}(\bm{R}) \ \ \ , \ \ \ \phi_{0s}(R) = \left(\frac{M\omega}{\pi}\right)^{3/4} e^{-M\omega R^2/2} \nonumber \\
+& \hat{P}^\dagger_{ST}(\bm{R}) = \frac{1}{\sqrt{2}}\sum_{\alpha\beta} \braket{\tfrac{1}{2}\,s_z\,\tfrac{1}{2}\,s_z'|S\,S_z}\braket{\tfrac{1}{2}\,t_z\,\tfrac{1}{2}\,t_z'|T\,T_z} \ \hat{\psi}^\dagger_\alpha(\bm{R})\hat{\psi}^\dagger_\beta(\bm{R}) \ \ \ ,
+\label{eq:source}
+\end{align}
+where $\bm{R}$ is the position of the pair, $M=2m_N$ is the mass of the pair, $\alpha=(s_z,t_z)$,
+$\beta=(s_z',t_z')$, and $S$ and $T$ are the spin and isospin of the pair with projections $S_z$ and
+$T_z$. The number of nucleons is $A=2$ in this section, so the width of $\phi_{0s}$ is $b$. With
+this normalization the contact interaction is
+$\hat{H}_C=\sum C_{ch}\int d^3R \, \hat{P}^\dagger_{ST}\hat{P}_{ST}$, where $C_{ch}$ is the coupling of
+the channel in Eq.~\eqref{eq:channels} and the sum is over the two channels and their projections. Since $\phi_{0s}$ does not
+depend on the direction of $\bm{R}$, the angular integral gives
+$\int d\Omega \, Y^*_{lm}Y^*_{l'm'}=(-1)^m\delta_{ll'}\delta_{m,-m'}$, and the operator in the basis
+is
+\begin{equation}
+\hat{O}^\dagger_{ST} = \frac{1}{\sqrt{2}}\sum_n \phi_{0s}(r_n) \sum_{\alpha\beta} \braket{\tfrac{1}{2}\,s_z\,\tfrac{1}{2}\,s_z'|S\,S_z}\braket{\tfrac{1}{2}\,t_z\,\tfrac{1}{2}\,t_z'|T\,T_z} \sum_{l\leq l_{max}}\sum_m (-1)^m \ \hat{c}^\dagger_{n,l,m,\alpha}\hat{c}^\dagger_{n,l,-m,\beta} \ \ \ .
+\label{eq:sourceBasis}
+\end{equation}
+One component is computed in each channel, $T_z=0$ for $^1S_0$ and $S_z=1$ for $^3S_1$.
+
+The correlator and its Fourier transform are
+\begin{equation}
+C(t) = \bra{0}\hat{O}_{ST}(t)\,\hat{O}^\dagger_{ST}(0)\ket{0} \ \ \ , \ \ \ \mathcal{G}(E) = -i\int_0^\infty dt \ e^{i(E+3\omega/2+i\epsilon)t} \ C(t) \ \ \ ,
+\label{eq:correlator}
+\end{equation}
+where $\hat{O}_{ST}(t)=e^{i\hat{H}t}\hat{O}_{ST}e^{-i\hat{H}t}$, $\ket{0}$ is the state without
+nucleons, $E=p^2/m_N$ is the energy of the relative motion with momentum $p$, and $\epsilon$ is the
+RESOS regulator~\cite{Burbano:2025pef}. The estimator of the scattering amplitude and of the phase
+shift $\delta(p)$ in a channel is
+\begin{equation}
+\mathcal{T}(E) = C_{ch} + C_{ch}^2 \, \mathcal{G}(E) \ \ \ , \ \ \ p\cot\delta(p) = -\frac{4\pi}{m_N}\text{Re}\,\mathcal{T}^{-1}(E) \ \ \ ,
+\label{eq:estimator}
+\end{equation}
+which is the $3D$ form of the relation between the pair correlator and the amplitude used in
+$1+1D$~\cite{Briceno:2026hbx,Burbano:2026hom}. The relation
+$\text{Im}\,\mathcal{T}^{-1}=m_Np/(4\pi)$ follows from unitarity and is used as a check.
+
+\section{Sketch of Majorana Propagation}
+\label{sec:majorana}
+This section describes how $\hat{O}_{ST}(t)$ is computed. In Majorana
+propagation~\cite{Miller:2025zzb,DAnna:2025zic,Facelli:2026ate}, the operator is evolved in the
+Heisenberg picture as a sum of products of Majorana operators, and the sum is truncated. The same
+is done with products of Pauli operators in Pauli
+propagation~\cite{Begusic:2023owa,Begusic:2023thb,Begusic:2024fty,Angrisani:2024nrg,Rudolph:2025gyq}.
+No Jordan-Wigner ordering of the modes is required.
+
+\subsection{Majorana form of the Hamiltonian}
+The modes are numbered $j=0,\ldots,N-1$, and two Majorana operators are assigned to each mode,
+\begin{equation}
+\hat{c}_j = \frac{1}{2}\left(\hat{\gamma}_{2j} + i\hat{\gamma}_{2j+1}\right) \ \ \ , \ \ \ \{\hat{\gamma}_\kappa,\hat{\gamma}_{\kappa'}\} = 2\delta_{\kappa\kappa'} \ \ \ .
+\label{eq:majorana}
+\end{equation}
+For a set $\mathcal{A}$ of Majorana indices, the Hermitian monomial is
+\begin{equation}
+\hat{\Gamma}_{\mathcal{A}} = i^{|\mathcal{A}|(|\mathcal{A}|-1)/2}\prod_{\kappa\in\mathcal{A}}\hat{\gamma}_\kappa \ \ \ , \ \ \ \hat{\Gamma}_{\mathcal{A}}^2 = 1 \ \ \ ,
+\label{eq:monomial}
+\end{equation}
+where the product is in increasing order of $\kappa$ and $|\mathcal{A}|$ is the length of the monomial.
+The monomials are orthonormal with respect to the inner product $2^{-N}\text{Tr}(\hat{X}^\dagger\hat{Y})$.
+The one-body terms of Eq.~\eqref{eq:Honebody} are
+\begin{equation}
+\hat{c}^\dagger_j\hat{c}_j = \frac{1}{2}\left(1 + \hat{\Gamma}_{\{2j,2j+1\}}\right) \ \ \ , \ \ \ \hat{c}^\dagger_j\hat{c}_{j'} + \text{h.c.} = \frac{1}{2}\left(\hat{\Gamma}_{\{2j,2j'+1\}} - \hat{\Gamma}_{\{2j+1,2j'\}}\right) \ \ \ (j<j') \ \ \ ,
+\label{eq:onebodyMajorana}
+\end{equation}
+and the two monomials of a hopping term commute. Inserting Eq.~\eqref{eq:majorana} in
+Eq.~\eqref{eq:Htwobody} gives quartic monomials, quadratic monomials, and a constant. The
+Hamiltonian is therefore
+\begin{equation}
+\hat{H} = h_0 + \hat{H}_1 + \hat{H}_2 \ \ \ , \ \ \ \hat{H}_1 = \sum_{|\mathcal{Q}|=2} h_{\mathcal{Q}}\hat{\Gamma}_{\mathcal{Q}} \ \ \ , \ \ \ \hat{H}_2 = \sum_{|\mathcal{Q}|=4} h_{\mathcal{Q}}\hat{\Gamma}_{\mathcal{Q}} \ \ \ ,
+\label{eq:HMajorana}
+\end{equation}
+with a constant $h_0$ and real coefficients $h_{\mathcal{Q}}$. The quadratic part $\hat{H}_1$
+contains the radial hopping, the diagonal energies $e_{nl}$, and the quadratic monomials from the
+two-body terms. The coefficient of such a monomial is a sum of two-body matrix elements over all
+states of one nucleon at a radial point. For the contact interaction, the penalty, and the central
+part of one pion exchange, this sum is invariant under separate rotations of space, spin, and
+isospin. The tensor part does not contribute, since the traces of $\bm{\sigma}$ and $\bm{\tau}$
+vanish and the product of two Pauli matrices has no component of rank $2$. Therefore, these
+monomials are of the form $\hat{\Gamma}_{\{2j,2j+1\}}$ and shift the diagonal energies. They are part of the normal-ordered
+interaction and have to be kept. The constant $h_0$ commutes with every operator and does not
+appear in $\hat{O}_{ST}(t)$. Table~\ref{tab:counts} gives the number of quartic monomials in each
+two-body term.
+
+\begin{table}
+\caption{Number of quartic monomials $\hat{\Gamma}_{\mathcal{Q}}$ of Eq.~\eqref{eq:HMajorana} in each
+two-body term of the Hamiltonian, for one radial point ($n=n'$) and for one unordered pair of
+different radial points ($n\neq n'$), as a function of the angular cutoff $l_{max}$. A monomial is
+counted if its coefficient is nonzero to numerical precision. The counts were obtained at $r_n=1.0$ fm, $r_{n'}=1.5$ fm, and $R_0=1.0$ fm. The second column is the number
+of modes at one radial point. The contact interaction acts only at $n=n'$. The last column of the
+$n=n'$ block is the number of distinct monomials in the sum of the contact interaction and the
+penalty.}
+\label{tab:counts}
+\begin{ruledtabular}
+\begin{tabular}{cc|cccc|cc}
+ & & \multicolumn{4}{c|}{$n=n'$} & \multicolumn{2}{c}{$n\neq n'$} \\
+$l_{max}$ & modes & contact & penalty & one pion exchange & contact and penalty & penalty & one pion exchange \\
+\hline
+$0$ & $4$ & $14$ & $0$ & $6$ & $14$ & $0$ & $96$ \\
+$1$ & $16$ & $856$ & $228$ & $1,760$ & $868$ & $576$ & $9,248$ \\
+$2$ & $36$ & $13,862$ & $4,088$ & $36,006$ & $14,494$ & $9,216$ & $170,240$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Rotation of a monomial}
+The operator is stored as the list of the coefficients $o_{\mathcal{A}}(t)$ in
+\begin{equation}
+\hat{O}_{ST}(t) = \sum_{\mathcal{A}} o_{\mathcal{A}}(t) \, \hat{\Gamma}_{\mathcal{A}} \ \ \ ,
+\label{eq:Oexpansion}
+\end{equation}
+which are complex. The time evolution is a product of rotations
+$\hat{U}_{\mathcal{Q}}(\theta)=e^{-i\theta\hat{\Gamma}_{\mathcal{Q}}}$ generated by the monomials of
+$\hat{H}$, where $\theta$ is $h_{\mathcal{Q}}$ times the time of the factor. Since $|\mathcal{Q}|$ is
+even, $\hat{\Gamma}_{\mathcal{A}}$ commutes with $\hat{\Gamma}_{\mathcal{Q}}$ if
+$|\mathcal{A}\cap\mathcal{Q}|$ is even and anticommutes with it if $|\mathcal{A}\cap\mathcal{Q}|$ is
+odd. The rotation of a monomial is
+\begin{equation}
+\hat{U}^\dagger_{\mathcal{Q}}(\theta) \, \hat{\Gamma}_{\mathcal{A}} \, \hat{U}_{\mathcal{Q}}(\theta) =
+\begin{cases}
+\hat{\Gamma}_{\mathcal{A}} & |\mathcal{A}\cap\mathcal{Q}| \text{ even} \\
+\cos(2\theta) \, \hat{\Gamma}_{\mathcal{A}} + s_{\mathcal{Q}\mathcal{A}}\sin(2\theta) \, \hat{\Gamma}_{\mathcal{A}\triangle\mathcal{Q}} & |\mathcal{A}\cap\mathcal{Q}| \text{ odd}
+\end{cases} \ \ \ ,
+\label{eq:rotation}
+\end{equation}
+where $\mathcal{A}\triangle\mathcal{Q}$ is the symmetric difference of the two sets and
+$s_{\mathcal{Q}\mathcal{A}}=\pm1$ is a sign fixed by the ordering of the indices. The monomial
+$\hat{\Gamma}_{\mathcal{A}\triangle\mathcal{Q}}$ is referred to as the partner of
+$\hat{\Gamma}_{\mathcal{A}}$, and it has the length
+$|\mathcal{A}|+|\mathcal{Q}|-2|\mathcal{A}\cap\mathcal{Q}|$. Therefore, a rotation generated by
+$\hat{H}_1$ does not change the length, and a rotation generated by $\hat{H}_2$ changes it by $+2$
+or $-2$. Each rotation maps one stored monomial to at most two, and two different monomials have
+different partners. Fig.~\ref{fig:rotation} shows these rules.
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[font=\small, >=stealth,
+  box/.style={draw, rounded corners=2pt, inner sep=4pt, align=center}]
+\node[box] (A) at (0,0) {$o_{\mathcal{A}}\,\hat{\Gamma}_{\mathcal{A}}$\\ length $|\mathcal{A}|$};
+\node[box] (B) at (6.2,1.9) {$o_{\mathcal{A}}\,\hat{\Gamma}_{\mathcal{A}}$};
+\node[box] (C) at (6.2,0.3) {$\cos(2\theta)\,o_{\mathcal{A}}\,\hat{\Gamma}_{\mathcal{A}}$};
+\node[box] (D) at (6.2,-1.6) {$s_{\mathcal{Q}\mathcal{A}}\sin(2\theta)\,o_{\mathcal{A}}\,\hat{\Gamma}_{\mathcal{A}\triangle\mathcal{Q}}$\\ length $|\mathcal{A}|$ for $|\mathcal{Q}|=2$, \ $|\mathcal{A}|\pm2$ for $|\mathcal{Q}|=4$};
+\node[box] (E) at (12.9,-0.6) {removed if the new\\ coefficient is below $\delta_c$\\ or the length exceeds $k_{max}$};
+\draw[->] (A.east) -- node[above, sloped] {$|\mathcal{A}\cap\mathcal{Q}|$ even} (B.west);
+\draw[->] (A.east) -- node[above, sloped, pos=0.55] {odd} (C.west);
+\draw[->] (A.east) -- node[below, sloped] {odd} (D.west);
+\draw[->] (D.east) -- (E.west);
+\draw[->] (C.east) -- (E.west);
+\end{tikzpicture}
+\caption{Action of one rotation $e^{-i\theta\hat{\Gamma}_{\mathcal{Q}}}$ on a stored monomial
+$\hat{\Gamma}_{\mathcal{A}}$ with coefficient $o_{\mathcal{A}}$. A monomial that shares an even
+number of Majorana indices with $\mathcal{Q}$ is unchanged. A monomial that shares an odd number
+keeps its index set with the coefficient multiplied by $\cos(2\theta)$ and contributes to the
+partner with index set $\mathcal{A}\triangle\mathcal{Q}$, with the sign
+$s_{\mathcal{Q}\mathcal{A}}=\pm1$ of Eq.~\eqref{eq:rotation}. The contribution to the partner is added
+to the coefficient of that monomial if it is already stored. The truncation with the coefficient
+cutoff $\delta_c$ and the maximum length $k_{max}$ is applied to the coefficients after the
+rotation.}
+\label{fig:rotation}
+\end{figure}
+
+\subsection{Trotter step and truncation}
+A symmetric second-order Trotter step of size $dt$ with the split of Eq.~\eqref{eq:HMajorana} is
+used,
+\begin{equation}
+e^{-i(\hat{H}-h_0)dt} \approx e^{-i\hat{H}_1dt/2} \ e^{-i\hat{H}_2dt} \ e^{-i\hat{H}_1dt/2} \ \ \ ,
+\label{eq:trotter}
+\end{equation}
+where each of the three factors is applied as a product of the rotations of its monomials, and
+each rotation acts on the stored monomials according to Eq.~\eqref{eq:rotation}. The monomials of
+the contact interaction at different radii commute. The monomials within $\hat{H}_1$ and within
+$\hat{H}_2$ do not all commute. The step is of second order if the sequence of rotations of the whole step is the same when read
+in reverse. Therefore, the rotations of $\hat{H}_2$ are ordered symmetrically and the two factors of
+$\hat{H}_1$ are in opposite order~\aitodo{cite: second-order Trotter-Suzuki formula}. At $t=0$ the operator contains only
+monomials of length $2$, which follow from Eqs.~\eqref{eq:sourceBasis} and~\eqref{eq:majorana}.
+
+The number of stored monomials grows with the rotations of both $\hat{H}_1$ and $\hat{H}_2$, and
+the rotations of $\hat{H}_2$ also increase the length. Therefore, the sum is truncated. A monomial
+is removed if $|o_{\mathcal{A}}|<\delta_c$ or if its length exceeds $k_{max}$, where $\delta_c$ is the
+coefficient cutoff and $k_{max}$ is the maximum length. Both rules have been used in previous
+applications of Majorana propagation~\cite{Miller:2025zzb,DAnna:2025zic}. The coefficient of a new
+partner is proportional to $\sin(2\theta)$, and $2\theta=dt/(4m_Na^2)$ for a monomial of the radial
+hopping in a factor $e^{-i\hat{H}_1dt/2}$, so $\delta_c$ and $dt$ are varied together. The discarded
+weight
+\begin{equation}
+W = \sum_{\text{removed}} |o_{\mathcal{A}}|^2
+\label{eq:weight}
+\end{equation}
+is recorded for each rule and reported with every result. It is the squared norm of the removed
+part of the operator in the inner product defined below Eq.~\eqref{eq:monomial}, which is a
+normalized trace over all states of the $N$ modes. The correlator is a matrix element between two
+specific states, so $W$ does not bound its error, and the error is determined by comparison with
+the exact reference described below.
+
+\subsection{Readout and exact reference}
+The correlator is obtained from the stored coefficients as
+\begin{equation}
+C(t) = \sum_{\mathcal{A}} o_{\mathcal{A}}(t) \, \bra{0}\hat{\Gamma}_{\mathcal{A}}\,\hat{O}^\dagger_{ST}\ket{0} \ \ \ .
+\label{eq:readout}
+\end{equation}
+The matrix element $\bra{0}\hat{\Gamma}_{\mathcal{A}}\hat{c}^\dagger_j\hat{c}^\dagger_{j'}\ket{0}$ is
+nonzero only if $\mathcal{A}$ contains exactly one of the two Majorana indices of mode $j$, exactly
+one of mode $j'$, and either none or both of the indices of every other mode. In this case it has magnitude one.
+Therefore, only a subset of the stored monomials contributes to Eq.~\eqref{eq:readout}, while the
+other monomials are required at intermediate times.
+
+The error of the truncated propagation is measured against an exact calculation. In the basis
+$\{\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j,1-\hat{c}^\dagger_j\hat{c}_j\}$ of the
+operators of one mode, every product that contains $\hat{c}^\dagger_j$ or
+$\hat{c}^\dagger_j\hat{c}_j$ on some mode gives zero in Eq.~\eqref{eq:readout} at all later times.
+Removing these products is exact, and the remaining evolution is the Schr\"{o}dinger evolution of
+the state $\bra{0}\hat{O}_{ST}$. This removal is not applied in the Majorana propagation, since the propagation without it is the method under study. For two nucleons this state has $N(N-1)/2$ amplitudes and is
+evolved without truncation. It is evolved with the Trotter step of Eq.~\eqref{eq:trotter}, where
+the difference from the Majorana propagation is the truncation error, and in continuous time, where
+the difference is the Trotter error. For this reference the radial lattice is terminated at a finite
+number of points.
+
+\subsection{Second operator basis}
+The propagation will also be performed in a second operator basis. In this basis the operator on
+each mode is one of $\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$, and
+$\hat{O}_{ST}(t)$ is stored as a sum of products of these operators over the modes. The two bases
+are related by a linear transformation on each mode,
+\begin{equation}
+\hat{\gamma}_{2j} = \hat{c}_j + \hat{c}^\dagger_j \ \ \ , \ \ \ \hat{\gamma}_{2j+1} = -i\left(\hat{c}_j - \hat{c}^\dagger_j\right) \ \ \ , \ \ \ \hat{\Gamma}_{\{2j,2j+1\}} = 2\hat{c}^\dagger_j\hat{c}_j - 1 \ \ \ ,
+\label{eq:secondbasis}
+\end{equation}
+so the two propagations give the same $\hat{O}_{ST}(t)$ without truncation and differ in the part
+of the operator that the truncation removes. The interpolating operator of
+Eq.~\eqref{eq:sourceBasis} is a sum of products with $\hat{c}_j$ on two modes and $1$ on the other
+modes. Since $\bra{0}\hat{c}^\dagger_j=0$ and $\bra{0}\hat{c}^\dagger_j\hat{c}_j=0$, only the products
+of this form contribute to Eq.~\eqref{eq:readout}, and a factor $\hat{c}^\dagger_j\hat{c}_j$ has a
+vanishing vacuum expectation value, while the corresponding monomial $\hat{\Gamma}_{\{2j,2j+1\}}$
+has the value $-1$. The truncation uses the coefficient cutoff $\delta_c$ and a maximum number of
+modes with an operator different from $1$. The products of this basis are not all Hermitian and do
+not square to $1$, so Eq.~\eqref{eq:rotation} does not apply, and a factor of the Trotter step maps
+one product to a sum of several products. The accuracy and the cost of the propagation in the two
+bases are compared at an equal number of stored terms, with the exact reference as the measure of
+the error.
+
+\section{Open Design Points}
+\label{sec:open}
+This section lists the decisions on the propagation code that have not been made. The quantity
+that determines them is the number of rotations in one Trotter step. From Table~\ref{tab:counts},
+the monomials of $\hat{H}_2$ for the contact interaction and the penalty number
+\begin{equation}
+N_r \, N_{\mathcal{Q}}^{(0)} + \frac{N_r(N_r-1)}{2} \, N_{\mathcal{Q}}^{(1)} \ \ \ ,
+\label{eq:nrot}
+\end{equation}
+where $N_{\mathcal{Q}}^{(0)}$ is the number of quartic monomials at one radial point and
+$N_{\mathcal{Q}}^{(1)}$ is the number for one pair of different radial points. For $N_r=20$ and
+$l_{max}=2$ this is about $2\times10^6$, and most of these monomials come from the penalty between
+different radii. A symmetric ordering of the rotations of $\hat{H}_2$ applies each monomial twice
+with half of the angle, which doubles the number of rotations. One pion exchange has more monomials for a pair of different radii than the
+penalty by more than an order of magnitude. The number of monomials of $\hat{H}_1$ is about $3N$
+and is small in comparison. Each quartic rotation acts on $4$ of the $2N$ Majorana indices, so a
+monomial with a length much smaller than $2N$ commutes with most rotations.
+
+The following points are open.
+\begin{itemize}
+\item \textit{Selection of the monomials that a rotation changes.} Testing every stored monomial
+for every rotation has a cost proportional to the product of the two numbers. The options are to
+skip a rotation whose indices do not occur in any stored monomial, to keep lists of the stored
+monomials that contain each index, or to apply a block of commuting rotations to each monomial and
+merge equal index sets afterwards. An index of the terms that
+anticommute with a rotation has been
+described in Ref.~\cite{Miller:2026fcq}.
+\item \textit{Representation of a monomial.} A bit mask over the $2N$ Majorana indices allows the
+overlap $|\mathcal{A}\cap\mathcal{Q}|$ to be computed with population counts and requires $2N$ bits
+per monomial. A sorted list of at most $k_{max}$ indices requires less memory when $2N$ is large.
+\item \textit{Treatment of $\hat{H}_1$.} The factor $e^{-i\hat{H}_1dt/2}$ is an orthogonal
+transformation of the Majorana operators and can be
+applied exactly, without the Trotter error from the splitting of $\hat{H}_1$ into rotations and
+without a change of length. It maps one monomial to a sum of many monomials, in contrast to
+Eq.~\eqref{eq:rotation}.
+\item \textit{Propagation in the second operator basis.} The action of the factors of the Trotter
+step on the products of $\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$ and the storage
+of these products are to be derived.
+\item \textit{Language and numerical parameters.} The programming language, the values of $a$,
+$l_{max}$, $\omega$, $\epsilon$, $dt$, $\delta_c$, and $k_{max}$, the evolution time, and the
+number of radial points of the exact reference are to be chosen.
+\end{itemize}
+
+\section{Summary}
+\label{sec:summary}
+The Hamiltonian of nucleons with the leading-order contact interaction of pionless EFT, a
+regulated one-pion-exchange potential, and a center-of-mass penalty has been written in second quantization in the basis of a radial lattice and spherical
+harmonics. All two-body terms are diagonal in the radial indices, and their angular matrix
+elements are sums of products of the
+coefficients in Eq.~\eqref{eq:Gaunt}. The number of quartic Majorana monomials in the Hamiltonian
+has been determined for $l_{max}\leq2$, and the penalty between different radii provides most of the rotations of a Trotter step for the contact interaction and the penalty. The design of the propagation code will be chosen
+with these numbers.
+
+\bibliographystyle{apsrev4-2}
+\bibliography{hamiltonian_basis_note}
+
+\end{document}

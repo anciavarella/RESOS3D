@@ -1,0 +1,13 @@
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+*Notes.bib
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
