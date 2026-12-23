@@ -1,4 +1,6 @@
 """The reference for three nucleons against the Hamiltonian of the fast engine and the continuum."""
+from dataclasses import replace
+
 import numpy as np
 import pytest
 import scipy.linalg as la
@@ -9,7 +11,8 @@ from rlm3d.angular import orbitals
 from rlm3d.basis import HBARC, Params
 from rlm3d.exact3b import SWAP_12, SWAP_23, ThreeNucleons
 from rlm3d.prop_numba import NucleonBasis
-from rlm3d.three_body_continuum import ThreeBody
+from rlm3d.pair_coupling import doublet, free_profile
+from rlm3d.three_body_continuum import E_TRITON, ThreeBody
 from rlm3d.tuning import three_nucleon_couplings
 
 BASE = dict(a=1.3, omega=5.0, n_nucleons=3)
@@ -136,3 +139,14 @@ def test_three_body_tuning():
     assert np.abs(e + 8.482).min() < 1e-2
     _, _, scale = T.tune_profile(-8.482)
     assert abs(T.lowest()[0][0] + 8.482) < 1e-3 and T.d_3.min() > 0 and 0.5 < scale < 2
+
+
+def test_free_profile():
+    """Without the penalty and with the same wall the triton is at its energy, and with the penalty the 0s state is found."""
+    p = Params(a=1.0, n_r=4, l_max=8, omega=0.0, c_s=0.0, c_t=0.0, n_nucleons=3)
+    D = free_profile(p, 2.0, E_TRITON, extra=0.0)
+    e, _ = doublet(p, 2.0, D).lowest(tol=1e-8)
+    assert np.isclose(e[0], E_TRITON, atol=1e-3)
+    T = doublet(replace(p, omega=8.0), 2.0)
+    scale, x = T.scale_profile(free_profile(p, 2.0, E_TRITON), E_TRITON)
+    assert 0.7 < scale < 1.0 and 0.85 < T.observables(x)[0] < 1.3

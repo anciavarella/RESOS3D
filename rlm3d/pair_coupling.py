@@ -9,11 +9,14 @@ its angular momentum about the origin. Here one coupling is determined for each 
 for two nucleons without the penalty, where I_L is the loop at C = 0 and j_L(K r) is the wavefunction of the pair. Only
 two nucleons enter. For omega = 0 the loop is a sum of products of resolvents of one nucleon.
 """
+from dataclasses import replace
+
 import numpy as np
 from scipy.special import spherical_jn
 
 from .angular import w3j
 from .basis import HBARC
+from .tuning import E_DEUTERON, E_TUNE, SCATTERING_LENGTH, target_inverse
 
 
 def allowed(p, cutoff, n_r=None):
@@ -69,3 +72,24 @@ def pair_couplings(p, E_t, t_inverse=0.0, K=0.2, extra=8.0, l_pair=None, cutoff=
         has_states = loop != 0
         c.append(np.where(has_states, 1/np.where(has_states, t_inverse + loop/f[:p.n_r], 1.0), 0.0))
     return np.array(c + [c[-1]]*(p.l_max - l_pair))
+
+
+def doublet(p, cutoff=None, d_3=0.0):
+    """Three nucleons in the doublet channel with the couplings C(L, r_n) of 3S1 and 1S0."""
+    from .exact3b import ThreeNucleons
+    T = ThreeNucleons(p, "doublet", d_3, allowed=allowed(p, cutoff))
+    T.set_contact([pair_couplings(p, E_DEUTERON, cutoff=cutoff),
+                   pair_couplings(p, E_TUNE, target_inverse(E_TUNE, SCATTERING_LENGTH["1S0"], p.m_n), cutoff=cutoff)])
+    return T
+
+
+def free_profile(p, cutoff, energy, extra=2.0, rtol=1e-6, maxiter=8000):
+    """The profile D(r_n) for which three nucleons at rest without the penalty have a bound state at the energy.
+
+    The condition is 1/D(r) = I_3 at the energy for a constant wavefunction of the center of mass. In the 0s state of the
+    penalty the condition contains the error of the kinetic energy in the region where the wavefunction is small, and the profile
+    is then too small at large radii. The wall is farther out by extra (fm), and l_max is increased to cutoff*r at the wall.
+    """
+    n = p.n_r + round(extra/p.a)
+    q = replace(p, omega=0.0, n_r=n, l_max=int(cutoff*p.a*n + 1e-9))
+    return doublet(q, cutoff).profile_at(energy, np.ones(n), rtol, maxiter)[:p.n_r]
