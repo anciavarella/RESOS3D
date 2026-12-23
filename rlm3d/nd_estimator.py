@@ -257,3 +257,20 @@ def on_shell(k, E, exact, T):
     rest = weights @ (T - exact.exchange_amplitude(k, k, E)) @ weights
     f = exact.scattering_amplitude(rest + exact.exchange_amplitude(kz, kz, E)[0, 0])
     return 1/f + 1j*kz
+
+
+def on_shell_exchange(k, E, exact, T, nodes=(0.0, 0.3)):
+    """k cot(delta) from the matrix T(k', k; E), with the functions B(k, q) for the dependence on the momentum.
+
+    In T - B = B tau B + ... every external momentum enters through the exchange B(k, q) with an internal momentum q. The
+    remainder is therefore a sum of products B(k', q) M(q, q') B(q', k), where M is not known. It is fitted with q equal to
+    the momentum of the energy, where tau has its pole, and to the nodes (fm^-1). A polynomial in k^2 (on_shell) converges
+    only for k below about the binding momentum of the deuteron. The number of nodes is smaller than that of the
+    momenta, and the weights are obtained with least squares.
+    """
+    kz = exact.momentum(E)
+    q = np.array([kz, *np.maximum(nodes, 1e-3)])
+    weights = exact.exchange_amplitude(kz, q, E)[0] @ np.linalg.pinv(exact.exchange_amplitude(k, q, E))
+    rest = weights @ (T - exact.exchange_amplitude(k, k, E)) @ weights
+    f = exact.scattering_amplitude(rest + exact.exchange_amplitude(kz, kz, E)[0, 0])
+    return 1/f + 1j*kz
