@@ -289,13 +289,17 @@ These points follow from the goals above and constrain any implementation.
 - Estimator for the scattering of a bound state (2026-12-23). RESOS obtains the amplitude with LSZ reduction. The
   source is an interpolating operator with the quantum numbers of the neutron and the deuteron, the overlap with the
   deuteron is obtained from the two-nucleon correlator, and the external propagators are divided out.
+- Three nucleons after Stage 10 (2026-12-23, `PLAN.md`, "Results of Stage 10"). The profile `D(r_n)` is used
+  (`tune_profile` in `rlm3d/exact3b.py`), and the constant `D` is not used. The triton uses `a = 1.5 fm`, `l_max = 12`,
+  `omega = 4 MeV`, and a wall at 9 fm. It is a test case and not a physical result, since its center of mass is not
+  separated. Stage 12 is done before Stage 11, with the quartet channel first. Before the doublet channel, an angular
+  cutoff `l <= min(l_max, Lambda r)` is tested in the exact reference. The single `l_max` stays the settled choice until
+  the result of this test is reviewed.
 
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Three nucleons after Stage 10 (`PLAN.md`, "Results of Stage 10"). The open points are the profile `D(r_n)` with its
-  parameters, the order of Stages 11 and 12, and a test of an angular cutoff that depends on the radius.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The

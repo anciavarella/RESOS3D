@@ -55,10 +55,11 @@ Each session updates the line of its stage on its branch.
 - Stage 9 (results with one pion exchange). Completed and merged on 2026-12-22
   (section "Results of Stage 9" and `writeup/ope_results_note.tex`).
 - Stage 10 (triton in an exact reference). Code, tests, and scans completed on 2026-12-23 on the branch
-  `stage-10-triton-reference` (section "Results of Stage 10"). The proposal in this section is to be settled by
-  Anthony.
-- Stages 11 to 13 (triton with the propagation, and neutron-deuteron scattering). Planned (section "Three
-  nucleons"). Not started.
+  `stage-10-triton-reference` and merged (section "Results of Stage 10"). The proposal in this section was accepted by Anthony on
+  2026-12-23.
+- Stage 12 (estimator for neutron-deuteron scattering). In progress on the branch `stage-12-nd-estimator`. It is
+  done before Stage 11.
+- Stages 11 and 13 (triton with the propagation, and results for neutron-deuteron scattering). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -913,7 +914,7 @@ operator is truncated.
 splittings. The doublet channel is not under control with a single `l_max`. The quartet channel does not contain the
 three-body interaction and does not have this pole.
 
-**Proposal (to be settled by Anthony).**
+**Proposal (accepted by Anthony on 2026-12-23).**
 
 1. The profile `D(r_n)` is used, and the constant `D` is not used. For the triton `a = 1.5 fm`, `l_max = 12`,
    `omega = 4 MeV`, and a wall at 9 fm are used, with the restriction that the center of mass is not separated.
@@ -988,7 +989,7 @@ length, and stochastic rounding at the cutoff.
 
 ## Order of the stages
 
-`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13`. Stages 1, 2, 3, 5, 7, 10, and 12 each end with a decision by
+`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6 -> 7 -> 8 -> 9 -> 10 -> 12 -> 11 -> 13`. Stages 1, 2, 3, 5, 7, 10, and 12 each end with a decision by
 Anthony, so the next session is started after the branch is merged and the decision is recorded.
 
 ## Verification
