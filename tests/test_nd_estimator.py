@@ -2,10 +2,12 @@
 import numpy as np
 import pytest
 
-from rlm3d.basis import Params
+from rlm3d.angular import w3j
+from rlm3d.basis import HBARC, Params
 from rlm3d.exact2b import RelativeBasis
+from rlm3d.exact3b import ThreeNucleons
 from rlm3d.nd_estimator import NeutronDeuteron, lanczos, on_shell, on_shell_exchange, resolvent
-from rlm3d.pair_coupling import pair_couplings, pair_loops
+from rlm3d.pair_coupling import allowed, pair_couplings, pair_loops
 from rlm3d.three_body_continuum import ThreeBody
 from rlm3d.tuning import E_DEUTERON
 
@@ -110,3 +112,28 @@ def test_operators():
     R = N.run_operator(N.sources, 140)
     mixed = np.array([resolvent(c, 1 + 1j + e_0 + 1.5) for c in R[1]]).T
     assert np.allclose(mixed[:2] + N.contact, N.propagators(1 + 1j, e_0)[1]) and np.allclose(mixed[:2], mixed[2:])
+
+
+def test_angular_cutoff():
+    """With l <= cutoff*r the loops and the Hamiltonian are those of the space without the removed states."""
+    p = Params(a=1.5, n_r=3, l_max=3, omega=3.0, c_s=-100.0, c_t=20.0, n_nucleons=3)
+    on = allowed(p, 0.7)
+    assert on.sum(axis=1).tolist() == [2, 3, 4]
+    # one nucleon for each l without the removed radii, and the loop for L = 1 as a sum over the products of states
+    r, (loop,) = pair_loops(p, [1], [-3.0], 3, cutoff=0.7)
+    kin, direct = HBARC**2/(2*p.m_n), np.zeros((3, 3))
+    for l in range(3):
+        h = [np.diag(2*kin/p.a**2 + kin*x*(x + 1)/r**2) - kin/p.a**2*(np.eye(3, k=1) + np.eye(3, k=-1)) for x in (l, l + 1)]
+        i, j = np.meshgrid(np.flatnonzero(on[:, l]), np.flatnonzero(on[:, l + 1]), indexing="ij")
+        pairs = list(zip(i.ravel(), j.ravel()))
+        H = np.array([[h[0][a, c]*(b == d) + (a == c)*h[1][b, d] for c, d in pairs] for a, b in pairs])
+        G = np.linalg.inv(-3.0*np.eye(len(H)) - H)
+        same = [(n, a) for n, (a, b) in enumerate(pairs) if a == b]
+        weight = 2*(2*l + 1)*(2*l + 3)*w3j(l, l + 1, 1, 0, 0, 0)**2/(4*np.pi*p.a)
+        for n, a in same:
+            for m, c in same:
+                direct[a, c] += weight*G[n, m]/r[a]**2
+    assert np.allclose(loop, direct, rtol=1e-9)
+    full, T = ThreeNucleons(p, "doublet", 50.0), ThreeNucleons(p, "doublet", 50.0, allowed=on)
+    x = np.random.default_rng(2).normal(size=T.shape)*T.mask
+    assert np.allclose(T.apply(x), full.apply(x)*T.mask) and np.allclose(T.antisymmetrize(x), full.antisymmetrize(x))

@@ -16,12 +16,28 @@ from .angular import w3j
 from .basis import HBARC
 
 
-def pair_loops(p, L_values, energies, n_r):
-    """I_L(r, r') at the energies (one for each L) for n_r radii, as a matrix that acts on functions of r."""
+def allowed(p, cutoff, n_r=None):
+    """The angular momenta l <= cutoff*r as an array with the index (radius, l), where cutoff is in fm^-1."""
+    r = p.a*np.arange(1, (n_r or p.n_r) + 1)
+    top = np.inf if cutoff is None else cutoff*r[:, None] + 1e-9
+    return np.broadcast_to(np.arange(p.l_max + 1) <= top, (len(r), p.l_max + 1))
+
+
+def pair_loops(p, L_values, energies, n_r, cutoff=None):
+    """I_L(r, r') at the energies (one for each L) for n_r radii, as a matrix that acts on functions of r.
+
+    With a cutoff a nucleon has only the angular momenta l <= cutoff*r at the radius r.
+    """
     r = p.a*np.arange(1, n_r + 1)
     kin = HBARC**2/(2*p.m_n)
     hop = -kin/p.a**2*(np.eye(n_r, k=1) + np.eye(n_r, k=-1))
-    levels = [np.linalg.eigh(np.diag(2*kin/p.a**2 + kin*l*(l + 1)/r**2) + hop) for l in range(p.l_max + 1)]
+    levels = []
+    for l, on in enumerate(allowed(p, cutoff, n_r).T):
+        e, u = np.full(n_r, 1e12), np.zeros((n_r, n_r))     # the levels without a state have no amplitude
+        if on.any():
+            h = np.diag(2*kin/p.a**2 + kin*l*(l + 1)/r**2) + hop
+            e[on], u[np.ix_(on, on)] = np.linalg.eigh(h[np.ix_(on, on)])
+        levels.append((e, u))
     products = [(u[:, None, :]*u[None, :, :]).reshape(n_r**2, n_r) for _, u in levels]
     out = []
     for L, E in zip(L_values, energies):
@@ -36,17 +52,20 @@ def pair_loops(p, L_values, energies, n_r):
     return r, out
 
 
-def pair_couplings(p, E_t, t_inverse=0.0, K=0.2, extra=8.0, l_pair=None):
+def pair_couplings(p, E_t, t_inverse=0.0, K=0.2, extra=8.0, l_pair=None, cutoff=None):
     """C(L, r_n) in MeV fm^3 for L = 0, ..., l_max and the radii of p.
 
     t_inverse is the inverse of the amplitude at E_t, which is zero at the energy of the deuteron. The wall of the
-    two nucleons is farther out by extra (fm). The couplings with L > l_pair are set to that of l_pair.
+    two nucleons is farther out by extra (fm). The couplings with L > l_pair are set to that of l_pair. The
+    argument cutoff is that of pair_loops, and the coupling is zero if the pair has no states at a radius.
     """
     l_pair = p.l_max if l_pair is None else min(l_pair, p.l_max)
     Ls = range(l_pair + 1)
-    r, loops = pair_loops(p, Ls, [E_t + K**2*HBARC**2/(4*p.m_n)]*len(Ls), p.n_r + round(extra/p.a))
+    r, loops = pair_loops(p, Ls, [E_t + K**2*HBARC**2/(4*p.m_n)]*len(Ls), p.n_r + round(extra/p.a), cutoff)
     c = []
     for L, I in zip(Ls, loops):
         f = spherical_jn(L, K*r)
-        c.append(1/(t_inverse + (I @ f)[:p.n_r]/f[:p.n_r]))
+        loop = (I @ f)[:p.n_r]
+        has_states = loop != 0
+        c.append(np.where(has_states, 1/np.where(has_states, t_inverse + loop/f[:p.n_r], 1.0), 0.0))
     return np.array(c + [c[-1]]*(p.l_max - l_pair))

@@ -120,12 +120,14 @@ class ThreeNucleons:
     """Three nucleons in the parameters p (with n_nucleons = 3) and the channel doublet or quartet.
 
     d_3 is the three-body coupling in MeV fm^6 of H_3 = D(r) times the projector on three nucleons at one
-    point. It is a number or an array over the radii, and it acts only in the doublet channel.
+    point. It is a number or an array over the radii, and it acts only in the doublet channel. If allowed is given,
+    it is an array with the index (radius, l), and only the states with allowed angular momenta of all nucleons are
+    included (allowed in pair_coupling.py).
     """
 
     PERMUTATIONS = ((0, 1, 2), (1, 0, 2), (0, 2, 1), (2, 1, 0), (1, 2, 0), (2, 0, 1))
 
-    def __init__(self, p, channel, d_3=0.0):
+    def __init__(self, p, channel, d_3=0.0, allowed=None):
         if p.n_nucleons != 3 or p.r_0 is not None:
             raise ValueError("three nucleons without one pion exchange are required")
         self.p, self.channel = p, channel
@@ -186,6 +188,10 @@ class ThreeNucleons:
                               swap23 @ swap12])/6
         self.shape = (N, N, N, nt, self.ns)
         self.dim = int(np.prod(self.shape))
+        self.mask = None
+        if allowed is not None and not np.all(allowed):
+            m = [np.asarray(allowed)[:, T[:, i]] for i in range(3)]
+            self.mask = (m[0][:, None, None] & m[1][None, :, None] & m[2][None, None, :])[..., None]
 
     @staticmethod
     def _cosine(l1, l2, k1, k2, L):
@@ -219,9 +225,13 @@ class ThreeNucleons:
         With n_pairs = 1 only the nucleons 1 and 2 interact, and the penalty acts on all three.
         """
         X, Y = np.ascontiguousarray(x, float).reshape(self.shape), np.empty(self.shape)
+        if self.mask is not None:
+            X = X*self.mask
         _apply(X, Y, self.diag_n, self.diag_l, self.r, self.hop, self.rows, self.cols, self.vals, 2*self.trap,
                self.offset, self.member, self.g, self.contact, self.vecs, self.point,
                self.three, n_pairs)
+        if self.mask is not None:
+            Y *= self.mask
         return Y.reshape(np.shape(x))
 
     def diagonal(self):
@@ -232,8 +242,11 @@ class ThreeNucleons:
         return np.repeat(out[..., None], self.ns, axis=-1).ravel()
 
     def antisymmetrize(self, x):
+        """The antisymmetric part of x with the allowed angular momenta."""
         X, Y = np.ascontiguousarray(x, float).reshape(self.shape), np.empty(self.shape)
         _antisymmetrize(X, Y, self.perm_t, self.spin)
+        if self.mask is not None:
+            Y *= self.mask
         return Y.reshape(np.shape(x))
 
     # states and observables ------------------------------------------------------------------------
@@ -243,7 +256,7 @@ class ThreeNucleons:
         x = np.zeros(self.shape)
         for n in range(self.p.n_r):
             x[n, n, n] = values[n]*self.point
-        return x.ravel()
+        return (x if self.mask is None else x*self.mask).ravel()
 
     def at_point(self, x):
         X = x.reshape(self.shape)
