@@ -49,6 +49,8 @@ All commands are run from the root of the repository.
 - `python scripts/scan_triton.py FORM A_FM L_MAX [options]` tunes the three-body coupling of the triton in the exact
   reference (`constant`, `profile`, or `raw`) and appends to `data/stage10_triton.csv`. With `--cutoff LAMBDA` the angular momenta are
   restricted to `l <= LAMBDA r`, and the file is `data/stage12_triton_cutoff.csv`.
+- `python scripts/triton_free.py A_FM LAMBDA WALL [options]` computes the triton with the cutoff `l <= LAMBDA r` and the
+  three-body coupling tuned without the penalty, and appends to `data/stage12_triton_free.csv`.
 - `python scripts/scan_nd.py COUPLING A_FM L_MAX WALL [options]` computes the neutron-deuteron amplitude of the quartet
   channel (`pair` or `radial` coupling) and appends to `data/stage12_nd.csv`.
 - `python scripts/nd_phase.py A_FM L_MAX WALL [options]` computes `k cot(delta)` of the quartet channel at `omega = 1 MeV`
@@ -312,8 +314,9 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Doublet channel (`PLAN.md`, "Results of Stage 12, second part"). The cutoff `l <= Lambda r` does not separate the center of
-  mass of the triton. The method for the doublet channel is open.
+- Doublet channel (`PLAN.md`, "Center of mass of the triton"). With the cutoff `l <= Lambda r`, `a <= 1 fm`, and `D(r_n)` tuned
+  without the penalty the low false levels are removed for `omega >= 4 MeV`, but the center of mass is not separated within
+  5 percent. The method for the doublet channel is open, and this size is too expensive for scattering in the present code.
 
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").

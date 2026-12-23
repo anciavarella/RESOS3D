@@ -1099,6 +1099,44 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
 - Not done. The doublet channel is not started, since the center of mass of three nucleons at short distance is not under control with either cutoff. The mixing with excited states of the center of mass
   has not been studied for three nucleons.
 
+### Center of mass of the triton (branch `stage-12c-triton`)
+
+The false levels of Stage 10 were studied with the couplings `C(L, r_n)`. The energies in this section are for the doublet channel in the exact reference, and no operator is truncated. The numbers of the
+first two items and of the fourth were computed with scripts that are not in the repository.
+
+- Nature of the levels. The false levels have a root mean square radius of 0.9 to 1.1 fm and a larger `R^2` of the center of mass. They are tritons with an excited center of mass and not states of a neutron and a
+  deuteron.
+- Kinetic energy. The kinetic energy of a triton with the momentum `K = 0.3 fm^-1` was obtained from the profile `D(r_n)` at which three nucleons with this momentum are bound. Relative to `K^2/(6 m)` it is 0.2 to 0.6
+  with a single `l_max = 12` (`a = 1`, 1.5, and 2 fm). With `l <= Lambda r` and `Lambda = 2 fm^-1` it is about 0.5 to 0.6 for `a = 2 fm`, 0.6 to 0.8 for 1.5 fm, and 0.9 to 1.0 for 1 fm, without the radii next to the wall. Therefore,
+  both a cutoff that depends on the radius and `a <= 1 fm` are required. The triton has a radius of 1.2 fm.
+- Tuning. With the condition for the `0s` state in the penalty, `D(r_n)` is too small at large radii, since the error of the kinetic energy in the tail of this state is absorbed in it. The triton is then bound more strongly away from the
+  origin. In `free_profile` (`rlm3d/pair_coupling.py`) the condition is used for a triton at rest without the penalty. Without the penalty and with the same wall this gives -8.482 MeV.
+- Energy. With the penalty, the lowest level for this profile is 0.6 to 2.6 MeV above -8.482 MeV for `a <= 1 fm`. The error of the penalty is a few percent of `r^2` with the cutoff `Lambda r` at intermediate radii and does not explain this difference, and its
+  origin is not known. The profile is multiplied by one number for each `omega` to obtain the energy.
+- Results after this factor (`scripts/triton_free.py`, `data/stage12_triton_free.csv`). The ratio of the penalty should be 1. No level is expected below the smaller of `2 omega` and 6.26 MeV.
+
+  | `a` (fm) | `Lambda` (fm^-1) | wall (fm) | `omega` (MeV) | factor | ratio | first level (MeV) | radius (fm) |
+  |---|---|---|---|---|---|---|---|
+  | 2 | 2 | 8 | 4 | 1.09 | 0.73 | 6.2 | 1.19 |
+  | 1.5 | 2 | 7.5 | 4 | 1.01 | 0.76 | 4.1 | 1.20 |
+  | 1.5 | 3 | 7.5 | 4 | 1.00 | 0.81 | 3.8 | 1.19 |
+  | 1 | 2 | 8 | 2 | 0.95 | 1.17 | 3.4 | 1.23 |
+  | 1 | 2 | 8 | 4 | 0.93 | 1.09 | 6.0 | 1.24 |
+  | 1 | 2 | 6 | 4 | 0.93 | 1.06 | 6.2 | 1.19 |
+  | 1 | 3 | 6 | 4 | 0.94 | 1.06 | 6.0 | 1.16 |
+  | 1 | 2 | 6 | 6 | 0.92 | 1.00 | 8.6 | 1.22 |
+  | 1 | 3 | 6 | 6 | 0.94 | 1.00 | 8.4 | 1.19 |
+  | 1 | 3 | 6 | 8 | 0.95 | 0.93 | 10.2 | 1.22 |
+  | 0.75 | 2 | 6 | 4 | 0.88 | 1.17 | 6.8 | 1.20 |
+  | 0.75 | 4 | 4.5 | 6 | 0.93 | 1.07 | 9.7 | 1.05 |
+
+  The radius of the continuum is 1.22 fm. A small wall raises the levels of a neutron and a deuteron, so that a first level above 6.26 MeV does not show agreement.
+- Assessment. For `a <= 1 fm` the first level is close to or above the expected limit for `omega >= 4 MeV`, and for `omega = 2 MeV` it is 15 percent below `2 omega`. The ratio decreases with `omega` and increases as `a` is reduced, and it passes through 1. The values
+  close to 1 at `omega = 6 MeV` are therefore not evidence of convergence. The criterion of 5 percent is not satisfied in general.
+- `Lambda a` should be an integer. If it is not, the largest `l` does not increase uniformly with the radius, and `D(r_n)` alternates (`a = 0.75 fm`, `Lambda = 2` and 3 fm^-1).
+- Consequence for the doublet channel. The scattering requires a wall at 18 to 24 fm. With `a = 1 fm` and `Lambda = 2 fm^-1` this gives `l_max = 36` to 48, and one state has more than `10^8` amplitudes in the present code. The quartet
+  channel uses `a = 2 fm`, which is not sufficient for the triton.
+
 ### Stage 13. Neutron-deuteron scattering, results (branch `stage-13-nd-results`)
 
 - The phase shift of the quartet channel below breakup and its scattering length, and the same quantities in the
