@@ -93,6 +93,19 @@ def test_continuum_wavefunction():
     assert np.allclose(np.kron(SWAP_23, SWAP_23) @ value(p1, p3, p2), -x, atol=1e-13)
 
 
+def test_limit_cycle():
+    """The three-body coupling changes sign as a function of the cutoff, in the continuum and at the first radius."""
+    assert ThreeBody("doublet", 8.0, n=100).H < 0 < ThreeBody("doublet", 11.0, n=100).H
+    d = {}
+    for l_max in (6, 18):
+        T = ThreeNucleons(three_nucleon_couplings(Params(a=1.0, n_r=2, l_max=l_max, omega=4.0, c_s=0, c_t=0,
+                                                         n_nucleons=3)), "doublet")
+        d[l_max] = T.tune_profile(-8.482, positive=False)[0][0]
+    assert d[6] > 0 > d[18]
+    with pytest.raises(ValueError):
+        T.tune_profile(-8.482)
+
+
 def test_center_of_mass():
     """The expectation value of R^2 follows from the derivative of the Hamiltonian with respect to omega^2."""
     p = Params(n_r=4, l_max=2, c_s=-300.0, c_t=-10.0, **BASE)

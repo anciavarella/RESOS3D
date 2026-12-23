@@ -54,8 +54,9 @@ Each session updates the line of its stage on its branch.
   merged (section "Results of Stage 8").
 - Stage 9 (results with one pion exchange). Completed and merged on 2026-12-22
   (section "Results of Stage 9" and `writeup/ope_results_note.tex`).
-- Stage 10 (triton in an exact reference). In progress on the branch `stage-10-triton-reference`.
-  The code and its tests are written. The scans are not complete, and the results are not written yet.
+- Stage 10 (triton in an exact reference). Code, tests, and scans completed on 2026-12-23 on the branch
+  `stage-10-triton-reference` (section "Results of Stage 10"). The proposal in this section is to be settled by
+  Anthony.
 - Stages 11 to 13 (triton with the propagation, and neutron-deuteron scattering). Planned (section "Three
   nucleons"). Not started.
 
@@ -869,6 +870,58 @@ feasible if the Hamiltonian is applied without storing its matrix. This has not 
 - The session ends with the proposed form of `D`, the parameters, and the smallest `l_max` for which the center
   of mass is in its ground state within 5 percent. If this is not reached for `l_max <= 16`, the later stages
   are planned again.
+
+### Results of Stage 10
+
+The data are in `data/stage10_triton.csv` (`scripts/scan_triton.py`) and `data/stage10_cutoff.csv`
+(`scripts/scan_three_body_cutoff.py`). The form `raw` in the first file uses the condition for `D(r_n)` at all
+radii, and `profile` uses it where `D` is positive and then multiplies the profile by one number to obtain -8.482 MeV. No
+operator is truncated.
+
+- Tests. The levels of the reference are levels of the Hamiltonian of the fast engine in both channels
+  (`l_max = 1` and 2, relative tolerance `1e-9`). In the continuum the ratio 1.179, the factor 22.7, and
+  the radius of a trimer in the unitary limit are reproduced (the radius within 0.6 percent).
+- Constant `D`. The energy is reproduced, but for `l_max = 8` and 12 the ratio of the penalty to `3 omega/4` is between
+  2.9 and 3.9. Therefore, this form is not usable.
+- Profile `D(r_n)`. The ratio is listed for `omega = 4 MeV` and a wall at 9 fm. The entry marked with a star is close to the pole
+  discussed below.
+
+  | `a` (fm) | `l_max = 4` | 6 | 8 | 12 | 16 |
+  |---|---|---|---|---|---|
+  | 2 | 0.77 | 1.51 | 1.16 | 0.98 | 0.93 |
+  | 1.5 | 1.24 | 1.68 | 1.19 | 0.96 | 0.90* |
+  | 1 | 1.18 | 1.65 | 1.15 | 1.06* | `D(r_1) < 0` |
+
+  The sign in the last entry was computed with a wall at 4 fm.
+
+  The ratio is within 5 percent of 1 at `l_max = 12` for `a = 1.5` and 2 fm. It is not converged, since it decreases
+  below 0.95 for `l_max = 16`. For `omega = 8 MeV` it is 1.00 at `l_max = 8` and 0.93 at `l_max = 12` (`a = 1.5 fm`), and for
+  `omega = 2 MeV` it is 1.21 at `l_max = 12` and 1.00 at `l_max = 16`, which is above the restriction given below. The wall changes it by less than 0.001 between 9 and 12 fm.
+- Splitting. No level is expected below the smaller of `2 omega = 8 MeV` and the breakup into a neutron and a deuteron at
+  6.26 MeV above the triton. At `l_max = 12` levels are found at 1.5 and 2.5 MeV (`a = 2 fm`) and at 2.6, 4.1, and 5.9 MeV
+  (`a = 1.5 fm`). Therefore, the center of mass is not separated, although the ratio is close to 1.
+- Radius. The values between 1.13 and 1.22 fm for `l_max >= 12` are 0 to 8 percent below the 1.22 fm of the continuum
+  with a cutoff of 60 fm^-1.
+- Limit cycle. The cutoff at the first radius is about `l_max/r_1`, and `D(r_1)/a^2` is approximately a function of
+  this quantity. It is 90 to 100 MeV fm^4 at 8 fm^-1 and increases to 182 at 10.7 and 352 at 12 fm^-1. With a small wall it
+  changes sign between 10.7 and 12 fm^-1 (`a = 1.5 fm`) and between 12 and 14 fm^-1 (`a = 1 fm`). The
+  coupling `H` of the continuum has the same pole at a sharp cutoff between 9 and 10 fm^-1, and above it a second bound state
+  exists. Therefore, `l_max` is restricted to about `8 a` (`a` in fm). For a single `l_max` the cutoff `l_max/r` at the larger radii
+  is then small, and it cannot be increased without passing the pole at the first radius.
+
+**Consequence.** The criterion of 5 percent is satisfied by the ratio at isolated sizes and is not satisfied by the
+splittings. The doublet channel is not under control with a single `l_max`. The quartet channel does not contain the
+three-body interaction and does not have this pole.
+
+**Proposal (to be settled by Anthony).**
+
+1. The profile `D(r_n)` is used, and the constant `D` is not used. For the triton `a = 1.5 fm`, `l_max = 12`,
+   `omega = 4 MeV`, and a wall at 9 fm are used, with the restriction that the center of mass is not separated.
+2. The estimator of Stage 12 is developed next, for the quartet channel. The propagation of the triton (Stage 11) follows
+   afterwards as a test of the engine and not of the physical result.
+3. Before the doublet channel, an angular cutoff that depends on the radius, `l <= min(l_max, Lambda r)` with `Lambda` below
+   the pole, is tested in the exact reference. It gives the same cutoff at all radii. It has not been tested, and it changes the settled choice of a
+   single `l_max`.
 
 ### Stage 11. Triton with the operator propagation (branch `stage-11-triton-propagation`)
 

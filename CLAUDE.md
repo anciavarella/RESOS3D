@@ -48,6 +48,8 @@ All commands are run from the root of the repository.
   `python scripts/plot_ope_results.py` draws the figures and does not overwrite existing files.
 - `python scripts/scan_triton.py FORM A_FM L_MAX [options]` tunes the three-body coupling of the triton in the exact
   reference (`constant`, `profile`, or `raw`) and appends to `data/stage10_triton.csv`.
+- `python scripts/scan_three_body_cutoff.py A_FM L_MAX [--wall W]` computes the three-body coupling at the first radius
+  and appends to `data/stage10_cutoff.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -292,6 +294,8 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
+- Three nucleons after Stage 10 (`PLAN.md`, "Results of Stage 10"). The open points are the profile `D(r_n)` with its
+  parameters, the order of Stages 11 and 12, and a test of an angular cutoff that depends on the radius.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The

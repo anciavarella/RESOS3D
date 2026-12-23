@@ -317,7 +317,9 @@ class ThreeNucleons:
         last = np.flatnonzero(phi >= floor*phi.max())[-1]
         negative = np.flatnonzero(loop[:last + 1] <= 0)
         if positive and len(negative):
-            last = max(negative[0] - 1, 0)
+            if negative[0] == 0:
+                raise ValueError("D is negative at the first radius, so l_max/r_1 is above the pole of the coupling")
+            last = negative[0] - 1
         y = loop[:last + 1]/phi[:last + 1]
         self.set_three_body(1/np.concatenate([y, np.full(self.p.n_r - last - 1, y[-1])]))
         if not positive:
