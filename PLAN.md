@@ -1174,8 +1174,11 @@ first two items and of the fourth were computed with scripts that are not in the
   chosen after the results for `m = 4` were known. The effective range is 0.7 to 1.1 fm in place of 0.31 fm.
 - Angular cutoff. The error of the amplitudes at the first four momenta increases from 6 percent at 30 fm to 11 percent at 48 fm (0.5 MeV). `l_max = 16` reduces it from 7.0 to 4.3 percent at 36 fm. The amplitudes for
   `l_max = 16` and 340 Lanczos steps are converged only to 2 percent at 0.5 MeV and 7 percent at 1 MeV for this wall.
-- Lattice spacing. At 18 fm the results for `a = 1.5` and 2 fm differ by at most 0.001 fm^-1. The run with `a = 1.5 fm`, a wall at 24 fm, and 420 Lanczos steps is not converged, and its rows are
-  excluded from the figures. A run with 640 steps and five momenta is in progress.
+- Number of sources. The matrix of the LSZ reduction contains all computed momenta. At 42 fm a seventh source changes the amplitudes of the first six by up to 2.6 percent and `k cot(delta)` at 0.5 MeV with `m = 6` from -0.192 to -0.202 fm^-1. For
+  `m = 4` and 5 the change is at most 0.001 fm^-1. An error of about 0.01 fm^-1 is assigned to the results at the largest walls, which is larger than their variation at equal `k_max`. The number of
+  computed momenta is in the column `computed` of `data/stage13_nd_results.csv`.
+- Lattice spacing. For `a = 1.5 fm` the results differ from those for 2 fm by about 0.001 fm^-1 at walls of 18 and 24 fm. At 24 fm this required 640 Lanczos steps. The first run with 420 steps is not converged, and its rows are kept in the file and
+  excluded from the figures.
 - Fast engine (`rlm3d/nd_propagation.py`, `scripts/measure_nd.py`, `data/stage13_nd_engine.csv`). For `T = 6 MeV^-1` the error of the amplitude relative to the exact correlators with the same `T` is at most 0.3 percent after the extrapolation in
   `dt^2`, for sizes up to 12 radii with `l_max = 2` and 6 radii with `l_max = 3`. The finite `T` changes the amplitude by up to 2.3 percent. A cutoff `delta = 1e-4` of the coefficients gives errors of 10 percent and more, and `1e-5` removes few coefficients.
 - Figures. `figures/nd_quartet_wall_om1_eps1.pdf`, `figures/nd_quartet_phase_shift_a2_l12_om1.pdf`, and `figures/nd_engine_error_a2_om1_T6.pdf` (`scripts/plot_nd.py`).

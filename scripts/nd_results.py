@@ -6,7 +6,9 @@ The files data/stage12_matrix_*.npz are read, and one row for each file and each
 data/stage13_nd_results.csv. Rows that are in the file are skipped. The scattering length and the effective range are fitted to
 k cot(delta) at E = 0.25, 0.5, 0.75, and 1 MeV with epsilon = 1 MeV. The rows with a = 0 contain the solution of the STM equation in
 place of the lattice. a_fit and r_fit are the results of the same fit, and a_true is the scattering length without a fit.
-The settled estimator uses m = 4. The momenta are proportional to 1/(wall + a), so the largest momentum k_max decreases with the wall at
+The number of momenta in the file
+is in the column computed, and the matrix of the LSZ reduction contains all of them, so that
+the amplitudes of the first m momenta depend on it. The settled estimator uses m = 4. The momenta are proportional to 1/(wall + a), so the largest momentum k_max decreases with the wall at
 fixed m, and the walls are also compared at equal k_max. No operator is truncated.
 """
 import sys
@@ -34,11 +36,11 @@ def row(head, values, exact, k_max="", conv="", a_true=""):
 
 if __name__ == "__main__":
     exact = ThreeBody("quartet")
-    out = ResultsFile(ROOT/"data/stage13_nd_results.csv", ["a", "l_max", "wall", "m"])
-    rows = [row(dict(a=0.0, l_max=0, wall=0, m=0), np.array([exact.k_cot_delta(E) for E in FIT]), exact,
+    out = ResultsFile(ROOT/"data/stage13_nd_results.csv", ["a", "l_max", "wall", "computed", "m"])
+    rows = [row(dict(a=0.0, l_max=0, wall=0, computed=0, m=0), np.array([exact.k_cot_delta(E) for E in FIT]), exact,
                 a_true=round(exact.scattering_length(), 4))]
     for path in sorted((ROOT/"data").glob("stage12_matrix_*.npz")):
-        a, l_max, wall, _ = path.stem.split("_")[2:]
+        a, l_max, wall, computed = path.stem.split("_")[2:]
         d = np.load(path)
         which = [int(np.argmin(abs(d["E"] - E))) for E in FIT]
         for m in range(3, len(d["k"]) + 1):
@@ -46,7 +48,7 @@ if __name__ == "__main__":
             if Z.min() < 0.5:       # the pole of the pair and the nucleon was not found
                 continue
             T = d["T"][:, :m, :m]*np.sqrt(np.outer(Z, Z))
-            rows.append(row(dict(a=float(a), l_max=int(l_max), wall=int(wall), m=m),
+            rows.append(row(dict(a=float(a), l_max=int(l_max), wall=int(wall), computed=int(computed), m=m),
                             np.array([on_shell_exchange(k, d["E"][i], exact, T[i]) for i in which]), exact, round(k[-1], 3),
                             f"{d['conv'][which].max():.0e}"))
     for x in rows:

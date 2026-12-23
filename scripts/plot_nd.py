@@ -29,8 +29,15 @@ def load(name, **select):
 
 
 def results(**select):
-    """The rows of the lattice for which the Lanczos steps change no amplitude by more than 10 percent."""
-    return [r for r in load("stage13_nd_results.csv", **select) if r["converged"] and float(r["converged"]) < 0.1]
+    """The rows of the lattice for which the Lanczos steps change no amplitude by more than 10 percent.
+
+    If several files contain the same m, the one with the smallest number of computed momenta is used.
+    """
+    rows = {}
+    for r in sorted(load("stage13_nd_results.csv", **select), key=lambda r: -int(r["computed"])):
+        if r["converged"] and float(r["converged"]) < 0.1:
+            rows[r["a"], r["l_max"], r["wall"], r["m"]] = r
+    return list(rows.values())
 
 
 def column(rows, key):

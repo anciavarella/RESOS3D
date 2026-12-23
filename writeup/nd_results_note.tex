@@ -96,14 +96,18 @@ scattering length is within $1$ percent of the fit to the STM equation. However,
 $18$ and $24$ fm the scattering length is also close to the exact value, while the effective range and $k\cot\delta$ at $1$ MeV are not. Therefore, the scattering length alone is not a
 sufficient test.
 
+The number of momenta for which sources are computed is also a source of error. The propagators are divided out with the inverse of a matrix that contains all computed momenta, so an additional source changes the amplitudes of the other momenta. For the wall at $42$ fm,
+calculations with six and seven momenta were performed. The amplitudes of the first six momenta differ by up to $2.6$ percent of the largest amplitude at $0.5$ MeV. For $m=6$ this changes $k\cot\delta$ at $0.5$ MeV from $-0.192$ to $-0.202$ fm$^{-1}$, while the change is at most $0.001$ fm$^{-1}$ for $m=4$ and $5$.
+This is larger than the variation between the walls for $k_{max}\approx0.32$ fm$^{-1}$, and an error of about $0.01$ fm$^{-1}$, or $5$ percent, is therefore assigned to these results at the largest walls. In comparison, a change of the threshold by $0.01$ MeV changes $k\cot\delta$ by $0.001$ fm$^{-1}$.
+
 Fig.~\ref{fig:wall} shows these results and the range that is obtained for all numbers of momenta with $m\geq4$. This range increases from $0.003$ fm$^{-1}$ at $24$ fm to $0.043$ fm$^{-1}$
 at $48$ fm. The error of the amplitudes at the first four momenta is $6$ percent at $24$ and $30$ fm and $11$ percent at $48$ fm for $E=0.5$ MeV. The threshold measured on the lattice decreases from $-2.28$ to $-2.43$ MeV between these
 walls. The cutoff $l_{max}/r$ at the largest radius is reduced as the wall is moved outward, so these deviations are expected to
 be caused by the angular cutoff. For $l_{max}=16$, the error of the amplitudes at $0.5$ MeV is reduced from $7.0$ to $4.3$ percent at $36$ fm and from $6.2$ to $5.2$ percent at $30$ fm. With $m=4$, $k\cot\delta$ at $0.5$ MeV changes by less than $0.001$
 fm$^{-1}$ between the two values of $l_{max}$, so the behavior for $m=4$ is not removed. The amplitudes for $l_{max}=16$ are converged in the Lanczos steps only to about $2$ percent at $0.5$ MeV and $7$ percent at $1$ MeV for the wall at $36$ fm.
 
-At $18$ fm the results for $a=1.5$ and $2$ fm differ by at most $0.001$ fm$^{-1}$. A calculation with $a=1.5$ fm and a wall at $24$ fm was not converged with $420$ Lanczos steps and is not used.
-\aitodo{A calculation with 640 steps is in progress.}
+At $18$ fm the results for $a=1.5$ and $2$ fm differ by at most $0.001$ fm$^{-1}$. A calculation with $a=1.5$ fm and a wall at $24$ fm was not converged with $420$ Lanczos steps and is not used. With $640$ steps and five momenta it is converged to $2$ percent at $0.5$ MeV and $4$ percent at $1$ MeV. The result for $k_{max}=0.33$ fm$^{-1}$ is $k\cot\delta=-0.191+0.011i$ and $-0.184+0.017i$ fm$^{-1}$ at $0.5$ and $1$ MeV, which
+differs from that for $a=2$ fm by $0.001$ fm$^{-1}$. The scattering length is $5.07$ fm. Therefore, no dependence on the lattice spacing is resolved at these walls.
 
 \begin{figure}
 \centering
@@ -174,7 +178,7 @@ parameters are $a=2$ fm, $\omega=\epsilon=1$ MeV, and $T=6$ MeV$^{-1}$.}
 \label{sec:discussion}
 In this work, neutron-deuteron scattering in the quartet channel has been computed from correlators in the $|r\,l\,m\rangle$ basis. No quantity of three nucleons was fitted. At walls of
 $30$ to $42$ fm, $k\cot\delta$ is within $5$ percent of the STM equation if $k_{max}$ is fixed, and the effective range is not reproduced. Several limitations remain. The result depends on
-the momenta that are used in the interpolation, and $k_{max}$ was fixed after the results for a fixed number of momenta were known. The functions of the interpolation were tested with the solution of the STM equation. The
+the momenta of the sources and of the interpolation, and $k_{max}$ was fixed after the results for a fixed number of momenta were known. The functions of the interpolation were tested with the solution of the STM equation. The
 hierarchy $\omega\gg\epsilon$ is not satisfied, and the mixing with excited states of the center of mass has not been studied for three nucleons. The
 angular cutoff limits the accuracy at large walls.
 
