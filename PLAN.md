@@ -998,7 +998,8 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
   | `C(r)` | 1.5 | | 0.56, 0.23 | 0.22, 0.06 | 0.14, 0.02 |
 
   The largest effect is that of `omega`. With `C(L, r)` the error is similar at all energies. With `C(r)` it is smaller below the
-  threshold and larger above it. The error of `C(L, r)` does not vanish for `omega = 1 MeV` and `a = 1 fm`, and its reason is not known.
+  threshold and larger above it. The error of `C(L, r)` does not vanish for
+  `omega = 1 MeV` and `a = 1 fm`, and its origin is discussed below. These errors are computed with `Z` of the continuum.
 - `k cot(delta)` in fm^-1 for `omega = 1 MeV` and `epsilon = 1 MeV` (real part). The last column is the same interpolation applied to the exact
   amplitude at the momenta of `a = 1 fm`.
 
@@ -1007,23 +1008,53 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
   | 0.5 | -0.195 | -0.195 | -0.163 | -0.199 | -0.193 |
   | 1 | -0.185 | -0.187 | -0.155 | -0.195 | -0.184 |
 
-- The amplitude changes little between `l_max = 8` and 12 (less than 0.01). For a wall at 24 fm the error is similar, but `k cot(delta)` is less accurate at
+- For `omega = 4 MeV` the amplitude changes little between `l_max = 8` and 12 (less than 0.01). This is not the case for `omega = 1 MeV` (see below). For a wall at 24 fm the error is similar, but `k cot(delta)` is less accurate at
   some energies (-0.224 at 0.5 MeV for `omega = 2 MeV`), since the interpolation increases the error of the amplitude. At `E = 2 + 2i MeV` the
   result is not usable.
 - Threshold. The energy of the deuteron from `D_disc` is -2.27 MeV for `omega = 1 MeV` and -2.53 to -2.83 MeV for `omega = 4 MeV` with `C(L, r)`. The
   kinetic energy is 0.75 to 0.87 of its value in the continuum.
 - Triton with `C(L, r)`. For `a = 1.5 fm`, `l_max = 12`, and `omega = 4 MeV` the lowest false level moves from 2.6 to 3.7 MeV, and the ratio
   of the penalty changes from 0.96 to 0.70. The center of mass is still not separated.
-- Not done. The checks with the source `(H - E_k)|psi_k>` and with a pair of finite size, the mixing with excited states of the center of
-  mass, the doublet channel, and the test of the cutoff `l <= Lambda r`.
+- Checks with other operators (`scripts/check_nd_sources.py`, `data/stage12_sources.csv`). The amplitude was computed with the product of the
+  deuteron on the lattice, the neutron, and the `0s` state, and with pairs of finite size at the energies -10 and -40 MeV. The source
+  `(H - E_k)|psi_k>` differs from the first operator by terms that are zero on shell, so it is not computed separately. The energy `E_k` is the zero of the
+  inverse of `D_disc` on the lattice. For `omega = 1 MeV` and `l_max = 5` to 12 the difference to the contact operator on shell, extrapolated linearly in `epsilon`, is
+  0.3 to 3 percent for the first momentum and 2 to 7 percent for the second. At `epsilon = 0.5 MeV` it is 8 to 49 percent, as expected away from the shell. For
+  `a = 2 fm` and `l_max = 3` the difference is 15, 5, and 0.7 percent for `omega = 4`, 2, and 1 MeV, and it is 3 percent for `omega = 4 MeV` and `l_max = 5`. Therefore, a
+  large `omega` requires a larger `l_max`.
+- Origin of the error for `omega = 1 MeV`. The overlap `Z` of the operator with the deuteron is larger on the lattice than in the continuum, since `l_max` does not
+  resolve the pair at a distance from the origin. The table shows `Z` relative to the continuum for the first momentum and `Z T` relative to the STM equation with
+  `Z` of the continuum and of the lattice (real parts).
+
+  | `a` (fm) | `l_max` | wall (fm) | `Z` | `Z` of the continuum, `E = -1`, 0.5, 1 MeV | `Z` of the lattice |
+  |---|---|---|---|---|---|
+  | 2 | 5 | 18 | 1.25 | 0.86, 0.87, 0.87 | 1.07, 1.08, 1.09 |
+  | 2 | 8 | 18 | 1.11 | 0.92, 0.95, 0.96 | 1.02, 1.05, 1.06 |
+  | 2 | 12 | 18 | 1.05 | 0.94, 0.99, 1.00 | 0.99, 1.04, 1.05 |
+  | 2 | 16 | 18 | 1.03 | 0.95, 1.01, 1.02 | 0.98, 1.04, 1.05 |
+  | 1.5 | 12 | 18 | 1.05 | 0.95, 0.99, 1.00 | 1.00, 1.04, 1.05 |
+  | 1 | 8 | 18 | 1.13 | 0.93, 0.94, 0.95 | 1.05, 1.06, 1.07 |
+  | 2 | 8 | 24 | 1.15 | 0.90, 0.90, 0.91 | 1.03, 1.03, 1.04 |
+  | 2 | 12 | 24 | 1.07 | 0.93, 0.94, 0.95 | 0.99, 1.01, 1.02 |
+
+  LSZ reduction requires `Z` of the lattice. With it, the error decreases with `l_max` and with the wall, and it depends little on `a`. The first momentum is smaller for the wall at
+  24 fm. With `Z` of the continuum, part of the error is canceled by the error of the wall. The exchange of a nucleon without the contact
+  interaction is 1 to 2 percent larger than in the continuum for `omega = 1 MeV` and 5 to 7 percent for 4 MeV.
+- `k cot(delta)` with `Z` of the lattice. For `a = 1.5 fm`, `l_max = 12`, and a wall at 18 fm it is -0.188+0.021i and -0.176+0.031i fm^-1 at 0.5 and 1 MeV, and the
+  exact values are -0.199+0.004i and -0.195+0.006i. The interpolation of the exact amplitude gives -0.193+0.010i and -0.185+0.009i. Therefore, the error of
+  `k cot(delta)` is 6 to 10 percent in the real part, about half of it from the interpolation, and it is not reduced by the improvement of the amplitude. The better agreement in the table above with `Z` of the
+  continuum is in part a cancellation of errors.
+- Convergence. The number of Lanczos steps has to be increased with `l_max` and the wall. The rows of `data/stage12_sources.csv` for `a = 1.5 fm`, `l_max = 12`, and a wall at
+  24 fm with 260 steps are not converged and are not used. The amplitudes of the table were checked with 300 to 420 steps, except for `a = 1 fm`.
+- Not done. The mixing with excited states of the center of mass, the doublet channel, and the test of the cutoff `l <= Lambda r`.
 
 **Proposal (to be settled by Anthony).**
 
 1. The coupling `C(L, r_n)` is used for three nucleons. The settled `C(r_n)` is kept for the results with two nucleons.
-2. The quartet channel uses `omega = 1 MeV`, `a = 1.5` and 1 fm, `l_max = 8`, a wall at 18 fm, `epsilon = 1 MeV`, and `E <= 1 MeV`. This does not satisfy
-   `omega >> epsilon`, and it is chosen since the error decreases with `omega`.
-3. The two missing checks of the source and the reason of the remaining error of 7 percent are studied before the doublet channel. The test of the
-   cutoff `l <= Lambda r` follows for the doublet channel.
+2. The estimator uses `Z` measured on the lattice (`overlap` in `rlm3d/nd_estimator.py`).
+3. The quartet channel uses `omega = 1 MeV`, `a = 2` and 1.5 fm, `l_max = 12`, walls at 18 and 24 fm, `epsilon = 1 MeV`, and `E <= 1 MeV`, with the number of Lanczos steps checked in
+   each run. This does not satisfy `omega >> epsilon`, and it is chosen since the errors decrease with `omega`. The amplitude at the fixed momenta is the main result.
+4. The interpolation to the momentum of the energy is improved before `k cot(delta)` is quoted. The test of the cutoff `l <= Lambda r` and the doublet channel follow.
 
 ### Stage 13. Neutron-deuteron scattering, results (branch `stage-13-nd-results`)
 

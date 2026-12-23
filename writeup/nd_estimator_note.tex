@@ -111,6 +111,31 @@ where $M$ contains the overlaps of the functions in Eq.~\eqref{eq:chi}. The thre
 $D_{disc}$ as a function of $k^2$. Therefore, the energy of the deuteron, its overlap, and the energy of the center of mass
 are measured from correlators on the same lattice.
 
+The overlap with the deuteron is obtained from the state $\ket{\psi_k} = (e_k - \hat{H}_0)^{-1}\hat{C}\ket{\chi_k}$, where $e_k$ is the energy of the deuteron and the
+nucleon and $\hat{H}_0$ does not contain the contact interaction. This state is the product of the deuteron, the nucleon, and the ground state of the center of mass, and
+\begin{equation}
+Z_k = \frac{|\bra{\psi_k}\hat{C}\ket{\chi_k}|^2}{\braket{\psi_k|\psi_k}\braket{\chi_k|\chi_k}} \ \ \ ,
+\label{eq:Zlat}
+\end{equation}
+which is equal to Eq.~\eqref{eq:Z} in the continuum. For $l_{max}=8$ and $\omega=1$~MeV it is larger than in the continuum by $11$ to $13$ percent, and for $l_{max}=16$ by $3$ percent.
+
+\section{Other interpolating operators}
+\label{sec:operators}
+For sources $\ket{S_k}$ of another operator, the mixed correlator $X_{k'k} = \bra{\chi_{k'}}\hat{C}\,\hat{G}_{12}\ket{S_k}$ is used, where $\hat{G}_{12}$ is the resolvent with
+the interaction $\hat{V}_{12}$ alone. The amplitude is
+\begin{equation}
+T^S = M\, X^{-T} \left(D^S - D^S_{disc}\right) X^{-1} M \ \ \ .
+\label{eq:TS}
+\end{equation}
+The terms in which the source does not create the pole of the deuteron are not canceled by $X^{-1}$ and are proportional to $z-E_k$. Therefore, $T^S_{kk}=T_{kk}$ at
+$z=E_k$, and the amplitudes differ away from this energy. With the source $\ket{\psi_k}$, the identity
+\begin{equation}
+\left(\hat{H}-E_k\right) + \left(\hat{H}-E_k\right)\hat{G}(z)\left(\hat{H}-E_k\right) = \left(z-E_k\right)^2 \hat{G}(z) - \left(z-E_k\right)
+\label{eq:identity}
+\end{equation}
+shows that the source $(\hat{H}-E_k)\ket{\psi_k}$ gives the same amplitude on shell. On the lattice with $\omega=1$~MeV, the amplitudes of the state $\ket{\psi_k}$ and of pairs of finite size agree
+with that of the contact operator within $3$ percent for the first momentum and $7$ percent for the second.
+
 \section{Coupling of a pair with angular momentum}
 \label{sec:coupling}
 The cutoffs $a$ and $l_{max}$ act on each nucleon and not on the relative motion. Therefore, the loop $I$ depends on the

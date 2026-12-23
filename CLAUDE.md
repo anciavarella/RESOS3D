@@ -50,6 +50,8 @@ All commands are run from the root of the repository.
   reference (`constant`, `profile`, or `raw`) and appends to `data/stage10_triton.csv`.
 - `python scripts/scan_nd.py COUPLING A_FM L_MAX WALL [options]` computes the neutron-deuteron amplitude of the quartet
   channel (`pair` or `radial` coupling) and appends to `data/stage12_nd.csv`.
+- `python scripts/check_nd_sources.py A_FM L_MAX WALL [options]` compares the neutron-deuteron amplitude of different
+  operators, computes the overlap with the deuteron on the lattice, and appends to `data/stage12_sources.csv`.
 - `python scripts/scan_three_body_cutoff.py A_FM L_MAX [--wall W]` computes the three-body coupling at the first radius
   and appends to `data/stage10_cutoff.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
