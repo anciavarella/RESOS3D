@@ -236,8 +236,11 @@ class ThreeNucleons:
 
     def lowest(self, k=1, v0=None, tol=1e-7, ncv=None):
         """The k lowest levels in MeV, without the energy 3 omega/2, and their states."""
-        op = LinearOperator((self.dim,)*2, matvec=lambda v: self.antisymmetrize(self.apply(v.ravel())),
-                            dtype=float)
+
+        def matvec(v):      # states that are not antisymmetric are moved to a high energy
+            v = v.ravel()
+            return self.antisymmetrize(self.apply(v)) + 1e3*(v - self.antisymmetrize(v))
+        op = LinearOperator((self.dim,)*2, matvec=matvec, dtype=float)
         e, u = eigsh(op, k=k, which='SA', v0=self.start() if v0 is None else self.antisymmetrize(v0),
                      tol=tol, ncv=ncv or max(24, 4*k), maxiter=5000)
         i = np.argsort(e)

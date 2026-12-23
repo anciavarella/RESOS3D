@@ -57,6 +57,7 @@ def test_spectrum(channel, l_max, n_r):
     if channel == "doublet":
         full = full + three_body_term(s, d_3)
     exact = la.eigvalsh(full)
+    assert np.allclose(T.lowest(k=4)[0] + 1.5*p.omega, levels[:4], atol=1e-5)
     near = np.abs(exact[None] - levels[:, None]).min(axis=1)
     assert near.max() < 1e-9*np.abs(exact).max()
     if channel == "doublet":        # the lowest level has total angular momentum zero
