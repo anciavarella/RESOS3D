@@ -309,15 +309,18 @@ class ThreeNucleons:
         """The profile D(r_n) for which three nucleons have a state at the absolute energy with this wavefunction.
 
         The wavefunction is that of the center of mass at the radii, and the energy is below all levels for D = 0 or in a gap.
+        The amplitude of the point state |r_n> is the wavefunction divided by r_n, since the integral over the shell gives a r_n^2 and
+        the three modes give (r_n sqrt(a))^-3. (This factor was missing before Stage 11.)
         """
         self.set_three_body(0.0)
-        rhs = self.point_state(wavefunction)
+        weight = wavefunction/self.r
+        rhs = self.point_state(weight)
         op = LinearOperator((self.dim,)*2, dtype=float,
                             matvec=lambda v: energy*v.ravel() - self.antisymmetrize(self.apply(v.ravel())))
         x, _ = minres(op, rhs, rtol=rtol, maxiter=maxiter)
         if np.linalg.norm(op @ x - rhs) > 1e2*rtol*np.linalg.norm(rhs):
             raise RuntimeError("the linear equation of the profile did not converge")
-        return wavefunction/(self.point_strength*self.at_point(x))
+        return weight/(self.point_strength*self.at_point(x))
 
     def scale_profile(self, profile, energy, tol=1e-3):
         """The number that multiplies the profile such that the lowest level is at the energy, and the lowest state."""
@@ -359,7 +362,7 @@ class ThreeNucleons:
     def tune_profile(self, energy, floor=1e-3, rtol=1e-7, maxiter=20000, positive=True, tol=1e-4):
         """The profile D(r_n) for which the 0s state of the center of mass is a bound state at the energy.
 
-        The condition is (1/D(r) - I_3) phi_0s = 0 at every radius, where I_3 is the loop of three nucleons at one
+        The condition is (1/D(r) - I_3) phi_0s/r = 0 at every radius (see profile_at for the factor 1/r), where I_3 is the loop of three nucleons at one
         point for D = 0 at the energy of the bound state. At large radii the last value is used. The level at
         this energy is not necessarily the lowest one, which has to be tested.
 
@@ -372,7 +375,8 @@ class ThreeNucleons:
         phi = np.exp(-self.r**2/(2*b2))
         self.set_three_body(0.0)
         E = energy + 1.5*self.p.omega
-        rhs = self.point_state(phi)
+        weight = phi/self.r
+        rhs = self.point_state(weight)
         op = LinearOperator((self.dim,)*2, dtype=float,
                             matvec=lambda v: E*v.ravel() - self.antisymmetrize(self.apply(v.ravel())))
         x, _ = minres(op, rhs, rtol=rtol, maxiter=maxiter)
@@ -384,7 +388,7 @@ class ThreeNucleons:
             if negative[0] == 0:
                 raise ValueError("D is negative at the first radius, so l_max/r_1 is above the pole of the coupling")
             last = negative[0] - 1
-        y = loop[:last + 1]/phi[:last + 1]
+        y = loop[:last + 1]/weight[:last + 1]
         self.set_three_body(1/np.concatenate([y, np.full(self.p.n_r - last - 1, y[-1])]))
         if not positive:
             return self.d_3, residual, 1.0

@@ -52,10 +52,12 @@ def group_key(term):
     Terms on four distinct modes are labeled by the set of the modes. The at most three terms with
     the same set are sums of the same 8 monomials, which commute. A term with one shared mode b is
     n_b times a hopping term, and the terms with the same hopping term and different b commute. The
-    terms n_a n_b all commute.
+    terms n_a n_b all commute. A three-body term is one group, unless it is a product of densities.
     """
     if term.diagonal:
         return ("density",)
+    if len(term.cre) == 3:
+        return ("three", term.cre, term.ann)
     shared = set(term.cre) & set(term.ann)
     support = tuple(sorted(set(term.cre) | set(term.ann)))
     if shared:

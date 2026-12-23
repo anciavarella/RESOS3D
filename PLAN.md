@@ -63,7 +63,8 @@ Each session updates the line of its stage on its branch.
   `stage-12c-triton`, which are merged.
 - Stage 13 (results for neutron-deuteron scattering). The quartet channel was completed on 2026-12-23 on the branch
   `stage-13-nd-results` and merged (section "Results of Stage 13" and `writeup/nd_results_note.tex`). The doublet channel is paused.
-- Stage 11 (triton with the propagation). Not started.
+- Stage 11 (triton with the propagation). Completed on 2026-12-23 on the branch `stage-11-triton-propagation` (section "Results of Stage 11"). This branch also corrects the tuning of `D(r_n)` in
+  Stages 10 and 12 (section "Correction of the three-body tuning").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -878,6 +879,8 @@ feasible if the Hamiltonian is applied without storing its matrix. This has not 
 
 ### Results of Stage 10
 
+**Correction (Stage 11).** The values of `D(r_n)` with a profile in this section were computed with a wrong weight of the point states and are replaced by the section "Correction of the three-body tuning". The results for a constant `D` and the tests are not changed.
+
 The data are in `data/stage10_triton.csv` (`scripts/scan_triton.py`) and `data/stage10_cutoff.csv`
 (`scripts/scan_three_body_cutoff.py`). The form `raw` in the first file uses the condition for `D(r_n)` at all
 radii, and `profile` uses it where `D` is positive and then multiplies the profile by one number to obtain -8.482 MeV. No
@@ -942,6 +945,41 @@ three-body interaction and does not have this pole.
   propagation and not the physical result.
 - The Majorana propagation with the dictionary engine for three nucleons at `l_max = 0`, with its truncation
   error, since its cost for `A > 2` is one of the goals of the project.
+
+### Results of Stage 11
+
+- Code. `rlm3d/triton_propagation.py` contains the source of three nucleons at one point, the three-body terms, the Trotter step, and the energy from the correlator (`levels`). `NucleonBasis` accepts a mask of
+  modes and terms with six operators, and the dictionary engine of the Majorana propagation accepts any number of nucleons and generators with six indices.
+- Tests (`tests/test_triton_propagation.py`). The step agrees with the full Fock space for 8 modes (`1e-12`) in both forms and with the Majorana propagation without truncation. The Hamiltonian of the sector gives the correlator of the exact reference
+  (`1e-9`), with and without the cutoff `Lambda r`.
+- Three-body interaction. In the form `exact` the exponential is applied with the projectors at each radius between the two halves of the step. In the form `terms` every fermion term is one rotation. The first form requires 12 to 28 percent
+  fewer rotations. Its error of the correlator is 1.6 times larger for `a = 2 fm`, `N_r = 4`, `l_max = 2` and 4 times smaller for `a = 1 fm`, `N_r = 4`, `l_max = 3`, and the energies after the extrapolation agree. The form `exact` is the default.
+- Energy of the triton (`scripts/measure_triton.py engine`, `data/stage11_engine.csv`). `omega = 4 MeV`, `l <= min(l_max, 2 r)`, and `T = 0.8 MeV^-1`. The profile is multiplied by 2.0 to 4.1 to obtain -8.482 MeV at these sizes. Therefore, they test the propagation and
+  not the physical result. The columns are the energy from the exact correlator with the same `T`, from the smallest `dt`, and from the extrapolation in `dt^2`, in MeV. No coefficient is removed.
+
+  | `a` (fm) | `N_r` | `l_max` | states | rotations | exact | smallest `dt` (MeV^-1) | energy | extrapolated |
+  |---|---|---|---|---|---|---|---|---|
+  | 2 | 4 | 2 | 13,432 | 245,772 | -8.4822 | 0.001 | -8.4801 | -8.4822 |
+  | 1 | 4 | 2 | 13,432 | 245,772 | -8.4821 | 0.001 | -8.4553 | -8.4820 |
+  | 1 | 6 | 2 | 45,450 | 777,354 | -8.4820 | 0.0005 | -8.4773 | -8.4820 |
+  | 1 | 4 | 3 | 40,819 | 1,268,864 | -8.4820 | 0.0005 | -8.4739 | -8.4820 |
+  | 2 | 4 | 3 | 55,456 | 1,805,968 | -8.4808 | 0.0005 | -8.4803 | -8.4808 |
+  | 1 | 6 | 3 | 153,285 | 4,195,324 | -8.4820 | 0.0005 | -8.4762 | -8.4819 |
+
+  The error of `dt` after the extrapolation is at most `1e-4` MeV. The effect of the finite `T` is at most `1.2e-3` MeV for `T = 0.8 MeV^-1` and up to 0.04 MeV for `T = 0.4 MeV^-1`.
+- Cutoff of the coefficients. For `a = 2 fm`, `N_r = 4`, `l_max = 2`, and `dt = 0.002 MeV^-1`, `delta = 1e-5` keeps 50 percent of the coefficients and changes the energy for `T = 0.8 MeV^-1` by 0.02 MeV. `delta = 1e-4` keeps 28 percent and changes it by 0.19 MeV, and `1e-3` does not give an energy.
+- Majorana propagation with the dictionary engine for `l_max = 0` (`scripts/measure_triton.py majorana`, `data/stage11_majorana.csv`). `T = 0.2 MeV^-1`, `dt = 0.02 MeV^-1`, and the couplings are not tuned. The error is the largest one of the correlator, which is 1 at `t = 0`.
+
+  | modes | states of three nucleons | `delta` | largest number of monomials | error |
+  |---|---|---|---|---|
+  | 8 | 10 | 0 | 8,192 | 4e-15 |
+  | 8 | 10 | 1e-4 | 4,100 | 0.05 |
+  | 8 | 10 | 1e-3 | 936 | 0.19 |
+  | 12 | 36 | 1e-5 | 103,972 | 0.007 |
+  | 12 | 36 | 1e-4 | 16,528 | 0.06 |
+  | 12 | 36 | 1e-3 | 1,208 | 0.15 |
+
+  The number of monomials for an error of 1 percent is more than 1000 times the number of states of three nucleons. For 8 modes the error for a fixed `delta` is larger for `dt = 0.01 MeV^-1`. The conclusion of Stage 3 therefore also holds for three nucleons.
 
 ### Stage 12. Estimator for neutron-deuteron scattering in the exact reference (branch `stage-12-nd-estimator`)
 
@@ -1082,6 +1120,7 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
   about 0.014 fm^-1. Therefore, the error of the amplitude and not the interpolation is the main error, and the wall has the largest effect at these parameters.
 - Six momenta were computed for the wall at 24 fm. The energy of the sixth one was not found (`Z` is 0.05 of the continuum), and only the first four are used in the interpolation. The linear fit of the
   threshold contains all six, which changes it by 0.014 MeV.
+- **Correction (Stage 11).** The values of `D(r_n)` in this item were computed with a wrong weight of the point states and are replaced by the section "Correction of the three-body tuning". 
 - Cutoff `l <= min(l_max, Lambda r)` (`allowed` in `rlm3d/pair_coupling.py`, `scripts/scan_triton.py --cutoff`, `data/stage12_triton_cutoff.csv`). The couplings `C(L, r_n)` are computed with the same cutoff. The table
   contains the triton for `omega = 4 MeV`. The ratio of the penalty should be 1, and no level is expected below 6.26 MeV above the triton.
 
@@ -1103,6 +1142,8 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
   has not been studied for three nucleons.
 
 ### Center of mass of the triton (branch `stage-12c-triton`)
+
+**Correction (Stage 11).** The values of `D(r_n)` in this section were computed with a wrong weight of the point states and are replaced by the section "Correction of the three-body tuning". This includes the kinetic energies, the table, and the assessment.
 
 The false levels of Stage 10 were studied with the couplings `C(L, r_n)`. The energies in this section are for the doublet channel in the exact reference, and no operator is truncated. The numbers of the
 first two items and of the fourth were computed with scripts that are not in the repository.
@@ -1139,6 +1180,42 @@ first two items and of the fourth were computed with scripts that are not in the
 - `Lambda a` should be an integer. If it is not, the largest `l` does not increase uniformly with the radius, and `D(r_n)` alternates (`a = 0.75 fm`, `Lambda = 2` and 3 fm^-1).
 - Consequence for the doublet channel. The scattering requires a wall at 18 to 24 fm. With `a = 1 fm` and `Lambda = 2 fm^-1` this gives `l_max = 36` to 48, and one state has more than `10^8` amplitudes in the present code. The quartet
   channel uses `a = 2 fm`, which is not sufficient for the triton.
+
+### Correction of the three-body tuning (branch `stage-11-triton-propagation`)
+
+- Error. The integral over the shell at `r_n` gives the factor `a r_n^2`, and the three modes give `(r_n sqrt(a))^-3`. Therefore, three nucleons at one point with the wavefunction `phi(R)` of the center of
+  mass have the amplitude `phi(r_n)/r_n` in the point states of the lattice. The conditions for `D(r_n)` in `tune_profile` and `free_profile` contained `phi(r_n)`. The factor for a pair is 1, so that the couplings
+  of two nucleons are correct. The quartet channel does not contain `D` and is not affected.
+- Test. `test_weight_of_the_point_state` applies the three-body interaction to a product of Gaussians and obtains the wavefunction divided by `r` (`1e-12`).
+- Data. The files `data/stage10_triton.csv`, `data/stage10_cutoff.csv`, `data/stage12_triton*.csv` are kept. The corrected results are in `data/stage11_triton.csv`, `data/stage11_cutoff.csv`, `data/stage11_triton_free.csv`, and
+  `data/stage11_kinetic.csv`. The part of the scans that is needed for the conclusions was repeated, and the scan of Stage 12 with the cutoff and the condition of the `0s` state was not.
+- Single `l_max` (condition for the `0s` state, `omega = 4 MeV`, wall at 9 fm). The ratio of the penalty is 0.81 and 0.76 for `a = 2 fm` with `l_max = 8` and 12, and 0.65 and 0.60 for `a = 1.5 fm`. The previous values were 1.16, 0.98, 1.19, and
+  0.96. The first level is at 2.4 to 4.1 MeV.
+- Cutoff `Lambda r` and tuning without the penalty (`scripts/triton_free.py`).
+
+  | `a` (fm) | `Lambda` (fm^-1) | wall (fm) | `omega` (MeV) | level without the factor (MeV) | ratio | first level (MeV) |
+  |---|---|---|---|---|---|---|
+  | 2 | 2 | 8 | 4 | -11.33 | 0.73 | 6.6 |
+  | 1.5 | 2 | 7.5 | 4 | -10.98 | 0.62 | 5.0 |
+  | 1.5 | 3 | 7.5 | 4 | -10.81 | 0.63 | 4.9 |
+  | 1 | 2 | 8 | 2 | -9.15 | 0.76 | 3.4 |
+  | 1 | 2 | 8 | 4 | -10.02 | 0.76 | 6.3 |
+  | 1 | 2 | 6 | 6 | -11.02 | 0.76 | 9.2 |
+  | 1 | 2 | 6 | 8 | -12.04 | 0.76 | 10.0 |
+  | 1 | 3 | 6 | 4 | -10.03 | 0.73 | 6.4 |
+  | 1 | 4 | 5 | 4 | -9.98 | 0.67 | 6.9 |
+  | 0.75 | 2 | 6 | 4 | -9.50 | 0.81 | 7.5 |
+  | 0.75 | 4 | 4.5 | 6 | -10.55 | 0.76 | 11.1 |
+
+- Kinetic energy (`scripts/triton_kinetic.py`, momentum 0.3 fm^-1, `Lambda = 2 fm^-1`). Relative to `K^2/(6 m)` it is 0.3 for `a = 2 fm`, 0.42 to 0.47 for
+  1.5 fm, 0.56 to 0.66 for 1 fm, and 0.64 to 0.75 for 0.75 fm, without the radii within about 2 fm of the wall. It is the same for 0.2 fm^-1, and for `a = 1 fm` and `Lambda = 3 fm^-1` it is 0.53 to 0.57.
+- Explanation of the energy. If the kinetic energy of the center of mass is multiplied by `kappa`, the ratio of the penalty and the energy of the center of mass are both multiplied by `sqrt(kappa)`. For `a = 1 fm` and `Lambda = 2 fm^-1` the ratio
+  is 0.74 to 0.76, and `sqrt(kappa)` is 0.75 to 0.81 at the radii that are not close to the wall. The shift of the level is then `-(3/2) omega (1 - sqrt(kappa))`, which gives -1.5 MeV at `omega = 4 MeV`. The lattice gives -1.55 MeV, and the shift is approximately proportional to `omega`. The
+  difference that was listed as unexplained in the previous section is therefore the error of this kinetic energy.
+- Consequence. The triton moves with a mass that is too large, and this error decreases slowly with `a` and does not depend strongly on `Lambda`. The values of the ratio close to 1 in Stages 10 and 12 were caused by the error of the tuning. The center of
+  mass is not separated at any size that was computed. The decision to pause the doublet channel is not changed.
+- Possible method (not tested). A second three-body term that moves three nucleons at one point to the neighboring radius can be tuned such that `kappa = 1`. It restores the invariance under
+  a change of the frame for the triton, in the same way as `C(L, r_n)` does for the deuteron.
 
 ### Stage 13. Neutron-deuteron scattering, results (branch `stage-13-nd-results`)
 

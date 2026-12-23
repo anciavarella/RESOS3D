@@ -3,7 +3,8 @@
     python scripts/scan_three_body_cutoff.py A_FM L_MAX [--wall W] [--omega W]
 
 The profile D(r_n) of the condition for the 0s state is computed without the restriction to positive values and
-appended to data/stage10_cutoff.csv. The dependence on the wall has to be tested with the same script.
+appended to data/stage11_cutoff.csv. The file data/stage10_cutoff.csv contains results with a wrong weight of the point states
+(profile_at in exact3b.py). The dependence on the wall has to be tested with the same script.
 """
 import argparse
 import sys
@@ -26,7 +27,7 @@ if __name__ == "__main__":
     ap.add_argument("--omega", type=float, default=4.0)
     args = ap.parse_args()
     item = dict(a=args.a, l_max=args.l_max, omega=args.omega, wall=args.wall)
-    out = ResultsFile(ROOT/"data/stage10_cutoff.csv", list(item))
+    out = ResultsFile(ROOT/"data/stage11_cutoff.csv", list(item))
     if out.has(item):
         sys.exit()
     p = three_nucleon_couplings(Params(a=args.a, n_r=round(args.wall/args.a), l_max=args.l_max,

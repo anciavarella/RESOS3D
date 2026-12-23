@@ -4,7 +4,8 @@
 
 The angular momenta are restricted to l <= LAMBDA r (LAMBDA in fm^-1), and the couplings C(L, r_n) are used. The profile D(r_n)
 is that of free_profile, and it is multiplied by one number for each omega such that the lowest level is at -8.482 MeV. The
-results are appended to data/stage12_triton_free.csv, and items that are in the file are skipped. No operator is truncated.
+results are appended to data/stage11_triton_free.csv, and items that are in the file are skipped. No operator is truncated. The file
+data/stage12_triton_free.csv contains results with a wrong weight of the point states in the tuning (profile_at in exact3b.py).
 
 unscaled      lowest level minus 3 omega/2 in MeV for the profile without the factor
 scale         the factor
@@ -37,7 +38,7 @@ if __name__ == "__main__":
     ap.add_argument("--extra", type=float, default=2.0)
     args = ap.parse_args()
     items = [dict(a=args.a, cutoff=args.cutoff, wall=args.wall, omega=w, extra=args.extra) for w in args.omega]
-    out = ResultsFile(ROOT/"data/stage12_triton_free.csv", list(items[0]))
+    out = ResultsFile(ROOT/"data/stage11_triton_free.csv", list(items[0]))
     items = [x for x in items if not out.has(x)]
     D = None
     for item in items:

@@ -45,7 +45,7 @@ The system contains one proton and two neutrons with total spin $S=\frac{3}{2}$.
 $S$ wave. Only the contact interaction in the $^3S_1$ channel contributes, and a three-body interaction is not required at leading order. The coupling
 $C_L(r)$ depends on the radius and on the angular momentum of the pair about the origin. It is determined for two nucleons
 such that the energy of the deuteron is $-2.22$ MeV. Therefore, all results for three nucleons are predictions
-that can be compared with the STM equation with the same binding energy.
+that can be compared with the STM equation~\cite{Skorniakov:1957} with the same binding energy.
 
 The estimator is derived in the note on the estimator for neutron-deuteron scattering in this repository. The interpolating operators create a pair at one point
 and a third nucleon with the relative momentum $k_n=n\pi/\rho_{max}$, where $\rho_{max}=\frac{3}{2}(R_{wall}+a)$. The propagators of the pair and the nucleon are
@@ -62,7 +62,7 @@ $a=2$ fm.
 \label{sec:wall}
 The amplitude is evaluated at $E+i\epsilon$ with $E=0.25$, $0.5$, $0.75$, and $1$ MeV. The scattering length $a_{nd}$ and the
 effective range $r_{nd}$ are obtained from a fit of $k\cot\delta=-1/a_{nd}+r_{nd}k^2/2$ to these four values. The STM equation gives $a_{nd}=5.09$ fm
-at the threshold. The same fit to its solution at the four energies gives $a_{nd}=4.98$ fm and $r_{nd}=0.31$ fm. Therefore, the fit has an error of $2$ percent, and the lattice results
+at the threshold. The measured value is $6.35\pm0.02$ fm~\cite{Dilg:1971,Bedaque:1997qi}, and the difference is an effect of the interactions that are not included at this order. The same fit to its solution at the four energies gives $a_{nd}=4.98$ fm and $r_{nd}=0.31$ fm. Therefore, the fit has an error of $2$ percent, and the lattice results
 are compared with the fitted values.
 
 The momenta $k_n$ decrease as the wall is moved outward. If the number of momenta $m$ is fixed, the largest momentum $k_{max}$ in the
@@ -183,6 +183,9 @@ hierarchy $\omega\gg\epsilon$ is not satisfied, and the mixing with excited stat
 angular cutoff limits the accuracy at large walls.
 
 A simultaneous increase of $l_{max}$ and the wall should reduce the error of the amplitudes. The doublet channel, which contains the triton, requires a three-body interaction and has not been computed, since the center
-of mass of three nucleons at short distance is not separated at the sizes that can be used for scattering. \aitodo{References for the STM equation and for the measured quartet scattering length are needed.}
+of mass of three nucleons at short distance is not separated at the sizes that can be used for scattering.
+
+\bibliographystyle{apsrev4-2}
+\bibliography{nd_results_note}
 
 \end{document}
