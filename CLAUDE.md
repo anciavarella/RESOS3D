@@ -317,13 +317,14 @@ These points follow from the goals above and constrain any implementation.
 - Scope of Stage 13 and the triton (2026-12-23, `PLAN.md`, "Decisions before Stage 13"). Stage 13 contains only the quartet channel, with
   walls beyond 24 fm at `a = 2 fm`, and the doublet channel is paused. For further work on the triton, the cutoff `l <= Lambda r` and `D(r_n)` tuned
   without the penalty (`free_profile` in `rlm3d/pair_coupling.py`) are used. All other calculations keep the single `l_max`.
+- Wall and momenta in the quartet channel (2026-12-23, `PLAN.md`, "Results of Stage 13"). The wall is at 30 fm, and the number of momenta in the
+  interpolation is chosen such that the largest one is about 0.32 fm^-1 (five at 30 fm). This replaces the wall at 24 fm and four momenta. The other
+  parameters of Stage 12 are kept. Stage 11 is done next.
 
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Wall and number of momenta in the quartet channel (`PLAN.md`, "Results of Stage 13"). With four momenta the results do not converge with
-  the wall. It is proposed to keep the largest momentum at about 0.32 fm^-1 and to use a wall at 30 fm.
 - Doublet channel, paused (`PLAN.md`, "Center of mass of the triton"). With the cutoff `l <= Lambda r`, `a <= 1 fm`, and `D(r_n)` tuned
   without the penalty the low false levels are removed for `omega >= 4 MeV`, but the center of mass is not separated within
   5 percent. The method for the doublet channel is open, and this size is too expensive for scattering in the present code.

@@ -62,7 +62,7 @@ Each session updates the line of its stage on its branch.
   started. The proposal was accepted on 2026-12-23, and the remaining steps were done on the branches `stage-12b-nd-interpolation` and
   `stage-12c-triton`, which are merged.
 - Stage 13 (results for neutron-deuteron scattering). The quartet channel was completed on 2026-12-23 on the branch
-  `stage-13-nd-results` (section "Results of Stage 13" and `writeup/nd_results_note.tex`). The doublet channel is paused.
+  `stage-13-nd-results` and merged (section "Results of Stage 13" and `writeup/nd_results_note.tex`). The doublet channel is paused.
 - Stage 11 (triton with the propagation). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -1184,7 +1184,7 @@ first two items and of the fourth were computed with scripts that are not in the
 - Figures. `figures/nd_quartet_wall_om1_eps1.pdf`, `figures/nd_quartet_phase_shift_a2_l12_om1.pdf`, and `figures/nd_engine_error_a2_om1_T6.pdf` (`scripts/plot_nd.py`).
 - Not done. The mixing with excited states of the center of mass for three nucleons, `omega >> epsilon`, and `l_max = 16` at the largest walls.
 
-**Proposal (not yet settled).** In the quartet channel the number of momenta is chosen such that `k_max` is about 0.32 fm^-1, and the wall is at 30 fm. This replaces `m = 4` and the wall at 24 fm.
+**Proposal (accepted by Anthony on 2026-12-23).** In the quartet channel the number of momenta is chosen such that `k_max` is about 0.32 fm^-1, and the wall is at 30 fm. This replaces `m = 4` and the wall at 24 fm.
 
 ### Risks
 
