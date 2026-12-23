@@ -35,8 +35,10 @@ def triples(l_max):
 
 @njit(parallel=True, cache=True)
 def _apply(X, Y, diag_n, diag_l, r, hop, rows, cols, vals, trap, offset, member, g, contact, vecs,
-           point, three):
-    """Y = H X. The arrays rows, cols, and vals contain the pair penalty of each of the three pairs."""
+           point, three, n_pairs):
+    """Y = H X. The arrays rows, cols, and vals contain the pair penalty of each of the three pairs.
+
+    The contact interaction acts in the first n_pairs pairs."""
     N, nt, ns = X.shape[0], X.shape[3], X.shape[4]
     for n1 in prange(N):
         amp = np.zeros(ns)
@@ -69,7 +71,7 @@ def _apply(X, Y, diag_n, diag_l, r, hop, rows, cols, vals, trap, offset, member,
                             a, b, v = rows[q, k], cols[q, k], f*vals[q, k]
                             for s in range(ns):
                                 y[a, s] += v*x[b, s]
-                    if i != j:
+                    if i != j or q >= n_pairs:
                         continue
                     for c in range(offset.shape[0] - 1):        # angular momentum of the pair
                         for e in range(vecs.shape[1]):          # state of spin and isospin of the pair
@@ -78,7 +80,7 @@ def _apply(X, Y, diag_n, diag_l, r, hop, rows, cols, vals, trap, offset, member,
                                 t = member[q, k]
                                 for s in range(ns):
                                     z += g[k]*vecs[q, e, s]*x[t, s]
-                            z *= contact[e, i]
+                            z *= contact[e, c, i]
                             for k in range(offset[c], offset[c + 1]):
                                 t = member[q, k]
                                 for s in range(ns):
@@ -160,15 +162,17 @@ class ThreeNucleons:
         if channel == "doublet":
             swap12, swap23, cyc = (np.kron(x, x) for x in (SWAP_12, SWAP_23, CYCLE))
             pair = np.eye(4)[[2, 1]]            # 3S1 and 1S0
-            self.contact = np.array([(s + t)*strength, (s - 3*t)*strength])
+            c = [s + t, s - 3*t]
             anti = np.array([0, 1.0, -1.0, 0])/math.sqrt(2)
         elif channel == "quartet":
             swap12, swap23, cyc = SWAP_12, SWAP_23, CYCLE
             pair = np.eye(2)[[0]]
-            self.contact = np.array([(s + t)*strength])
+            c = [s + t]
             anti = np.zeros(2)
         else:
             raise ValueError(f"unknown channel {channel}")
+        self.strength = strength
+        self.set_contact(c)
         self.ns = len(swap12)
         self.vecs = np.array([pair, pair @ cyc.T, pair @ cyc])     # pairs (12), (23), and (31)
         # three nucleons at one point
@@ -196,16 +200,36 @@ class ThreeNucleons:
         return x*(math.sqrt((2*k1 + 1)*(2*k2 + 1)/((2*l1 + 1)*(2*l2 + 1)))
                   * cg(k1, 0, 1, 0, l1, 0)*cg(k2, 0, 1, 0, l2, 0))
 
+    def set_contact(self, c):
+        """Couplings in MeV fm^3 of the pairs 3S1 and 1S0 (3S1 only in the quartet channel).
+
+        Each coupling is an array over the radii, or an array with the index (L, radius) for a coupling that
+        depends on the angular momentum L of the pair about the origin.
+        """
+        shape = (self.p.l_max + 1, self.p.n_r)
+        self.contact = np.array([np.broadcast_to(x, shape)*self.strength for x in c])
+
     def set_three_body(self, d_3):
         self.d_3 = np.broadcast_to(np.asarray(d_3, float), self.r.shape)
         self.three = self.d_3*self.point_strength if self.channel == "doublet" else 0*self.r
 
-    def apply(self, x):
-        """H x in MeV for an array or a vector of all amplitudes."""
+    def apply(self, x, n_pairs=3):
+        """H x in MeV for an array or a vector of all amplitudes.
+
+        With n_pairs = 1 only the nucleons 1 and 2 interact, and the penalty acts on all three.
+        """
         X, Y = np.ascontiguousarray(x, float).reshape(self.shape), np.empty(self.shape)
         _apply(X, Y, self.diag_n, self.diag_l, self.r, self.hop, self.rows, self.cols, self.vals, 2*self.trap,
-               self.offset, self.member, self.g, self.contact, self.vecs, self.point, self.three)
+               self.offset, self.member, self.g, self.contact, self.vecs, self.point,
+               self.three, n_pairs)
         return Y.reshape(np.shape(x))
+
+    def diagonal(self):
+        """Diagonal of the one-body terms in MeV as a vector, for the preconditioning of linear equations."""
+        d, c = self.diag_n, self.diag_l/self.r[:, None, None]**2
+        out = (d[:, None, None, None] + d[None, :, None, None] + d[None, None, :, None]
+               + c[:, None, None, :, 0] + c[None, :, None, :, 1] + c[None, None, :, :, 2])
+        return np.repeat(out[..., None], self.ns, axis=-1).ravel()
 
     def antisymmetrize(self, x):
         X, Y = np.ascontiguousarray(x, float).reshape(self.shape), np.empty(self.shape)

@@ -109,6 +109,50 @@ class ThreeBody:
                 A[row, n + 1:] -= 2/np.pi*self._kernel(i, 1, x, self.q, k2)*self.w*self.q**2
         return np.linalg.solve(A, b)[n]
 
+    # amplitude of the LSZ reduction ------------------------------------------------------------------
+
+    def pair_propagator(self, k, E):
+        """Amplitude of the pair 3S1 in MeV fm^3 for the relative momentum k at the energy E above the threshold.
+
+        It has a pole with the residue of overlap() at E = 3 k^2/(4 m).
+        """
+        root = np.sqrt(0.75*np.asarray(k)**2 + self.gamma**2 - self.scale*E + 0j)
+        return 4*np.pi/self.scale/(self.gamma - root)
+
+    def overlap(self):
+        """Residue Z = 8 pi gamma/m^2 of the pair propagator in MeV^2 fm^3."""
+        return 8*np.pi*self.gamma/self.scale**2
+
+    def exchange_amplitude(self, k_left, k_right, E):
+        """First term B(k', k; E) of the amplitude, the exchange of a nucleon."""
+        left, right = np.atleast_1d(k_left).astype(complex), np.atleast_1d(k_right).astype(complex)
+        return -self.scale*self._kernel(0, 0, left, right, self.gamma**2 - self.scale*E)
+
+    def amputated(self, k_left, k_right, E):
+        """Matrix T(k', k; E) in 1/(MeV fm^3) of the S wave at fixed momenta, for E with a positive imaginary part.
+
+        It is defined by D - D_disc = tau(k') T(k', k) tau(k), where D is the propagator of the pair and the
+        nucleon. The equation T = B + B tau T contains the exchange B of a nucleon.
+        """
+        k2 = self.gamma**2 - self.scale*E
+        left, right = np.atleast_1d(k_left).astype(complex), np.atleast_1d(k_right).astype(complex)
+        q, m, n = self.q.astype(complex), len(self.pairs), len(self.q)
+
+        def B(i, j, p, r):
+            return -self.scale*self._kernel(i, j, p, r, k2)
+        w = self.w*q*q/(2*np.pi**2)
+        tau = [4*np.pi/self.scale/(g - np.sqrt(0.75*q*q + k2)) for g in self.pairs]
+        A = np.eye(n*m, dtype=complex)
+        for i in range(m):
+            for j in range(m):
+                A[i*n:(i + 1)*n, j*n:(j + 1)*n] -= B(i, j, q, q)*w*tau[j]
+        x = np.linalg.solve(A, np.concatenate([B(i, 0, q, right) for i in range(m)]))
+        return B(0, 0, left, right) + sum((B(0, j, left, q)*w*tau[j]) @ x[j*n:(j + 1)*n] for j in range(m))
+
+    def scattering_amplitude(self, T):
+        """f in fm from the amplitude T at the momentum of the energy, f = -(2 m/3) Z T/(2 pi)."""
+        return -self.scale/(3*np.pi)*self.overlap()*T
+
     def k_cot_delta(self, E):
         """k cot(delta) in fm^-1, which is real below the breakup of the deuteron."""
         return 1/self.amplitude(E) + 1j*self.momentum(E)

@@ -1,0 +1,127 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\begin{document}
+
+\title{Estimator for Neutron-Deuteron Scattering}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+An estimator of the amplitude for the scattering of a neutron and a deuteron from real time correlators is
+derived with LSZ reduction for contact interactions. The interpolating operator creates a pair of nucleons at one
+point and a third nucleon. The propagator of the pair is divided out, and the overlap with the deuteron is given by
+its residue. It is also shown that the couplings on the lattice have to depend on the angular momentum of the pair about the
+origin.
+\end{abstract}
+
+\maketitle
+
+\section{Interpolating operator}
+\label{sec:operator}
+The nucleons $1$ and $2$ form a pair in the channel $^3S_1$ with the contact interaction
+$\hat{V}_{12} = C \int d^3x \ket{\bm{x}\bm{x}}\bra{\bm{x}\bm{x}}$. The state of the pair at the point $\bm{x}$ and
+the nucleon $3$ at the point $\bm{y}$ with the relative momentum $k$ is
+\begin{equation}
+\ket{\chi_k} = \int d^3x\, d^3y\ \phi_{0s}(\bm{R})\, j_0(k\rho) \ket{\bm{x}\bm{x}\bm{y}} \ \ \ ,
+\ \ \ \bm{R} = \frac{2\bm{x}+\bm{y}}{3} \ \ \ , \ \ \ \rho = |\bm{y}-\bm{x}| \ \ \ ,
+\label{eq:chi}
+\end{equation}
+where $\phi_{0s}$ is the ground state of the center of mass. The spin and isospin are coupled to $S=\frac{3}{2}$ and
+$T=\frac{1}{2}$ (quartet) or $S=T=\frac{1}{2}$ (doublet). The source of the correlator is $\hat{C}\ket{\chi_k}$. If the coupling
+depends on the radius or on the angular momentum of the pair, $\hat{C}$ acts on the states of the pair.
+
+\section{LSZ reduction}
+\label{sec:lsz}
+At the energy $z = E + i\epsilon$ relative to the threshold, the propagator of the pair and the nucleon is
+\begin{equation}
+D_{k'k}(z) = \bra{\chi_{k'}}\hat{C}\ket{\chi_k} + \bra{\chi_{k'}} \hat{C}\, \hat{G}(z)\left(1+\hat{P}\right)\hat{C} \ket{\chi_k} \ \ \ ,
+\label{eq:D}
+\end{equation}
+where $\hat{G}$ is the resolvent of three nucleons and $\hat{P}$ is the sum of the two cyclic permutations. The operator
+$1+\hat{P}$ is three times the projector on antisymmetric states. The second term is the Fourier
+transform of a real time correlator. The matrix element of the free resolvent is
+$\bra{\chi_{k'}}\hat{G}_0(1+\hat{P})\ket{\chi_k} = I + B$, where $I$ is the loop of the pair, which is diagonal in $k$, and
+$B$ is the exchange of a nucleon. The sum over all orders of $\hat{V}$ gives
+\begin{equation}
+D = \left(C^{-1} - I - B\right)^{-1} = \left(\tau^{-1} - B\right)^{-1} \ \ \ , \ \ \ \tau = \left(C^{-1} - I\right)^{-1} \ \ \ .
+\label{eq:Dsum}
+\end{equation}
+Therefore, $D = \tau + \tau\, T\, \tau$ with $T = B + B\,\tau\, T$, which is the Skorniakov-Ter-Martirosian equation. The
+disconnected correlator $D_{disc}=\tau$ is obtained from Eq.~\eqref{eq:D} without $\hat{P}$ and with the
+interaction $\hat{V}_{12}$ alone. The amputated amplitude is
+\begin{equation}
+T(z) = \tau^{-1} \left(D - D_{disc}\right) \tau^{-1} \ \ \ .
+\label{eq:T}
+\end{equation}
+In the continuum the propagator of the pair is
+\begin{equation}
+\tau_k(z) = \frac{4\pi}{m} \left(\gamma - \sqrt{\frac{3k^2}{4}+\gamma^2-mz}\right)^{-1} \ \ \ ,
+\label{eq:tau}
+\end{equation}
+where $\gamma$ is the binding momentum of the deuteron. It has the pole $Z/(z-3k^2/4m)$ with the residue
+\begin{equation}
+Z = \frac{8\pi\gamma}{m^2} \ \ \ ,
+\label{eq:Z}
+\end{equation}
+which is the squared overlap of the operator with the deuteron. With the reduced mass $2m/3$, the scattering amplitude is
+\begin{equation}
+f = \frac{1}{k\cot\delta - ik} = -\frac{m}{3\pi}\, Z\, T_{kk}(z) \ \ \ , \ \ \ k^2 = \frac{4mz}{3} \ \ \ .
+\label{eq:f}
+\end{equation}
+The exchange of a nucleon in the S wave is
+\begin{equation}
+B_{k'k}(z) = -\frac{m\lambda}{k'k} \ln\frac{k'^2+k^2+k'k+\gamma^2-mz}{k'^2+k^2-k'k+\gamma^2-mz} \ \ \ ,
+\label{eq:B}
+\end{equation}
+with $\lambda=-\frac{1}{2}$ for the quartet and $\lambda=\frac{1}{4}$ for the element of the doublet with the pair $^3S_1$ on both sides.
+
+\section{Momentum of the energy}
+\label{sec:momentum}
+The momenta $k$ of the sources are real, and the momentum in Eq.~\eqref{eq:f} is complex for $\epsilon>0$. The amplitude cannot be interpolated
+from the real momenta as in the case of one pion exchange, since $B$ has a cut that begins at one third of the binding energy below the
+threshold. However, $B$ is known. The difference $T-B$ is interpolated with a polynomial in $k^2$ and $k'^2$, and $B$ at the
+momentum of the energy is added. In the continuum with six momenta below $0.35~\text{fm}^{-1}$, this gives $k\cot\delta$
+of the quartet with an error below $0.002~\text{fm}^{-1}$ at $E\leq1$~MeV and of $0.007~\text{fm}^{-1}$ at $2$~MeV for $\epsilon=1$~MeV.
+
+\section{Reduction on the lattice}
+\label{sec:lattice}
+The momenta are $k_n = n\pi/\rho_{max}$ with $\rho_{max}=\frac{3}{2}(R_{wall}+a)$, which is the largest distance for the center of mass at the
+origin. On the lattice the states $\ket{\chi_{k_n}}$ are not eigenstates of the pair and the nucleon, and $D_{disc}$ is not
+diagonal. The inverse of the propagator in Eq.~\eqref{eq:T} is replaced by the matrix
+\begin{equation}
+P = M\, D_{disc}^{-1} \ \ \ , \ \ \ T = P \left(D-D_{disc}\right) P^T \ \ \ ,
+\label{eq:P}
+\end{equation}
+where $M$ contains the overlaps of the functions in Eq.~\eqref{eq:chi}. The threshold is obtained from a linear fit of the poles of
+$D_{disc}$ as a function of $k^2$. Therefore, the energy of the deuteron, its overlap, and the energy of the center of mass
+are measured from correlators on the same lattice.
+
+\section{Coupling of a pair with angular momentum}
+\label{sec:coupling}
+The cutoffs $a$ and $l_{max}$ act on each nucleon and not on the relative motion. Therefore, the loop $I$ depends on the
+motion of the pair. With a coupling $C(r)$, the energy of the deuteron depends on the angular momentum $L$ of the pair about
+the origin. For two nucleons with $a=1$~fm at $r=4$~fm, the difference between $L=1$ and $L=0$ is $1.7$, $1.2$, and $0.8$~MeV for
+$l_{max}=10$, $20$, and $40$. This is not small compared with the binding energy. The contact interaction is diagonal in $L$, so that a
+coupling $C_L(r)$ can be used. It is determined for two nucleons without the penalty by the condition
+\begin{equation}
+\left(C_L(r)^{-1} - \hat{I}_L\right) j_L(Kr) = 0 \ \ \ \text{at} \ \ \ z = -\frac{\gamma^2}{m} + \frac{K^2}{4m} \ \ \ ,
+\label{eq:CL}
+\end{equation}
+with $K=0.2~\text{fm}^{-1}$. No quantity of three nucleons enters.
+
+\end{document}
