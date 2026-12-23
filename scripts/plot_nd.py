@@ -36,43 +36,55 @@ def main_rows(**select):
     return sorted(load("stage13_nd_results.csv", **dict(dict(a=2.0, l_max=12, m=4), **select)), key=lambda r: float(r["wall"]))
 
 
+def equal_momentum(target=0.325, width=0.015):
+    """The rows with a = 2 fm and l_max = 12 with the largest momentum equal to the target within the width, one for each wall."""
+    rows = [r for r in load("stage13_nd_results.csv", a=2.0, l_max=12) if abs(float(r["k_max"]) - target) < width]
+    return sorted(rows, key=lambda r: float(r["wall"]))
+
+
 def wall():
-    """k cot(delta) at E + i MeV and the scattering length as a function of the wall."""
+    """k cot(delta) at E + i MeV and the scattering length as a function of the wall, with the range of the numbers of momenta m >= 4."""
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 5))
     X = ThreeBody("quartet")
-    sets = ((dict(), "o", None, r"$a=2$, $l_{max}=12$"), (dict(l_max=16), "^", "none", r"$a=2$, $l_{max}=16$"),
-            (dict(a=1.5), "D", "none", r"$a=1.5$, $l_{max}=12$"))
+    sets = ((main_rows(), "o", None, -0.5, r"$m=4$"), (equal_momentum(), "s", None, 0.5, r"$k_{max}=0.32$"),
+            (main_rows(l_max=16), "^", "none", 1.2, r"$m=4$, $l_{max}=16$"), (main_rows(a=1.5), "D", "none", -1.2, r"$m=4$, $a=1.5$"))
+    for x, key, color, name in ((ax, "re_0.5", "darkcyan", r"$E=0.5$, "), (ax, "re_1", "darkorange", r"$E=1$, "), (bx, "a_fit", "darkcyan", "")):
+        for rows, mark, face, shift, label in sets:
+            if not rows:
+                continue
+            y = column(rows, key)
+            error = None
+            if mark != "s":
+                every = [column([q for q in load("stage13_nd_results.csv", **{c: float(r[c]) for c in ("a", "l_max", "wall")})
+                                 if int(q["m"]) >= 4], key) for r in rows]
+                error = [y - [v.min() for v in every], [v.max() for v in every] - y]
+            x.errorbar(column(rows, "wall") + shift, y, yerr=error, fmt=mark, color=color, mfc=face, capsize=3, label=name + label)
     for E, color in ((0.5, "darkcyan"), (1.0, "darkorange")):
         ax.axhline(X.k_cot_delta(E + 1j).real, color=color)
-        for select, mark, face, label in sets:
-            rows = main_rows(**select)
-            ax.plot(column(rows, "wall"), column(rows, f"re_{E:g}"), mark, color=color, mfc=face, label=f"E={E:g}, {label}")
     bx.axhline(X.scattering_length(), color="purple", label="STM")
     bx.axhline(column(load("stage13_nd_results.csv", a=0.0), "a_fit")[0], color="purple", ls="--", label="STM, fit")
-    for select, mark, face, label in sets:
-        rows = main_rows(**select)
-        bx.plot(column(rows, "wall"), column(rows, "a_fit"), mark, color="darkcyan", mfc=face, label=label)
     ax.set_ylabel(r"$k\,\cot\delta$")
+    ax.set_ylim(-0.23, -0.145)
     bx.set_ylabel(r"$a_{nd}$")
-    bx.set_ylim(4, 6)
+    bx.set_ylim(4.3, 5.9)
     for x in (ax, bx):
         x.set_xlabel("Wall")
-        x.legend(fontsize=8)
+        x.legend(fontsize=8, ncol=2, loc="upper right")
     return fig
 
 
 def phase():
-    """The phase shift at real energies from the fit of the effective range expansion."""
+    """The phase shift at real energies from the fit of the effective range expansion at equal k_max."""
     fig, ax = plt.subplots(figsize=(6, 4))
     X = ThreeBody("quartet")
-    E = np.linspace(0.02, 2.0, 60)
+    E = np.linspace(0.02, 1.5, 60)
     k = X.momentum(E).real
     ax.plot(E, np.degrees(np.arctan2(k, [X.k_cot_delta(e).real for e in E])) - 180, color="purple", label="STM")
     e = np.arange(0.1, 1.01, 0.1)
     k = X.momentum(e).real
-    for r, color, mark in zip([main_rows()[0], main_rows()[-1]], ("darkorange", "darkcyan"), ("^", "o")):
+    for r, color, mark in zip(equal_momentum(), COLORS, "o^Dsv"):
         y = -1/float(r["a_fit"]) + float(r["r_fit"])*k**2/2
-        ax.plot(e, np.degrees(np.arctan2(k, y)) - 180, mark, color=color, label=f"wall={r['wall']}")
+        ax.plot(e, np.degrees(np.arctan2(k, y)) - 180, mark, color=color, mfc="none", label=f"wall={r['wall']}")
     ax.set_xlabel(r"$E$")
     ax.set_ylabel(r"$\delta$ (degrees)")
     ax.legend()
@@ -88,6 +100,8 @@ def engine():
         ax.plot(column(rows, "dt"), column(rows, "err_T_0.5"), marker=mark, ls="--", color=color, label=rf"$N_r={n}$, $l_{{max}}={l}$")
     ax.set_xscale("log")
     ax.set_yscale("log")
+    ax.set_xticks([0.0025, 0.005, 0.01, 0.02], ["0.0025", "0.005", "0.01", "0.02"])
+    ax.minorticks_off()
     ax.set_xlabel(r"$\Delta t$")
     ax.set_ylabel(r"$|\Delta\, T|/|T|$")
     ax.legend(fontsize=8)

@@ -6,7 +6,8 @@ The files data/stage12_matrix_*.npz are read, and one row for each file and each
 data/stage13_nd_results.csv. Rows that are in the file are skipped. The scattering length and the effective range are fitted to
 k cot(delta) at E = 0.25, 0.5, 0.75, and 1 MeV with epsilon = 1 MeV. The rows with a = 0 contain the solution of the STM equation in
 place of the lattice. a_fit and r_fit are the results of the same fit, and a_true is the scattering length without a fit.
-The settled estimator uses m = 4, and the other values of m show the dependence on the interpolation. No operator is truncated.
+The settled estimator uses m = 4. The momenta are proportional to 1/(wall + a), so the largest momentum k_max decreases with the wall at
+fixed m, and the walls are also compared at equal k_max. No operator is truncated.
 """
 import sys
 from pathlib import Path
@@ -40,7 +41,7 @@ if __name__ == "__main__":
         a, l_max, wall, _ = path.stem.split("_")[2:]
         d = np.load(path)
         which = [int(np.argmin(abs(d["E"] - E))) for E in FIT]
-        for m in range(4, len(d["k"]) + 1):
+        for m in range(3, len(d["k"]) + 1):
             k, Z = d["k"][:m], d["Z"][:m]
             if Z.min() < 0.5:       # the pole of the pair and the nucleon was not found
                 continue
