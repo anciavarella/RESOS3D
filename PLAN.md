@@ -1058,6 +1058,46 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
    each run. This does not satisfy `omega >> epsilon`, and it is chosen since the errors decrease with `omega`. The amplitude at the fixed momenta is the main result.
 4. The interpolation to the momentum of the energy is improved before `k cot(delta)` is quoted. The test of the cutoff `l <= Lambda r` and the doublet channel follow.
 
+### Results of Stage 12, second part (branch `stage-12b-nd-interpolation`)
+
+- Interpolation to the momentum of the energy (`on_shell_exchange` in `rlm3d/nd_estimator.py`). A polynomial in `k^2` converges only for `k` below about the binding
+  momentum of the deuteron (0.23 fm^-1), and the momenta of the lattice are larger. In `T - B` every external momentum enters through the exchange `B(k, q)`. The remainder is
+  therefore expanded in these functions with `q` equal to the momentum of the energy, 0, and 0.3 fm^-1, and the coefficients are not taken from the STM equation. The nodes were chosen with the exact amplitude
+  before the lattice was used. For the exact amplitude at 0.5 and 1 MeV the error is below 0.0025 fm^-1, and that of the polynomial is 0.003 to 0.011 fm^-1.
+- `k cot(delta)` in fm^-1 with `Z` of the lattice, `omega = 1 MeV`, and `epsilon = 1 MeV` (`scripts/nd_phase.py`, `data/stage12_matrix_*.npz`). The amplitudes are converged in the Lanczos steps.
+
+  | `a` (fm) | `l_max` | wall (fm) | 0.5 MeV | 1 MeV |
+  |---|---|---|---|---|
+  | 2 | 8 | 18 | -0.183+0.029i | -0.172+0.033i |
+  | 2 | 12 | 18 | -0.183+0.027i | -0.171+0.031i |
+  | 1.5 | 12 | 18 | -0.183+0.026i | -0.172+0.028i |
+  | 2 | 12 | 24 | -0.190+0.011i | -0.183+0.019i |
+  | exact | | | -0.199+0.004i | -0.195+0.006i |
+
+  The results of the other nodes and of the polynomial differ by up to 0.015 fm^-1 for the wall at 18 fm and 0.008 fm^-1 at 24 fm. The real part at the settled size is 4 to 7 percent from the exact value. The
+  imaginary part should be small, and it measures the remaining error. An error of 5 percent of the amplitude changes `k cot(delta)` by
+  about 0.014 fm^-1. Therefore, the error of the amplitude and not the interpolation is the main error, and the wall has the largest effect at these parameters.
+- Six momenta were computed for the wall at 24 fm. The energy of the sixth one was not found (`Z` is 0.05 of the continuum), and only the first four are used in the interpolation. The linear fit of the
+  threshold contains all six, which changes it by 0.014 MeV.
+- Cutoff `l <= min(l_max, Lambda r)` (`allowed` in `rlm3d/pair_coupling.py`, `scripts/scan_triton.py --cutoff`, `data/stage12_triton_cutoff.csv`). The couplings `C(L, r_n)` are computed with the same cutoff. The table
+  contains the triton for `omega = 4 MeV`. The ratio of the penalty should be 1, and no level is expected below 6.26 MeV above the triton.
+
+  | `Lambda` (fm^-1) | `a` (fm) | wall (fm) | ratio | first false level (MeV) |
+  |---|---|---|---|---|
+  | 2 | 2 | 8 | 1.42 | 1.2 |
+  | 2 | 1.5 | 7.5 | 1.47 | 2.6 |
+  | 2 | 1.5 | 9 | 1.47 | 2.6 |
+  | 2 | 1 | 6 | 1.44 | 4.3 |
+  | 2.25 | 0.75 | 6 | 1.46 | 4.2 |
+  | 3 | 2 | 8 | 1.29 | 1.2 |
+  | 3 | 1.5 | 7.5 | 1.45 | 2.7 |
+  | 3 | 1 | 6 | 1.37 | 4.5 |
+
+  The couplings `C` for small `L` and `D` depend less on the radius than with a single `l_max`, and `D(r_1)` stays positive. However, the center of mass is not separated. The ratio is farther from 1 than with a single `l_max`, and the false
+  level depends on `a` and not on `Lambda`. It increases as `a` is reduced to 1 fm, and it does not increase further at 0.75 fm. The criterion of 5 percent is not satisfied. The single `l_max` stays the settled choice.
+- Not done. The doublet channel is not started, since the center of mass of three nucleons at short distance is not under control with either cutoff. The mixing with excited states of the center of mass
+  has not been studied for three nucleons.
+
 ### Stage 13. Neutron-deuteron scattering, results (branch `stage-13-nd-results`)
 
 - The phase shift of the quartet channel below breakup and its scattering length, and the same quantities in the

@@ -98,6 +98,15 @@ threshold. However, $B$ is known. The difference $T-B$ is interpolated with a po
 momentum of the energy is added. In the continuum with six momenta below $0.35~\text{fm}^{-1}$, this gives $k\cot\delta$
 of the quartet with an error below $0.002~\text{fm}^{-1}$ at $E\leq1$~MeV and of $0.007~\text{fm}^{-1}$ at $2$~MeV for $\epsilon=1$~MeV.
 
+The polynomial converges only for momenta below about $\gamma$, and most momenta on the lattice are larger. In $T-B = B\tau B + B\tau B\tau B+\ldots$, every external momentum
+enters through $B$. Therefore, the remainder has the form
+\begin{equation}
+T_{k'k}-B_{k'k} = \sum_{ij} B_{k'q_i}\, m_{ij}\, B_{q_jk} \ \ \ ,
+\label{eq:separable}
+\end{equation}
+where the coefficients $m_{ij}$ are fitted. The momenta $q_i$ are the momentum of the energy, at which $\tau$ has its pole, $0$, and $0.3~\text{fm}^{-1}$. For the
+momenta of the lattice with a wall at $18$ and $24$~fm, this reproduces $k\cot\delta$ of the exact amplitude with an error below $0.0025~\text{fm}^{-1}$ at $0.5$ and $1$~MeV.
+
 \section{Reduction on the lattice}
 \label{sec:lattice}
 The momenta are $k_n = n\pi/\rho_{max}$ with $\rho_{max}=\frac{3}{2}(R_{wall}+a)$, which is the largest distance for the center of mass at the
