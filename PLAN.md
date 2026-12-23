@@ -59,7 +59,7 @@ Each session updates the line of its stage on its branch.
   2026-12-23.
 - Stage 12 (estimator for neutron-deuteron scattering). The estimator, tests, and scans for the quartet channel were completed
   on 2026-12-23 on the branch `stage-12-nd-estimator` (section "Results of Stage 12"). The doublet channel is not
-  started. The proposal is to be settled by Anthony.
+  started. The proposal was accepted on 2026-12-23, and the remaining steps are done on the branch `stage-12b-nd-interpolation`.
 - Stages 11 and 13 (triton with the propagation, and results for neutron-deuteron scattering). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -1050,7 +1050,7 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
   the dependence on `a` is not tested for the wall at 24 fm. The amplitudes of the table were checked with 300 to 420 steps, except for `a = 1 fm`.
 - Not done. The mixing with excited states of the center of mass, the doublet channel, and the test of the cutoff `l <= Lambda r`.
 
-**Proposal (to be settled by Anthony).**
+**Decisions (accepted by Anthony on 2026-12-23).**
 
 1. The coupling `C(L, r_n)` is used for three nucleons. The settled `C(r_n)` is kept for the results with two nucleons.
 2. The estimator uses `Z` measured on the lattice (`overlap` in `rlm3d/nd_estimator.py`).
