@@ -12,7 +12,7 @@ c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), the results
 milestone (Stage 6, `writeup/milestone_note.tex`), the exact reference and the estimators with one
 pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), the propagation with one pion
 exchange (Stage 8), the results with one pion exchange (Stage 9,
-`writeup/ope_results_note.tex`), and the exact reference for three nucleons (Stage 10). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
+`writeup/ope_results_note.tex`), and the exact reference for three nucleons (Stage 10), and the estimator for neutron-deuteron scattering (Stage 12, `writeup/nd_estimator_note.tex`). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
 further commands to the list below when they are introduced. Each open decision below is settled
 with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for him.
 
@@ -48,6 +48,8 @@ All commands are run from the root of the repository.
   `python scripts/plot_ope_results.py` draws the figures and does not overwrite existing files.
 - `python scripts/scan_triton.py FORM A_FM L_MAX [options]` tunes the three-body coupling of the triton in the exact
   reference (`constant`, `profile`, or `raw`) and appends to `data/stage10_triton.csv`.
+- `python scripts/scan_nd.py COUPLING A_FM L_MAX WALL [options]` computes the neutron-deuteron amplitude of the quartet
+  channel (`pair` or `radial` coupling) and appends to `data/stage12_nd.csv`.
 - `python scripts/scan_three_body_cutoff.py A_FM L_MAX [--wall W]` computes the three-body coupling at the first radius
   and appends to `data/stage10_cutoff.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
@@ -300,6 +302,8 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
+- Neutron-deuteron scattering (`PLAN.md`, "Results of Stage 12"). The open points are the coupling `C(L, r_n)` for three
+  nucleons (`rlm3d/pair_coupling.py`), the parameters of the quartet channel, and the order of the remaining checks.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
