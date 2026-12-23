@@ -73,6 +73,7 @@ All commands are run from the root of the repository.
   evolution and appends to `data/explore_dd_factorized.csv`. The part `counts` writes the numbers of coefficients.
 - `python scripts/measure_dd_integral.py A_FM N_R L_MAX [options]` solves the integral equation in time for two deuterons with `S = 2` and appends to `data/explore_dd_integral.csv`.
 - `python scripts/dd_trap.py A_FM N_R L_MAX --trap W` computes their scattering length from the energy in a harmonic trap and appends to `data/explore_dd_trap.csv`.
+- `python scripts/measure_dd.py A_FM N_R L_MAX [options]` propagates the product of four operators `c` for two deuterons with `S = 2` with the cutoff `delta` and appends to `data/explore_dd_propagation.csv`.
 - `python scripts/ope_separable.py` computes the number of separable terms of one pion exchange and appends to `data/explore_ope_separable.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
@@ -341,7 +342,7 @@ Each of these is settled with Anthony at the stage named, and the outcome is rec
 
 - Deuteron-deuteron scattering (`PLAN.md`, "Four nucleons, exploratory calculations"). The product of separately evolved operators `c(t)` with a cutoff below
   four annihilation operators does not give the connected correlator. An integral equation for the
-  amplitude with one pair at a point (`rlm3d/dd_integral.py`) gives it for contact interactions with `S = 2`. The LSZ reduction, the form with one pion exchange, the channel, the method for the exact reference, and the treatment of the inelastic channels are open.
+  amplitude with one pair at a point (`rlm3d/dd_integral.py`) gives it for contact interactions with `S = 2`. The propagation of the product `c c c c` with a cutoff is a sparse state vector and stores about 90 percent of the coefficients for an error of 1 percent (`rlm3d/dd_propagation.py`). The LSZ reduction, the form with one pion exchange, the channel, the method for the exact reference, and the treatment of the inelastic channels are open.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The

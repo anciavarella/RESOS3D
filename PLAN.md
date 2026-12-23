@@ -1433,8 +1433,38 @@ equation is not a propagation of operators and does not measure the accuracy or 
 - On the lattice no amplitude was obtained. The values change strongly with `N_r` and with the interpolation in the momentum. The energy of a deuteron depends on the angular momentum `L` of its
   center of mass. For `a = 2 fm`, `N_r = 10`, and `l_max = 4` the lowest energy is -2.63 MeV for `L = 0`, in place of -2.22 MeV.
 
-The proposed next step, which is not decided, is the propagation of the product of four operators `c` in the basis `{1, c, c^dag, c^dag c}` with the cutoff `delta`. The error of the
-connected correlator and the number of stored terms would be measured, and the integral equation would be used only as a reference.
+Anthony chose to continue with the propagation of the product of four operators `c` (next section).
+
+### Propagation of the product of four annihilation operators (2026-12-23)
+
+The code is `rlm3d/dd_propagation.py`, with `tests/test_dd_propagation.py`, `scripts/measure_dd.py`, and `data/explore_dd_propagation.csv`. `<0| O(t)` is propagated with the fast engine for `S = 2`, `omega = 0`, and `C(L, r_n)`.
+
+**Relation to a state vector.** The stored products are `c c c c`, and their coefficients are the amplitudes of the bra `<0| O(t)` in the space of four nucleons. Without a cutoff this is the evolution of a state vector in one sector of fixed
+particle number, as stated in "Results of Stage 5". With the cutoff it is a sparse state vector with amplitude truncation. It is not a test of the propagation of Majorana monomials or of an operator that contains `c^dag`.
+
+**Tests.** The correlators agree with all amplitudes of `FourNucleons` with and without the exchange and with `omega = 4 MeV` (`1e-9`), and with the integral equation (`1e-4`). The disconnected correlator from two separate evolutions of `c c` agrees with the
+propagation in the space of four nucleons at equal `dt` (`1e-11`), and the error of `dt` is quadratic. The Fourier transform of the connected correlator at the threshold has an error of at most 1.2 percent for `dt = 0.01 MeV^-1`, for the sizes `N_r = 4` and 6 with `l_max = 1` and `N_r = 4` with `l_max = 2`.
+
+**Number of coefficients.** `a = 2 fm`, `dt = 0.01`, `T = 1 MeV^-1`, and `epsilon = 4 MeV`. The cutoff is applied after every Trotter step. The table gives the largest number of stored coefficients divided by the number of coefficients that are allowed by the symmetries,
+for an error of 10 and 1 percent of the Fourier transform of the connected correlator at the threshold (interpolated in `delta`).
+
+| `l_max` | `N_r` | allowed coefficients | 10 percent | 1 percent |
+|---|---|---|---|---|
+| 1 | 4 | 2.1e3 | 0.77 | 0.95 |
+| 1 | 6 | 1.1e4 | 0.56 | 0.96 |
+| 1 | 8 | 3.6e4 | 0.57 | 0.94 |
+| 1 | 10 | 9.0e4 | 0.38 | 0.93 |
+| 1 | 12 | 1.9e5 | 0.32 | 0.91 |
+| 2 | 4 | 3.4e4 | 0.72 | 0.91 |
+| 2 | 6 | 1.8e5 | 0.74 | 0.93 |
+| 2 | 8 | 5.6e5 | 0.58 | 0.91 |
+| 3 | 4 | about 2.5e5 | about 0.6 | about 0.9 |
+
+- For an error of 1 percent about 90 percent of the coefficients or more are required at every size. For 10 percent the fraction decreases with `N_r`, but the number of coefficients increases. Therefore, the cutoff does not reduce the cost by an order of magnitude at these sizes.
+- For `l_max = 3` the column `nonzero` of the file contains 5.1e5 coefficients, and about half of them are rounding errors that are forbidden by a symmetry. The fractions in the table are corrected by a factor of two.
+- The cutoff after every rotation requires more coefficients than the cutoff after every step at equal error, and its error increases if `dt` is reduced at fixed `delta`.
+- If the disconnected correlator is propagated with the same cutoff in place of the exact one, the errors do not cancel. For small `delta` the error is larger by a factor of about 2 to 8.
+- The error at a fixed energy does not include the error from `T`, `N_r`, and `l_max`. These sizes do not give a phase shift.
 
 ## After the milestone (not planned in detail)
 
