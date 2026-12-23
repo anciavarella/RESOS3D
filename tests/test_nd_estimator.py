@@ -51,8 +51,8 @@ def test_lanczos():
     assert np.allclose(x, w @ np.linalg.solve(z*np.eye(60) - H, v), rtol=1e-6)
 
 
-def small(n_r=4, l_max=2, a=2.0):
-    p = Params(a=a, n_r=n_r, l_max=l_max, omega=4.0, c_s=-300.0, c_t=0.0, n_nucleons=3)
+def small(n_r=4, l_max=2, a=2.0, omega=4.0):
+    p = Params(a=a, n_r=n_r, l_max=l_max, omega=omega, c_s=-300.0, c_t=0.0, n_nucleons=3)
     N = NeutronDeuteron(p, np.arange(1, 3)*np.pi/(1.5*(n_r + 1)*a))
     return N.set_coupling(pair_couplings(p, E_DEUTERON))
 
@@ -81,3 +81,21 @@ def test_amplitude():
     assert abs(e_0 - E_DEUTERON) < 0.7 and 0.6 < slope < 1.1
     ratio = N.amplitude(-1 + 1j, e_0)/X.amputated(N.k, N.k, -1 + 1j)
     assert np.abs(ratio - 1).max() < 0.25
+
+
+def test_operators():
+    """A pair of finite size gives the amplitude of the contact operator on shell if l_max resolves the center of mass."""
+    X, on_shell_ratio = ThreeBody("quartet", n=100), {}
+    for omega in (4.0, 1.0):
+        N = small(9, 3, 2.0, omega).run(140)
+        e_0, _ = N.threshold(X, E_DEUTERON)
+        E = N.level(0, e_0, N.poles(X, E_DEUTERON).real[0] + E_DEUTERON - e_0)
+        R = N.run_operator(N.extended_pairs(-10 + 1.5*omega), 140)
+        ratio = [N.operator_amplitude(E + 1j*q, e_0, R)[0, 0]/N.amplitude(E + 1j*q, e_0)[0, 0] - 1 for q in (0.25, 0.5)]
+        assert abs(ratio[1]) > 0.1                                      # the operators differ away from the shell
+        on_shell_ratio[omega] = abs(2*ratio[0] - ratio[1])
+    assert on_shell_ratio[1.0] < 0.02 < 0.1 < on_shell_ratio[4.0]
+    # the general formula reproduces the amplitude of the contact operator, whose term without propagation is zero here
+    R = N.run_operator(N.sources, 140)
+    mixed = np.array([resolvent(c, 1 + 1j + e_0 + 1.5) for c in R[1]]).T
+    assert np.allclose(mixed[:2] + N.contact, N.propagators(1 + 1j, e_0)[1]) and np.allclose(mixed[:2], mixed[2:])

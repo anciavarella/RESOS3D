@@ -142,6 +142,66 @@ class NeutronDeuteron:
             loop, norm = loop.sum(axis=0), norm.sum(axis=0)
         return -norm*self.measure/loop
 
+    # other interpolating operators -----------------------------------------------------------------
+
+    def extended_pairs(self, energies, rtol=1e-8):
+        """The states (e_i - H_0)^-1 C|F_i>, i.e. a pair of finite size and a nucleon, one for each momentum.
+
+        H_0 contains the kinetic energy and the penalty. The energies are absolute and below all levels of H_0. At the
+        energy of the deuteron and the nucleon the state is the product of the deuteron on the lattice, the nucleon, and
+        the 0s state of the center of mass. At a lower energy the pair is smaller than the deuteron.
+        """
+        T, out = self.T, []
+        for e, v in zip(np.broadcast_to(energies, len(self.k)), self.sources):
+            d = 1/(T.diagonal() - e)
+            x, info = cg(LinearOperator((T.dim,)*2, matvec=lambda x: T.apply(x.ravel(), 0) - e*x.ravel(), dtype=float),
+                         -v, rtol=rtol, maxiter=5000,
+                         M=LinearOperator((T.dim,)*2, matvec=lambda x: d*x.ravel(), dtype=float))
+            if info:
+                raise RuntimeError("the energy is not below the levels without the contact interaction")
+            out.append(x)
+        return np.array(out)
+
+    def run_operator(self, S, n_steps):
+        """The Lanczos recursions for the sources S of another operator, and their overlaps with C|F_k>."""
+        T, both = self.T, np.concatenate([S, self.sources])
+        return ([lanczos(lambda x: T.antisymmetrize(T.apply(x)), T.antisymmetrize(v), S, n_steps) for v in S],
+                [lanczos(lambda x: T.apply(x, 1), v, both, n_steps) for v in S])
+
+    def operator_amplitude(self, E, e_0, recursions, n=None):
+        """T(k', k; E) from the sources S of run_operator.
+
+        With X = <F|C G_12(E)|S> the amplitude is M X^-T (D^S - D^S_disc) X^-1 M, and X = D_disc for the source C|F_k>.
+        The amplitude depends on the operator by terms proportional to E - E_k, which are zero on shell.
+        """
+        z, m = E + e_0 + 1.5*self.p.omega, len(self.k)
+        full = 3*np.array([resolvent(c, z, n) for c in recursions[0]]).T
+        disc = np.array([resolvent(c, z, n) for c in recursions[1]]).T
+        P = np.linalg.solve(disc[m:], self.norm)
+        T = P.T @ (full - disc[:m]) @ P
+        return (T + T.T)/2
+
+    def overlap(self, bound):
+        """Overlap Z of the pair operator with the deuteron on the lattice for each momentum.
+
+        bound contains the states of extended_pairs at the energies of poles. In the continuum the result is overlap of
+        ThreeBody, and it is larger if l_max does not resolve the pair at a distance from the origin.
+        """
+        return np.einsum('ij,ij->i', bound, self.sources)**2/np.einsum('ij,ij->i', bound, bound)/np.diag(self.norm)
+
+    def level(self, i, e_0, start, eps=0.5, h=0.02, n_iter=10):
+        """Energy at which the diagonal element i of M D_disc^-1 M is zero, from its value and slope at a distance eps.
+
+        It is the energy of the deuteron and the nucleon with the momentum k_i on the lattice relative to e_0.
+        """
+        def f(E):
+            return (self.norm @ np.linalg.solve(self.propagators(E, e_0)[1], self.norm))[i, i]
+        E = start
+        for _ in range(n_iter):
+            z = E + 1j*eps
+            E = (z - 2*h*f(z)/(f(z + h) - f(z - h))).real
+        return E
+
     # LSZ reduction -------------------------------------------------------------------------------------
 
     def poles(self, exact, e_d, E=-1 + 1j):
