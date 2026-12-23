@@ -4,7 +4,7 @@ import pytest
 
 from rlm3d.basis import Params
 from rlm3d.exact2b import RelativeBasis
-from rlm3d.nd_estimator import NeutronDeuteron, lanczos, on_shell, resolvent
+from rlm3d.nd_estimator import NeutronDeuteron, lanczos, on_shell, on_shell_exchange, resolvent
 from rlm3d.pair_coupling import pair_couplings, pair_loops
 from rlm3d.three_body_continuum import ThreeBody
 from rlm3d.tuning import E_DEUTERON
@@ -31,6 +31,17 @@ def test_interpolation():
     X, E = ThreeBody("quartet", n=100), 1 + 1j
     k = 0.35*np.cos((2*np.arange(6) + 1)*np.pi/24)
     assert abs(on_shell(k, E, X, X.amputated(k, k, E)) - X.k_cot_delta(E)) < 3e-3
+
+
+def test_interpolation_exchange():
+    """The functions of the exchange are more accurate than the polynomial for the momenta of the lattice."""
+    X = ThreeBody("quartet", n=100)
+    for wall, n in ((18, 4), (24, 4), (24, 6)):
+        k = np.arange(1, n + 1)*np.pi/(1.5*(wall + 2))
+        for E in (0.5 + 1j, 1 + 1j):
+            T, target = X.amputated(k, k, E), X.k_cot_delta(E)
+            error = abs(on_shell_exchange(k, E, X, T) - target)
+            assert error < 2.5e-3 and error < abs(on_shell(k, E, X, T) - target)
 
 
 def test_pair_loops():
