@@ -4,11 +4,12 @@
 
 FORM is constant, profile (D(r_n) from the condition for the 0s state of the center of mass, where it is
 positive), or raw (the same condition at all radii where the 0s state is above the floor). The results are
-appended to data/stage10_triton.csv, and items that are in the file are skipped. The two-body couplings
+appended to data/stage11_triton.csv, and items that are in the file are skipped. The two-body couplings
 are those of three_nucleon_couplings, and D is tuned to -8.482 MeV. With --pair the couplings C(L, r_n) of
-pair_coupling.py are used, and the results are appended to data/stage12_triton.csv. With --cutoff
+pair_coupling.py are used, and the results are appended to data/stage11_triton_pair.csv. With --cutoff
 the angular momenta are restricted to l <= min(L_MAX, LAMBDA r), with LAMBDA in fm^-1, the couplings C(L, r_n) are used, and the
-results are appended to data/stage12_triton_cutoff.csv. No operator is truncated.
+results are appended to data/stage11_triton_cutoff.csv. No operator is truncated. The files data/stage10_triton.csv, data/stage12_triton.csv, and
+data/stage12_triton_cutoff.csv contain results of the forms profile and raw with a wrong weight of the point states (profile_at in exact3b.py).
 
 energy        lowest level minus 3 omega/2 in MeV
 cm_ratio      expectation value of the center-of-mass penalty divided by 3 omega/4, which is 1 for the 0s state
@@ -49,9 +50,9 @@ if __name__ == "__main__":
     ap.add_argument("--cutoff", type=float)
     args = ap.parse_args()
     item = dict(form=args.form, a=args.a, l_max=args.l_max, omega=args.omega, wall=args.wall, floor=args.floor)
-    name = "stage12_triton" if args.pair else "stage10_triton"
+    name = "stage11_triton_pair" if args.pair else "stage11_triton"
     if args.cutoff is not None:
-        item["cutoff"], name = args.cutoff, "stage12_triton_cutoff"
+        item["cutoff"], name = args.cutoff, "stage11_triton_cutoff"
     out = ResultsFile(ROOT/f"data/{name}.csv", list(item))
     if out.has(item):
         sys.exit()

@@ -226,10 +226,11 @@ class Compiled(NamedTuple):
 class NucleonBasis:
     """All states c^dag_{m_1} ... c^dag_{m_A} |0> of one sector, with m_1 < ... < m_A.
 
-    The sector is given by any set of A modes that belongs to it.
+    The sector is given by any set of A modes that belongs to it. If mask is given, only the states with modes
+    for which it is True are included, and the terms must not contain other modes.
     """
 
-    def __init__(self, p, modes, max_states=200_000_000):
+    def __init__(self, p, modes, max_states=200_000_000, mask=None):
         self.p, self.A = p, len(modes)
         self.codes = quantum_number_codes(p)
         self.target = int(self.codes[list(modes)].sum())
@@ -239,23 +240,30 @@ class NucleonBasis:
         if math.comb(p.n_modes, self.A) > 100*max_states:
             raise RowBudgetExceeded(math.comb(p.n_modes, self.A), max_states, 0)
         self.states, _ = subsets(p.n_modes, self.A, self.codes, self.target)
+        self.mask = mask
+        if mask is not None:
+            self.states = self.states[mask[self.states].all(axis=1)]
         self.dim = len(self.states)
         self.keys = _keys(self.states, self.bits)
+
+    def index(self, modes):
+        """Row of the state with these increasing modes."""
+        i = _find(self.keys, _key(np.array(modes), self.bits))
+        if i < 0:
+            raise ValueError(f"the modes {tuple(modes)} are not a state of the sector")
+        return i
 
     def vector(self, source):
         """Real vector of sum s c^dag_{m_1} ... c^dag_{m_A} |0> with increasing modes."""
         v = np.zeros(self.dim)
         for modes, s in source.items():
-            i = _find(self.keys, _key(np.array(modes), self.bits))
-            if i < 0:
-                raise ValueError(f"the modes {modes} are not a state of the sector")
-            v[i] = s
+            v[self.index(modes)] = s
         return v
 
     def pairs(self, terms, max_pairs=1_500_000_000):
-        """Arrays (start, I, J) for a list of terms, which may contain one- and two-body terms."""
+        """Arrays (start, I, J) for a list of terms, which may contain one-, two-, and three-body terms."""
         parts, order = [], []
-        for n in (1, 2):
+        for n in (1, 2, 3):
             ids = [k for k, t in enumerate(terms) if len(t.cre) == n]
             if not ids or n > self.A:
                 order += ids
@@ -263,6 +271,9 @@ class NucleonBasis:
                 parts[-1] += (np.zeros(0, np.int32),)
                 continue
             spec, c = subsets(self.p.n_modes, self.A - n, self.codes)
+            if self.mask is not None:
+                use = self.mask[spec].all(axis=1)
+                spec, c = spec[use], c[use]
             by_code = np.argsort(c, kind="stable")
             spec, c = spec[by_code], c[by_code]
             cre, ann = (np.array([getattr(terms[k], x) for k in ids], np.int64) for x in ("cre", "ann"))
@@ -279,14 +290,13 @@ class NucleonBasis:
                 raise ValueError("a term connects two sectors")
             parts.append((start, I, J))
             order += ids
-        offset = len(parts[0][1])
-        start = np.concatenate([parts[0][0][:-1], parts[1][0] + offset])
-        return (np.array(order), start, np.concatenate([parts[0][1], parts[1][1]]),
-                np.concatenate([parts[0][2], parts[1][2]]))
+        offset = np.cumsum([0] + [len(x[1]) for x in parts])
+        start = np.concatenate([x[0][:-1] + q for x, q in zip(parts, offset)] + [offset[-1:]])
+        return np.array(order), start, np.concatenate([x[1] for x in parts]), np.concatenate([x[2] for x in parts])
 
-    def hamiltonian(self):
+    def hamiltonian(self, terms=None):
         """Sparse Hamiltonian of the sector in MeV, for the exact evolution in continuous time."""
-        terms = hamiltonian_terms(self.p)
+        terms = hamiltonian_terms(self.p) if terms is None else terms
         order, start, I, J = self.pairs(terms)
         h = np.repeat([terms[k].coef for k in order], np.diff(start))
         off = np.repeat([not terms[k].diagonal for k in order], np.diff(start))

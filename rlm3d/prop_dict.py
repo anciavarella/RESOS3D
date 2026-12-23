@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from .majorana import expand, vacuum_pair_value
+from .majorana import _phase_exponent, expand, vacuum_state_value
 from .records import (PropagationStopped, RowBudgetExceeded, TimeBudgetExceeded,
                       TruncationRecord)
 
@@ -36,7 +36,7 @@ def to_tuple(mask):
 
 
 class Generator(NamedTuple):
-    """One rotation exp(-i theta Gamma_Q) for |Q| = 2 or 4."""
+    """One rotation exp(-i theta Gamma_Q) for |Q| = 2, 4, or 6."""
     mask: int
     below: int      # the parity of the overlap with this mask is the parity of inv(Q, A)
     quartic: bool
@@ -48,17 +48,18 @@ def make_generator(Q, theta):
     below = 0
     for q in Q:
         below ^= (1 << q) - 1
-    if len(Q) not in (2, 4):
-        raise ValueError("only quadratic and quartic generators occur")
+    if len(Q) not in (2, 4, 6):
+        raise ValueError("only generators with 2, 4, or 6 indices occur")
     return Generator(to_mask(Q), below, len(Q) == 4, math.cos(2*theta), math.sin(2*theta))
 
 
 def partner_sign(g, A, B):
-    """Sign s of Eq. (rotation) for the monomial A of even length with the partner B.
+    """Sign s of Eq. (rotation) for the monomial A with the partner B.
 
-    The factor i^(e+1) is -1 if the length is unchanged or increases, and +1 if it decreases.
+    The factor i^(e+1) is real, where e contains the phases in the definition of the three monomials.
     """
-    sign = 1 if B.bit_count() < A.bit_count() else -1
+    e = _phase_exponent(g.mask.bit_count()) + _phase_exponent(A.bit_count()) - _phase_exponent(B.bit_count())
+    sign = 1 if (e + 1) % 4 == 0 else -1
     return -sign if (A & g.below).bit_count() & 1 else sign
 
 
@@ -99,22 +100,24 @@ def normalized_source(source):
 
 
 def initial_operator(source):
-    """O for the source O^dag = sum s_ab c^dag_a c^dag_b with real s_ab."""
+    """O for the source O^dag = sum s c^dag_{m_1} c^dag_{m_2} ... with real coefficients s."""
     out = {}
-    for (a, b), s in source.items():
-        expand(s, [], [b, a], out)
+    for modes, s in source.items():
+        expand(s, [], list(modes[::-1]), out)
     return {to_mask(A): x for A, x in out.items() if x != 0}
 
 
 class Readout:
     """sum_A o_A <0| Gamma_A O^dag |0> (Eq. readout) for a source O^dag.
 
-    Only monomials with exactly two singly occupied modes contribute. Each doubly occupied mode gives
-    the factor -1, so the value for the two single indices is stored and used again.
+    Only monomials with exactly A singly occupied modes contribute, where A is the number of nucleons. Each doubly
+    occupied mode gives the factor -1 if A is even and +1 if A is odd, so the value for the single indices is
+    stored and used again.
     """
 
     def __init__(self, source, n_modes):
         self.source = source
+        self.A = len(next(iter(source)))
         self.even = sum(1 << 2*j for j in range(n_modes))
         self.values = {}
 
@@ -123,22 +126,23 @@ class Readout:
         return (A ^ (A >> 1)) & self.even
 
     def _value(self, A):
-        pair = to_tuple(A)
-        a, b = (x//2 for x in pair)
-        return self.source.get((a, b), 0.0)*vacuum_pair_value(pair, a, b)
+        single = to_tuple(A)
+        modes = tuple(x//2 for x in single)
+        s = self.source.get(modes, 0.0)
+        return s*vacuum_state_value(single, modes) if s else 0.0
 
     def __call__(self, op):
         total = 0j
         for A, x in op.items():
             s = self.singles(A)
-            if s.bit_count() != 2:
+            if s.bit_count() != self.A:
                 continue
             pair = A & (s | s << 1)
             v = self.values.get(pair)
             if v is None:
                 v = self.values[pair] = self._value(pair)
             if v:
-                total += -v*x if (A.bit_count() - 2) & 2 else v*x
+                total += -v*x if self.A % 2 == 0 and (A.bit_count() - self.A) & 2 else v*x
         return total
 
 

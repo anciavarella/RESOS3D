@@ -115,6 +115,21 @@ def vacuum_value(A):
     return (-1)**(len(A)//2)
 
 
+def vacuum_state_value(A, modes):
+    """<0| Gamma_A c^dag_{m_1} c^dag_{m_2} ... |0> for any number of different modes, from the action on the states."""
+    occupied, value = set(), 1 + 0j
+    for j in reversed(modes):
+        value *= (-1)**sum(k < j for k in occupied)
+        occupied.add(j)
+    for x in reversed(A):       # gamma_{2j} = c + c^dag and gamma_{2j+1} = -i (c - c^dag)
+        j = x//2
+        value *= (-1)**sum(k < j for k in occupied)
+        if x % 2:
+            value *= -1j if j in occupied else 1j
+        occupied ^= {j}
+    return 0 if occupied else value*_I_POW[_phase_exponent(len(A))]
+
+
 def vacuum_pair_value(A, a, b):
     """<0| Gamma_A c^dag_a c^dag_b |0>, used in the readout of the correlator (Eq. readout).
 

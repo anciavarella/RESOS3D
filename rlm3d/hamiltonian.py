@@ -23,7 +23,8 @@ class FermionTerm(NamedTuple):
     With cre = (i,) and ann = (j,) the term is coef (c^dag_i c_j + h.c.), and with cre = (a, b) and
     ann = (c, d) it is coef (c^dag_a c^dag_b c_d c_c + h.c.). The Hermitian conjugate is not added
     if cre is equal to ann, so these terms are coef n_i and coef n_a n_b. The indices satisfy a < b,
-    c < d, and cre <= ann.
+    c < d, and cre <= ann. Three-body terms have three increasing modes in cre and in ann, with the
+    operators of ann in the opposite order.
     """
     coef: float
     cre: tuple
