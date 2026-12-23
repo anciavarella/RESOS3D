@@ -12,7 +12,8 @@ c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), the results
 milestone (Stage 6, `writeup/milestone_note.tex`), the exact reference and the estimators with one
 pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), the propagation with one pion
 exchange (Stage 8), the results with one pion exchange (Stage 9,
-`writeup/ope_results_note.tex`), the exact reference for three nucleons (Stage 10), and the estimator for neutron-deuteron scattering (Stage 12, `writeup/nd_estimator_note.tex`). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
+`writeup/ope_results_note.tex`), the exact reference for three nucleons (Stage 10), the estimator for neutron-deuteron scattering (Stage 12, `writeup/nd_estimator_note.tex`), and the results in its quartet
+channel (Stage 13, `writeup/nd_results_note.tex`). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
 further commands to the list below when they are introduced. Each open decision below is settled
 with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for him.
 
@@ -59,6 +60,10 @@ All commands are run from the root of the repository.
   operators, computes the overlap with the deuteron on the lattice, and appends to `data/stage12_sources.csv`.
 - `python scripts/scan_three_body_cutoff.py A_FM L_MAX [--wall W]` computes the three-body coupling at the first radius
   and appends to `data/stage10_cutoff.csv`.
+- `python scripts/nd_results.py` computes the scattering length and `k cot(delta)` from the files `data/stage12_matrix_*.npz` and
+  appends to `data/stage13_nd_results.csv`. `python scripts/plot_nd.py` draws the figures of Stage 13 and does not overwrite existing files.
+- `python scripts/measure_nd.py A_FM N_R L_MAX [options]` measures the fast engine for the quartet channel and appends to
+  `data/stage13_nd_engine.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -309,12 +314,17 @@ These points follow from the goals above and constrain any implementation.
   measured on the lattice. The parameters are `omega = 1 MeV`, `epsilon = 1 MeV`, `a = 2 fm`, `l_max = 12`, a wall at 24 fm, and
   `E <= 1 MeV`, with `a = 1.5 fm` and a wall at 18 fm as a check. This does not satisfy `omega >> epsilon`. The next steps are the
   interpolation to the momentum of the energy, the test of the cutoff `l <= min(l_max, Lambda r)`, and the doublet channel, in this order.
+- Scope of Stage 13 and the triton (2026-12-23, `PLAN.md`, "Decisions before Stage 13"). Stage 13 contains only the quartet channel, with
+  walls beyond 24 fm at `a = 2 fm`, and the doublet channel is paused. For further work on the triton, the cutoff `l <= Lambda r` and `D(r_n)` tuned
+  without the penalty (`free_profile` in `rlm3d/pair_coupling.py`) are used. All other calculations keep the single `l_max`.
 
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Doublet channel (`PLAN.md`, "Center of mass of the triton"). With the cutoff `l <= Lambda r`, `a <= 1 fm`, and `D(r_n)` tuned
+- Wall and number of momenta in the quartet channel (`PLAN.md`, "Results of Stage 13"). With four momenta the results do not converge with
+  the wall. It is proposed to keep the largest momentum at about 0.32 fm^-1 and to use a wall at 30 fm.
+- Doublet channel, paused (`PLAN.md`, "Center of mass of the triton"). With the cutoff `l <= Lambda r`, `a <= 1 fm`, and `D(r_n)` tuned
   without the penalty the low false levels are removed for `omega >= 4 MeV`, but the center of mass is not separated within
   5 percent. The method for the doublet channel is open, and this size is too expensive for scattering in the present code.
 

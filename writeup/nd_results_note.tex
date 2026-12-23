@@ -1,0 +1,184 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{placeins}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{Neutron-Deuteron Scattering in the Quartet Channel from Correlators in the $|r\,l\,m\rangle$ Basis}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+The scattering of a neutron and a deuteron with total spin $\frac{3}{2}$ is computed below the breakup of the deuteron
+from real time correlators in the basis of a radial lattice and spherical harmonics. The interaction is the contact
+interaction of pionless effective field theory at leading order, which is fixed by the energy of the deuteron. The
+amplitude is obtained with LSZ reduction and is compared with the solution of the Skorniakov-Ter-Martirosian (STM) equation. With a lattice
+spacing of $2$ fm, an angular cutoff of $l_{max}=12$, and an outer wall at $30$ to $42$ fm, $k\cot\delta$ agrees with the
+STM equation within $5$ percent at energies up to $1$ MeV if the largest momentum in the interpolation of the amplitude is kept at
+$0.33$ fm$^{-1}$. The fitted scattering length is $4.93$ to $5.00$ fm, compared with $4.98$ fm from the same fit to the STM equation. If the number of
+momenta is fixed in place of the largest momentum, the results do not converge as the wall is moved outward. At smaller sizes, the operator propagation reproduces the exact correlators, and the
+error of the amplitude after the extrapolation in the time step is at most $0.3$ percent.
+\end{abstract}
+
+\maketitle
+
+\section{Setup}
+\label{sec:setup}
+The system contains one proton and two neutrons with total spin $S=\frac{3}{2}$. The relative motion of the neutron and the deuteron is in the
+$S$ wave. Only the contact interaction in the $^3S_1$ channel contributes, and a three-body interaction is not required at leading order. The coupling
+$C_L(r)$ depends on the radius and on the angular momentum of the pair about the origin. It is determined for two nucleons
+such that the energy of the deuteron is $-2.22$ MeV. Therefore, all results for three nucleons are predictions
+that can be compared with the STM equation with the same binding energy.
+
+The estimator is derived in the note on the estimator for neutron-deuteron scattering in this repository. The interpolating operators create a pair at one point
+and a third nucleon with the relative momentum $k_n=n\pi/\rho_{max}$, where $\rho_{max}=\frac{3}{2}(R_{wall}+a)$. The propagators of the pair and the nucleon are
+divided out, and the overlap with the deuteron is measured on the same lattice. The amplitude at the
+fixed momenta is interpolated to the momentum of the energy with the functions of the exchange of a nucleon.
+
+The parameters are $a=2$ fm, $l_{max}=12$, and $\omega=\epsilon=1$ MeV, unless other values are given. The energies are relative to the
+threshold of the neutron and the deuteron, and the breakup begins at $2.22$ MeV. The results of
+Section~\ref{sec:wall} were obtained with the exact calculation for three nucleons on the lattice for an infinite evolution time, and no
+operator is truncated. The largest relative change of the amplitudes if $20$ percent of the Lanczos steps are removed is below $10^{-2}$ for $l_{max}=12$ and
+$a=2$ fm.
+
+\section{Dependence on the Wall}
+\label{sec:wall}
+The amplitude is evaluated at $E+i\epsilon$ with $E=0.25$, $0.5$, $0.75$, and $1$ MeV. The scattering length $a_{nd}$ and the
+effective range $r_{nd}$ are obtained from a fit of $k\cot\delta=-1/a_{nd}+r_{nd}k^2/2$ to these four values. The STM equation gives $a_{nd}=5.09$ fm
+at the threshold. The same fit to its solution at the four energies gives $a_{nd}=4.98$ fm and $r_{nd}=0.31$ fm. Therefore, the fit has an error of $2$ percent, and the lattice results
+are compared with the fitted values.
+
+The momenta $k_n$ decrease as the wall is moved outward. If the number of momenta $m$ is fixed, the largest momentum $k_{max}$ in the
+interpolation decreases as well. Table~\ref{tab:wall} contains the results for $m=4$, which was chosen for the estimator before these
+calculations, and for $k_{max}\approx0.32$ fm$^{-1}$. The second choice was made after the results for $m=4$ were known.
+
+\begin{table}
+\centering
+\begin{tabular}{c|cccc|ccccc}
+ & \multicolumn{4}{c|}{$m=4$} & \multicolumn{5}{c}{$k_{max}\approx0.32$ fm$^{-1}$} \\
+wall (fm) & $0.5$ MeV & $1$ MeV & $a_{nd}$ & $r_{nd}$ & $m$ & $0.5$ MeV & $1$ MeV & $a_{nd}$ & $r_{nd}$ \\
+\hline
+$18$ & $-0.183+0.027i$ & $-0.171+0.031i$ & $5.06$ & $1.72$ & $3$ & $-0.183+0.021i$ & $-0.175+0.026i$ & $5.13$ & $1.38$ \\
+$24$ & $-0.190+0.011i$ & $-0.183+0.019i$ & $5.09$ & $0.84$ & $4$ & $-0.190+0.011i$ & $-0.183+0.019i$ & $5.09$ & $0.84$ \\
+$30$ & $-0.197+0.007i$ & $-0.191+0.018i$ & $4.95$ & $0.62$ & $5$ & $-0.195+0.009i$ & $-0.188+0.017i$ & $5.00$ & $0.71$ \\
+$36$ & $-0.206+0.007i$ & $-0.199+0.024i$ & $4.75$ & $0.69$ & $6$ & $-0.193+0.014i$ & $-0.186+0.019i$ & $4.98$ & $0.96$ \\
+$42$ & $-0.217+0.010i$ & $-0.207+0.034i$ & $4.48$ & $0.95$ & $7$ & $-0.193+0.017i$ & $-0.187+0.022i$ & $4.93$ & $1.10$ \\
+$48$ & $-0.229+0.014i$ & $-0.222+0.049i$ & $4.19$ & $1.30$ & & & & & \\
+\hline
+STM & $-0.199+0.004i$ & $-0.195+0.006i$ & $4.98$ & $0.31$ & & $-0.199+0.004i$ & $-0.195+0.006i$ & $4.98$ & $0.31$ \\
+\end{tabular}
+\caption{$k\cot\delta$ in fm$^{-1}$ at the energies $E+i\epsilon$, and the fitted scattering length and effective range in fm. The parameters are $a=2$ fm,
+$l_{max}=12$, and $\omega=\epsilon=1$ MeV. The last row contains the solution of the STM equation with the same fit.}
+\label{tab:wall}
+\end{table}
+
+For $m=4$ the results pass through the solution of the STM equation at a wall of about $30$ fm and move away from it at larger walls. The agreement at $30$ fm for this choice is
+therefore not evidence of convergence. For $k_{max}\approx0.32$ fm$^{-1}$ the real part of $k\cot\delta$ changes by at most $0.002$ fm$^{-1}$ between the walls at $30$
+and $42$ fm. It is $2$ to $3$ percent from the STM equation at $0.5$ MeV and $4$ to $5$ percent at $1$ MeV. The fitted
+scattering length is within $1$ percent of the fit to the STM equation. However, the effective range is not reproduced. It is $0.7$ to $1.1$ fm at these walls and increases with the wall. At walls of
+$18$ and $24$ fm the scattering length is also close to the exact value, while the effective range and $k\cot\delta$ at $1$ MeV are not. Therefore, the scattering length alone is not a
+sufficient test.
+
+Fig.~\ref{fig:wall} shows these results and the range that is obtained for all numbers of momenta with $m\geq4$. This range increases from $0.003$ fm$^{-1}$ at $24$ fm to $0.043$ fm$^{-1}$
+at $48$ fm. The error of the amplitudes at the first four momenta is $6$ percent at $24$ and $30$ fm and $11$ percent at $48$ fm for $E=0.5$ MeV. The threshold measured on the lattice decreases from $-2.28$ to $-2.43$ MeV between these
+walls. The cutoff $l_{max}/r$ at the largest radius is reduced as the wall is moved outward, so these deviations are expected to
+be caused by the angular cutoff. For $l_{max}=16$, the error of the amplitudes at $0.5$ MeV is reduced from $7.0$ to $4.3$ percent at $36$ fm and from $6.2$ to $5.2$ percent at $30$ fm. With $m=4$, $k\cot\delta$ at $0.5$ MeV changes by less than $0.001$
+fm$^{-1}$ between the two values of $l_{max}$, so the behavior for $m=4$ is not removed. The amplitudes for $l_{max}=16$ are converged in the Lanczos steps only to about $2$ percent at $0.5$ MeV and $7$ percent at $1$ MeV for the wall at $36$ fm.
+
+At $18$ fm the results for $a=1.5$ and $2$ fm differ by at most $0.001$ fm$^{-1}$. A calculation with $a=1.5$ fm and a wall at $24$ fm was not converged with $420$ Lanczos steps and is not used.
+\aitodo{A calculation with 640 steps is in progress.}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{nd_quartet_wall_om1_eps1.pdf}
+\caption{The real part of $k\cot\delta$ in fm$^{-1}$ at $E+i\epsilon$ (left) and the fitted scattering length in fm (right) as a function of the wall in fm. The energies are in MeV.
+The circles were computed with $m=4$ momenta, and the squares with the number of momenta for which $k_{max}\approx0.32$ fm$^{-1}$. The open symbols were computed with
+$l_{max}=16$ or $a=1.5$ fm. The error bars show the range of the results for all $m\geq4$. The solid lines are the solution of the STM equation, and the dashed line is the same fit
+to this solution. The points are shifted horizontally for clarity.}
+\label{fig:wall}
+\end{figure}
+
+\section{Phase Shift}
+\label{sec:phase}
+The phase shift at real energies is obtained from the effective range expansion with the fitted parameters. Fig.~\ref{fig:phase} shows the result for $k_{max}\approx0.32$ fm$^{-1}$ and the STM
+equation. For walls at $30$ to $42$ fm, the difference is at most $0.4$ degrees at $0.5$ MeV and $1.3$ degrees at $1$ MeV, where the phase shift is $-42.8$ degrees. For the wall at $18$ fm it is
+$3.3$ degrees at $1$ MeV. The phase shift is determined from amplitudes at complex energies, and its extrapolation to real energies uses the form of the effective range expansion.
+
+\begin{figure}
+\centering
+\includegraphics[width=8.6cm]{nd_quartet_phase_shift_a2_l12_om1.pdf}
+\caption{Phase shift of the quartet channel in degrees as a function of the energy in MeV. The solid line is the solution of the STM equation, and the points are the lattice results for different walls in fm
+with $k_{max}\approx0.32$ fm$^{-1}$. The parameters are $a=2$ fm, $l_{max}=12$, and $\omega=\epsilon=1$ MeV.}
+\label{fig:phase}
+\end{figure}
+
+\section{Operator Propagation}
+\label{sec:propagation}
+The correlators were also computed with the operator propagation in the basis $\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$. The products with a nonzero contribution to the
+correlator contain three annihilation operators, and all of them were kept. The propagation is then exact apart from the Trotter error and the finite evolution time. In the disconnected correlator, the neutron
+outside of the pair is distinguishable and does not interact. The evolution time is $T=6$ MeV$^{-1}$, and the amplitude was compared with the
+exact correlators in the same basis for the same $T$ at $E=-1$, $0.5$, and $1$ MeV.
+
+Fig.~\ref{fig:engine} shows the error as a function of the time step, and Table~\ref{tab:engine} contains the extrapolation in the square of the time step. The error after the extrapolation is at most
+$0.3$ percent. The finite evolution time changes the amplitude by up to $2.3$ percent relative to an infinite time, which is larger than the Trotter error after the extrapolation. The largest size is $12$ radii with $l_{max}=2$. It has $120,888$ coefficients for the full correlator, $364,536$ for the disconnected one, and $6.1\times10^6$ rotations in each
+time step.
+
+\begin{table}
+\centering
+\begin{tabular}{cc|ccccc}
+radii & $l_{max}$ & coefficients & rotations & $\Delta t$ (MeV$^{-1}$) & error at smallest $\Delta t$ & extrapolated \\
+\hline
+$4$ & $1$ & $608$ & $16,504$ & $0.01$ & $5.3\times10^{-3}$ & $4.6\times10^{-4}$ \\
+$8$ & $1$ & $4,992$ & $147,696$ & $0.01$ & $1.9\times10^{-2}$ & $2.8\times10^{-3}$ \\
+$6$ & $2$ & $14,994$ & $746,886$ & $0.0025$ & $4.5\times10^{-3}$ & $1.6\times10^{-4}$ \\
+$8$ & $2$ & $35,680$ & $1,787,432$ & $0.0025$ & $3.7\times10^{-3}$ & $1.3\times10^{-4}$ \\
+$12$ & $2$ & $120,888$ & $6,090,108$ & $0.0025$ & $3.5\times10^{-3}$ & $1.1\times10^{-4}$ \\
+$6$ & $3$ & $62,136$ & $4,428,072$ & $0.0025$ & $1.2\times10^{-2}$ & $1.4\times10^{-3}$ \\
+\end{tabular}
+\caption{The number of coefficients of the full correlator, the number of rotations in each time step, the smallest time step, and the largest error of the amplitude for the three energies, relative to its largest element. The last
+column was obtained from the extrapolation in $\Delta t^2$ from the two smallest time steps. The parameters are $a=2$ fm, $\omega=\epsilon=1$ MeV, and $T=6$ MeV$^{-1}$.}
+\label{tab:engine}
+\end{table}
+
+A truncation of the coefficients was tested for $8$ radii and $l_{max}=2$ with a time step of $0.005$ MeV$^{-1}$. A cutoff of $10^{-5}$ relative to the norm of the source changes the error of the amplitude by less than $0.1$ percent and keeps $49$
+percent of the coefficients, compared with $52$ percent that are nonzero without a cutoff. A cutoff of $10^{-4}$ keeps $42$ percent and gives errors of $10$ to $24$ percent. Therefore, the truncation does not reduce the cost significantly at this accuracy.
+
+These sizes are too small for the comparison with the STM equation. They test the propagation, and the results of Section~\ref{sec:wall} were not computed with it.
+
+\begin{figure}
+\centering
+\includegraphics[width=8.6cm]{nd_engine_error_a2_om1_T6.pdf}
+\caption{Largest error of the amplitude from the operator propagation relative to its largest element at $E=0.5$ MeV as a function of the time step in MeV$^{-1}$. The number of radii is $N_r$. The
+parameters are $a=2$ fm, $\omega=\epsilon=1$ MeV, and $T=6$ MeV$^{-1}$.}
+\label{fig:engine}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+In this work, neutron-deuteron scattering in the quartet channel has been computed from correlators in the $|r\,l\,m\rangle$ basis. No quantity of three nucleons was fitted. At walls of
+$30$ to $42$ fm, $k\cot\delta$ is within $5$ percent of the STM equation if $k_{max}$ is fixed, and the effective range is not reproduced. Several limitations remain. The result depends on
+the momenta that are used in the interpolation, and $k_{max}$ was fixed after the results for a fixed number of momenta were known. The functions of the interpolation were tested with the solution of the STM equation. The
+hierarchy $\omega\gg\epsilon$ is not satisfied, and the mixing with excited states of the center of mass has not been studied for three nucleons. The
+angular cutoff limits the accuracy at large walls.
+
+A simultaneous increase of $l_{max}$ and the wall should reduce the error of the amplitudes. The doublet channel, which contains the triton, requires a three-body interaction and has not been computed, since the center
+of mass of three nucleons at short distance is not separated at the sizes that can be used for scattering. \aitodo{References for the STM equation and for the measured quartet scattering length are needed.}
+
+\end{document}
