@@ -6,8 +6,10 @@ from rlm3d.angular import w3j
 from rlm3d.basis import HBARC, Params
 from rlm3d.exact2b import RelativeBasis
 from rlm3d.exact3b import ThreeNucleons
-from rlm3d.nd_estimator import NeutronDeuteron, lanczos, on_shell, on_shell_exchange, resolvent
+from rlm3d.nd_estimator import NeutronDeuteron, effective_range, lanczos, on_shell, on_shell_exchange, resolvent
+from rlm3d.nd_propagation import QuartetPropagation, exact_correlators
 from rlm3d.pair_coupling import allowed, pair_couplings, pair_loops
+from rlm3d.prop_numba import propagate
 from rlm3d.three_body_continuum import ThreeBody
 from rlm3d.tuning import E_DEUTERON
 
@@ -137,3 +139,29 @@ def test_angular_cutoff():
     full, T = ThreeNucleons(p, "doublet", 50.0), ThreeNucleons(p, "doublet", 50.0, allowed=on)
     x = np.random.default_rng(2).normal(size=T.shape)*T.mask
     assert np.allclose(T.apply(x), full.apply(x)*T.mask) and np.allclose(T.antisymmetrize(x), full.antisymmetrize(x))
+
+
+@pytest.mark.parametrize("disconnected", [False, True])
+def test_propagation(disconnected):
+    """The Trotter circuit of the fast engine agrees with the exact correlators up to an error of second order in dt."""
+    p = Params(a=2.0, n_r=3, l_max=1, omega=4.0, c_s=0.0, c_t=0.0, n_nucleons=3)
+    N = NeutronDeuteron(p, [0.2, 0.4]).set_coupling(np.array([[-250.0, -300.0, -320.0], [-200.0, -280.0, -330.0]])).run(60)
+    Q = QuartetPropagation(N, disconnected)
+    norm = np.sqrt(np.sum(Q.sources**2, axis=1))
+    exact = [exact_correlators(c, [0.0, 0.2], not disconnected) for c in (N.disc if disconnected else N.full)]
+    error = []
+    for steps in (20, 40):
+        step = Q.step(0.2/steps)
+        x = [propagate(step, v, steps, sinks=Q.sources)[0][[0, -1]] for v in Q.sources]
+        d = np.array(x)/np.outer(norm, norm)[:, None] - np.array(exact)/np.outer(norm, norm)[:, None]
+        assert np.abs(d[:, 0]).max() < 1e-12
+        error.append(np.abs(d[:, 1]).max())
+    assert error[1] < 1e-2 and 3.7 < error[0]/error[1] < 4.3
+
+
+def test_effective_range():
+    """The fit at complex energies reproduces a known expansion, and that of the exact amplitude within 3 percent."""
+    X, E = ThreeBody("quartet", n=100), np.array([0.25, 0.5, 0.75, 1.0]) + 1j
+    assert np.allclose(effective_range(E, -1/4.0 + 0.6*X.momentum(E)**2, X), (4.0, 1.2))
+    a, _ = effective_range(E, np.array([X.k_cot_delta(e) for e in E]), X)
+    assert abs(a/X.scattering_length() - 1) < 0.03

@@ -274,3 +274,15 @@ def on_shell_exchange(k, E, exact, T, nodes=(0.0, 0.3)):
     rest = weights @ (T - exact.exchange_amplitude(k, k, E)) @ weights
     f = exact.scattering_amplitude(rest + exact.exchange_amplitude(kz, kz, E)[0, 0])
     return 1/f + 1j*kz
+
+
+def effective_range(E, values, exact):
+    """The scattering length and the effective range in fm from k cot(delta) = -1/a + r k^2/2 at complex energies.
+
+    The two real parameters are fitted with least squares to the real and the imaginary parts. exact is a ThreeBody, of which only
+    the relation of k and E is used. This continues the results at E + i epsilon to real energies.
+    """
+    x = exact.momentum(np.asarray(E))**2/2
+    A = np.stack([np.ones(len(x)), x], axis=1)
+    c = np.linalg.lstsq(np.concatenate([A.real, A.imag]), np.concatenate([np.real(values), np.imag(values)]), rcond=None)[0]
+    return -1/c[0], c[1]

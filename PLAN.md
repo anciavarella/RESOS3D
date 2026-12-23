@@ -59,8 +59,11 @@ Each session updates the line of its stage on its branch.
   2026-12-23.
 - Stage 12 (estimator for neutron-deuteron scattering). The estimator, tests, and scans for the quartet channel were completed
   on 2026-12-23 on the branch `stage-12-nd-estimator` (section "Results of Stage 12"). The doublet channel is not
-  started. The proposal was accepted on 2026-12-23, and the remaining steps are done on the branch `stage-12b-nd-interpolation`.
-- Stages 11 and 13 (triton with the propagation, and results for neutron-deuteron scattering). Not started.
+  started. The proposal was accepted on 2026-12-23, and the remaining steps were done on the branches `stage-12b-nd-interpolation` and
+  `stage-12c-triton`, which are merged.
+- Stage 13 (results for neutron-deuteron scattering). The quartet channel was completed on 2026-12-23 on the branch
+  `stage-13-nd-results` and merged (section "Results of Stage 13" and `writeup/nd_results_note.tex`). The doublet channel is paused.
+- Stage 11 (triton with the propagation). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -1143,6 +1146,45 @@ first two items and of the fourth were computed with scripts that are not in the
   doublet channel if Stage 12 shows that they are controlled. The STM solution is shown in every figure.
 - The fast engine with the sources of Stage 12, compared with the exact reference at the sizes it reaches.
 - A results note in `writeup/`.
+
+### Decisions before Stage 13 (2026-12-23, with Anthony)
+
+1. The doublet channel is paused, and Stage 13 contains only the quartet channel.
+2. For further work on the triton, the cutoff `l <= Lambda r` and the profile `D(r_n)` tuned without the penalty (`free_profile`) are used. All other calculations
+   keep the single `l_max`.
+3. Walls beyond 24 fm are computed for the quartet channel at `a = 2 fm`.
+
+### Results of Stage 13
+
+- Walls (`scripts/nd_phase.py`, `scripts/nd_results.py`, `data/stage13_nd_results.csv`). The parameters are `a = 2 fm`, `l_max = 12`, and `omega = epsilon = 1 MeV`, and no operator is truncated. `m` is the number of momenta in the
+  interpolation and `k_max` the largest one. The momenta are proportional to `1/(wall + a)`. The table contains the real part of `k cot(delta)` in fm^-1 at 0.5 and 1 MeV and the fitted scattering length in fm.
+
+  | wall (fm) | `m = 4` | `a_nd` | `k_max` about 0.32 fm^-1 | `a_nd` |
+  |---|---|---|---|---|
+  | 18 | -0.183, -0.171 | 5.06 | -0.183, -0.175 | 5.13 |
+  | 24 | -0.190, -0.183 | 5.09 | -0.190, -0.183 | 5.09 |
+  | 30 | -0.197, -0.191 | 4.95 | -0.195, -0.188 | 5.00 |
+  | 36 | -0.206, -0.199 | 4.75 | -0.193, -0.186 | 4.98 |
+  | 42 | -0.217, -0.207 | 4.48 | -0.193, -0.187 | 4.93 |
+  | 48 | -0.229, -0.222 | 4.19 | | |
+  | STM | -0.199, -0.195 | 4.98 | | |
+
+  The scattering length of the STM equation is 5.09 fm without the fit.
+- With `m = 4` the results pass through the exact values at 30 fm and do not converge. At equal `k_max` they are stable between 30 and 42 fm and are 2 to 5 percent from the exact values. This comparison was
+  chosen after the results for `m = 4` were known. The effective range is 0.7 to 1.1 fm in place of 0.31 fm.
+- Angular cutoff. The error of the amplitudes at the first four momenta increases from 6 percent at 30 fm to 11 percent at 48 fm (0.5 MeV). `l_max = 16` reduces it from 7.0 to 4.3 percent at 36 fm. The amplitudes for
+  `l_max = 16` and 340 Lanczos steps are converged only to 2 percent at 0.5 MeV and 7 percent at 1 MeV for this wall.
+- Number of sources. The matrix of the LSZ reduction contains all computed momenta. At 42 fm a seventh source changes the amplitudes of the first six by up to 2.6 percent and `k cot(delta)` at 0.5 MeV with `m = 6` from -0.192 to -0.202 fm^-1. For
+  `m = 4` and 5 the change is at most 0.001 fm^-1. An error of about 0.01 fm^-1 is assigned to the results at the largest walls, which is larger than their variation at equal `k_max`. The number of
+  computed momenta is in the column `computed` of `data/stage13_nd_results.csv`.
+- Lattice spacing. For `a = 1.5 fm` the results differ from those for 2 fm by about 0.001 fm^-1 at walls of 18 and 24 fm. At 24 fm this required 640 Lanczos steps. The first run with 420 steps is not converged, and its rows are kept in the file and
+  excluded from the figures.
+- Fast engine (`rlm3d/nd_propagation.py`, `scripts/measure_nd.py`, `data/stage13_nd_engine.csv`). For `T = 6 MeV^-1` the error of the amplitude relative to the exact correlators with the same `T` is at most 0.3 percent after the extrapolation in
+  `dt^2`, for sizes up to 12 radii with `l_max = 2` and 6 radii with `l_max = 3`. The finite `T` changes the amplitude by up to 2.3 percent. A cutoff `delta = 1e-4` of the coefficients gives errors of 10 percent and more, and `1e-5` removes few coefficients.
+- Figures. `figures/nd_quartet_wall_om1_eps1.pdf`, `figures/nd_quartet_phase_shift_a2_l12_om1.pdf`, and `figures/nd_engine_error_a2_om1_T6.pdf` (`scripts/plot_nd.py`).
+- Not done. The mixing with excited states of the center of mass for three nucleons, `omega >> epsilon`, and `l_max = 16` at the largest walls.
+
+**Proposal (accepted by Anthony on 2026-12-23).** In the quartet channel the number of momenta is chosen such that `k_max` is about 0.32 fm^-1, and the wall is at 30 fm. This replaces `m = 4` and the wall at 24 fm.
 
 ### Risks
 
