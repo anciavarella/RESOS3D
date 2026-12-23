@@ -12,6 +12,8 @@ kind = operator   ratio - 1 of the amplitude to that of the contact operator for
 kind = overlap    value is Z on the lattice divided by Z in the continuum for the momentum k_i.
 kind = amplitude  value is T/T_exact for the momentum k_1 at the energy in name, and with_z is the same with Z on the lattice.
                   k_cot and k_cot_z are k cot(delta) in fm^-1 without and with Z on the lattice.
+converged         change of the result if 20 percent of the Lanczos steps are removed (relative for kind = amplitude). It is empty
+                  for the first rows of the file. The number of steps has to be increased with l_max, the wall, and 1/a^2.
 """
 import argparse
 import sys
@@ -36,7 +38,7 @@ if __name__ == "__main__":
     ap.add_argument("l_max", type=int)
     ap.add_argument("wall", type=float)
     ap.add_argument("--omega", type=float, default=1.0)
-    ap.add_argument("--steps", type=int, default=180)
+    ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--operators", type=int, default=3)
     args = ap.parse_args()
     item = dict(a=args.a, l_max=args.l_max, wall=args.wall, omega=args.omega, steps=args.steps, operators=args.operators)
@@ -57,9 +59,10 @@ if __name__ == "__main__":
             for i, (k, z) in enumerate(zip(N.k, Z))]
     for E in (-1 + 1j, 0.5 + 1j, 1 + 1j):
         T, both = N.amplitude(E, e_0), np.sqrt(np.outer(Z, Z))
+        short = N.amplitude(E, e_0, n=int(0.8*args.steps))
         ratio = (T/exact.amputated(N.k, N.k, E))[0, 0]
         rows.append(dict(kind="amplitude", name=f"{E:.3g}", momentum=round(N.k[0], 4), value=f"{ratio:.4f}",
-                         with_z=f"{Z[0]*ratio:.4f}", k_cot=f"{on_shell(N.k, E, exact, T):.4f}",
+                         with_z=f"{Z[0]*ratio:.4f}", converged=f"{np.abs(short/T - 1).max():.0e}", k_cot=f"{on_shell(N.k, E, exact, T):.4f}",
                          k_cot_z=f"{on_shell(N.k, E, exact, both*T):.4f}"))
     levels = [N.level(i, e_0, poles[i]) for i in (0, 1)]
     for name, energy in (("deuteron", None), ("-10 MeV", -10.0), ("-40 MeV", -40.0))[:args.operators]:
