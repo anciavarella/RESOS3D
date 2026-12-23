@@ -69,6 +69,8 @@ All commands are run from the root of the repository.
   appends to `data/stage13_nd_results.csv`. `python scripts/plot_nd.py` draws the figures of Stage 13 and does not overwrite existing files.
 - `python scripts/measure_nd.py A_FM N_R L_MAX [options]` measures the fast engine for the quartet channel and appends to
   `data/stage13_nd_engine.csv`.
+- `python scripts/measure_factorized.py A_FM N_R L_MAX [options]` compares the correlator of two deuterons with `S = 2` from separately evolved operators `c(t)` with the exact
+  evolution and appends to `data/explore_dd_factorized.csv`. The part `counts` writes the numbers of coefficients.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -334,6 +336,8 @@ Each of these is settled with Anthony at the stage named, and the outcome is rec
   0.6 of the exact value at `a = 1 fm`, and the ratio of the penalty is 0.76. A second three-body term that corrects this kinetic energy
   has not been tested. The method for the doublet channel is open, and this size is too expensive for scattering in the present code.
 
+- Deuteron-deuteron scattering (`PLAN.md`, "Four nucleons, exploratory calculations"). The product of separately evolved operators `c(t)` with a cutoff below
+  four annihilation operators does not give the connected correlator. The channel, the method for the exact reference, and the treatment of the inelastic channels are open.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The

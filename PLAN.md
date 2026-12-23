@@ -1270,6 +1270,94 @@ first two items and of the fourth were computed with scripts that are not in the
   quartet channel needs a larger volume than the triton. If the size is not feasible, the amplitude is only compared at the
   fixed momenta and at complex energies, and no phase shift is given.
 
+## Four nucleons, exploratory calculations (2026-12-23)
+
+Anthony proposed deuteron-deuteron scattering with separate evolutions of the operators `c`, which are multiplied to obtain the correlators for
+the LSZ reduction, and a study of inelastic channels. This section contains a test of the factorization (`rlm3d/factorized.py`,
+`tests/test_factorized.py`, `scripts/measure_factorized.py`, `data/explore_dd_*.csv`). It is not a stage, and no amplitude was computed.
+
+**Channels.** Contact interactions conserve the spin and the orbital angular momentum separately. In an S wave two deuterons have `S = 0` or `S = 2`.
+
+| channel | interactions | open channels |
+|---|---|---|
+| `S = 2`, even `L` | only `C_3S1`, no three-body interaction | breakup above 2.22 MeV |
+| `S = 1`, odd `L` | both contacts and `D(r_n)` | triton-proton and 3He-neutron at threshold, breakup |
+| `S = 0`, even `L` | both contacts and `D(r_n)` | the same |
+
+For `S = 2` the nucleons are two protons and two neutrons with spin up. This is the problem of two dimers of fermions with two components, for which the
+scattering length is `0.6 a_t` at zero range, which is 2.6 fm for the pole of the deuteron. Three nucleons have `S = 1/2` in the triton, so that the channels
+with a triton do not couple to `S = 2`. The rearrangement channels contain the triton and therefore the open problem of its center of mass (Stage 11).
+Without the Coulomb interaction the channels with a triton and with 3He are degenerate and form one state with `T = 0`.
+
+**Factorization.** `<0| c_1(t) c_2(t) c_3(t) c_4(t)` is equal to the evolution of the product if every `c_a(t)` is exact. The operator `c_a(t)` is a sum of normal ordered terms
+of rank `r`, with `r` operators `c` and `r - 1` operators `c^dag`. The equations for the ranks up to `r_max` are closed. Therefore, a cutoff
+`r_max < 4` is a truncation of the correlator, in contrast to the cutoff `w_max` for the evolution of the product (Stage 5). For `r_max = 4` the correlator is exact. The operators with a
+cutoff do not anticommute, and the product depends on their order.
+
+**Tests.** The product with `r_max = 4` agrees with the exact evolution and with the full Fock space (`1e-10`). For `r_max = 1`, 2, and 3 it agrees with a calculation in which each
+`c_a(t)` is evolved with the dictionary engine, truncated, and multiplied (`1e-6` after the extrapolation in `dt`).
+
+**Error.** `a = 2 fm`, source with `k = 0.2 fm^-1` and `b = 4 fm`, and `C(0) = 1`. `conn` is the correlator without the propagation of two deuterons that do not interact, which
+is the part that contains the amplitude. The last column is the error of the Fourier transform at the threshold with `epsilon = 4 MeV`, divided by that of `conn`.
+The rows `pair` are the product of the separately evolved operators `(c c)(t)`, for which rank 2 does not contain an interaction of the two pairs and rank 4 is exact.
+
+| `N_r` | `l_max` | `omega` (MeV) | form | rank | error, `t = 0.1` | `t = 0.5` | ratio of the Fourier transforms |
+|---|---|---|---|---|---|---|---|
+| 6 | 1 | 0 | `conn` | | 0.026 | 0.063 | 1 |
+| | | | nucleon | 1 | 0.29 | 0.18 | 9.7 |
+| | | | nucleon | 2 | 0.016 | 0.063 | 0.18 |
+| | | | nucleon | 3 | 0.0033 | 0.055 | 0.33 |
+| | | | pair | 2 | 0.034 | 0.059 | 0.73 |
+| | | | pair | 3 | 0.013 | 0.06 | 0.57 |
+| 4 | 1 | 0 | `conn` | | 0.05 | 0.13 | 1 |
+| | | | nucleon | 1 | 0.38 | 0.33 | 5.1 |
+| | | | nucleon | 2 | 0.026 | 0.071 | 0.21 |
+| | | | nucleon | 3 | 0.0059 | 0.057 | 0.42 |
+| | | | pair | 2 | 0.052 | 0.16 | 0.59 |
+| | | | pair | 3 | 0.026 | 0.11 | 0.61 |
+| 3 | 2 | 0 | `conn` | | 0.017 | 0.14 | 1 |
+| | | | nucleon | 1 | 0.47 | 0.19 | 8.1 |
+| | | | nucleon | 2 | 0.032 | 0.1 | 0.39 |
+| | | | nucleon | 3 | 0.01 | 0.15 | 0.97 |
+| | | | pair | 2 | 0.028 | 0.15 | 0.98 |
+| | | | pair | 3 | 0.022 | 0.17 | 0.9 |
+| 4 | 1 | 4 | `conn` | | 0.032 | 0.1 | 1 |
+| | | | nucleon | 1 | 0.28 | 0.21 | 9.7 |
+| | | | nucleon | 2 | 0.031 | 0.13 | 0.5 |
+| | | | nucleon | 3 | 0.0055 | 0.091 | 0.092 |
+| | | | pair | 2 | 0.0077 | 0.097 | 0.57 |
+| | | | pair | 3 | 0.018 | 0.05 | 0.089 |
+
+The errors are those at the given `t` in MeV^-1. The first rank contains no interaction. At `t = 0.5 MeV^-1` the error for `r_max = 2` and 3 is
+0.4 to 1.3 times `conn`. The ratio of the Fourier transforms is 0.09 to 0.97 for `r_max = 3`. It is larger than for `r_max = 2` in the three cases with `omega = 0` and smaller for `omega = 4 MeV`.
+A nucleon that is exchanged between two deuterons interacts with several nucleons in sequence, which requires the terms with all four nucleons. For `N_r = 4` and `omega = 0` the ratios of the Fourier transforms are the same within
+0.004 for `dt = 0.01` and 0.02 MeV^-1, except for rank 1. The grids of the cases with `T = 0.5 MeV^-1` are coarser (`dt = 0.05` and 0.1 MeV^-1), and their Fourier transforms are less accurate.
+
+**Number of coefficients** for the nucleons with spin up, with the conservation of `M_L` only (`data/explore_dd_counts.csv`). The columns for the ranks are the coefficients of `c_a(t)` for all `a` of one species.
+
+| `N_r` | `l_max` | states of four nucleons | rank 2 | rank 3 | rank 4 |
+|---|---|---|---|---|---|
+| 5 | 1 | 1.0e4 | 4.4e4 | 1.0e7 | 5.5e8 |
+| 5 | 2 | 1.7e5 | 6.9e5 | 8.4e8 | 2.4e11 |
+| 10 | 2 | 2.7e6 | 1.1e7 | 5.5e10 | 6.3e13 |
+| 15 | 12 | 3.8e11 | 1.5e12 | 6.0e18 | 5.6e24 |
+
+The evolution of the product is exact and has fewer coefficients than the separate evolution at rank 2. A separate evolution gives the correlators for all sources and for
+different times of the operators, but the LSZ reduction with two times is sufficient (`writeup/nd_estimator_note.tex`).
+
+**What can be evolved separately.** The correlator of two deuterons that do not interact is the product of two correlators of two nucleons for `omega = 0`. It is exact, and it is required for the external propagators
+in the LSZ reduction. The connected part requires one evolution of `<0| O_dd` in the space of four nucleons. The overlaps of this state with several final states (two deuterons, triton and proton, deuteron and two nucleons)
+give one row of the matrix of correlators for the inelastic channels.
+
+**Proposal (not tested, for a decision by Anthony).**
+
+1. `S = 2` first, with the scattering length `0.6 a_t` as the check and the inelasticity `1 - |S_0|^2` from the elastic amplitude above 2.22 MeV.
+2. Exact reference with total `L = 0`. For `N_r = 12` (a wall at 24 fm for `a = 2 fm`) the number of states is 3.0e7 for `l_max = 6` and 1.0e8 for `l_max = 8`, and
+   for the size of Stage 13 (`N_r = 15`, `l_max = 12`) it is 1.6e9. A vector with 1.0e8 complex coefficients requires 1.6 GB.
+3. An alternative that uses separate evolutions of the free operators. For `omega = 0` the evolution without the contact interaction is exactly the product of four evolutions of one nucleon. The contact
+   interaction can then be included with an integral equation in time for the amplitude with one pair at one point, which depends on three positions in place of four.
+4. The channels with a triton only after its center of mass is under control.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
