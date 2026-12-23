@@ -54,8 +54,10 @@ Each session updates the line of its stage on its branch.
   merged (section "Results of Stage 8").
 - Stage 9 (results with one pion exchange). Completed and merged on 2026-12-22
   (section "Results of Stage 9" and `writeup/ope_results_note.tex`).
-- Stages 10 to 13 (three nucleons with the contact interaction). Proposed on 2026-12-23 (section "Three
-  nucleons") and to be reviewed by Anthony. Not started.
+- Stage 10 (triton in an exact reference). In progress on the branch `stage-10-triton-reference`.
+  The code and its tests are written. The scans are not complete, and the results are not written yet.
+- Stages 11 to 13 (triton with the propagation, and neutron-deuteron scattering). Planned (section "Three
+  nucleons"). Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -777,7 +779,7 @@ those of the S wave element of `p K^-1` from the continuum at `E + i epsilon`, i
 **Decisions (2026-12-22).** The estimator `coupled` is used for 3S1 (32 sources in place of 9), and the estimator
 with the `0s` state alone is reported as a check. The wall is at 36 fm for energies above 10 MeV.
 
-## Three nucleons (Stages 10 to 13, proposed on 2026-12-23)
+## Three nucleons (Stages 10 to 13, planned on 2026-12-23)
 
 Two problems are studied with the contact interaction of leading order pionless EFT. The first is the triton
 with a three-body contact interaction, and the second is neutron-deuteron scattering. One pion exchange
@@ -840,18 +842,16 @@ isospin, the number of states is estimated as `N_r^3/6` times the number of allo
 The triton is feasible at `l_max = 8` to 16. For scattering, sizes up to about `N_r = 20` and `l_max = 12` should be
 feasible if the Hamiltonian is applied without storing its matrix. This has not been tested.
 
-### Points for the review
+### Decisions for three nucleons (2026-12-23, with Anthony)
 
-1. Input in 3S1 for three nucleons. The proposal is to fit the pole at -2.22 MeV for Stages 10 to 13, and to keep
-   `a_t = 5.42 fm` for the results that exist. The quartet channel does not change its character with this choice,
-   and the doublet channel does.
-2. Form of the three-body coupling. A constant `D` is the simplest form. A profile `D(r_n)` is analogous to the settled
-   `C_ch(r_n)`, and it is determined by the condition that the `0s` state of the center of mass is not coupled to
-   other states. The proposal is to test both in Stage 10.
-3. Order in Stage 12. The proposal is to do the quartet channel before the doublet channel, since the
-   three-body interaction does not contribute to it.
-4. Estimator with a bound state in the initial state. The form in Stage 12 is a derivation for this
-   project. If the RESOS papers contain a form for composite particles, that form is used or compared.
+1. Input in 3S1. The coupling is fitted to the pole of the deuteron at -2.22 MeV in Stages 10 to 13. The results
+   for two nucleons keep `a_t = 5.42 fm`.
+2. Form of the three-body coupling. A constant `D` and a profile `D(r_n)` are both tested in Stage 10.
+3. Order in Stage 12. The quartet channel is done before the doublet channel.
+4. Estimator with a bound state. RESOS obtains the amplitude with LSZ reduction. Therefore, an interpolating
+   operator with the quantum numbers of the neutron and the deuteron is used, and the exact state of the
+   deuteron is not required in the source. This replaces the source `(H - E_k)|psi_k>` that was proposed first, which is
+   kept as a check.
 
 ### Stage 10. Triton in an exact reference (branch `stage-10-triton-reference`)
 
@@ -887,21 +887,27 @@ feasible if the Hamiltonian is applied without storing its matrix. This has not 
 
 ### Stage 12. Estimator for neutron-deuteron scattering in the exact reference (branch `stage-12-nd-estimator`)
 
-- Estimator. The state `|psi_k>` is the antisymmetrized product of the deuteron, a neutron with the relative
-  momentum `k`, and the center of mass in the `0s` state. The source is `|S_k> = (H - E_k)|psi_k>`, where `E_k` is
-  the energy of the state without the interaction between the neutron and the deuteron. This source is
-  localized, since only the interaction and exchange of the neutron with the nucleons of the deuteron remain. The
-  amplitude is `T = <psi_k|S_k'> + <S_k|G(E + i epsilon)|S_k'>`. For two nucleons it reduces to the
-  settled estimator, where `(H - E_k)|phi> = V|phi>`. The momentum of the energy is
-  reached by interpolation from fixed momenta, as in Stage 7. The derivation and the normalization are written in
-  `writeup/nd_estimator_note.tex`, and both are tested in the continuum before the lattice is used.
+- Estimator. The amplitude is obtained with LSZ reduction. The interpolating operator `O^dag_k` creates a pair at
+  one point with the quantum numbers of 3S1 (the operator of the contact interaction) and a neutron with the
+  relative momentum `k`, coupled to `S = 3/2` or `1/2` and `T = 1/2`, with the center of mass in the `0s` state. The overlap
+  of the pair operator with the deuteron is obtained from the residue `Z` of the two-nucleon correlator at the
+  energy of the deuteron. The disconnected part, in which the neutron does not interact with the pair, is
+  subtracted from the three-nucleon correlator. The external propagators of the pair and the neutron are
+  divided out at `E + i epsilon`, and the result is multiplied by `Z`. The expected form is
+  `T_k'k(E) = Z D_k'(E)^-1 [G_k'k(E) - G^disc_k'k(E)] D_k(E)^-1`, where `D_k` is the propagator of the pair with the kinetic
+  energy of the relative motion. The derivation and the normalization are written in
+  `writeup/nd_estimator_note.tex`, and both are tested in the continuum with the STM equation before the lattice is
+  used. The momentum of the energy is reached by interpolation from fixed momenta, as in Stage 7.
+- Check of the estimator. The source `(H - E_k)|psi_k>`, where `|psi_k>` is the antisymmetrized product of the deuteron
+  on the lattice, the neutron, and the center of mass in the `0s` state, has to give the same amplitude on shell. A
+  second interpolating operator with a pair of finite size has to give the same amplitude as well.
 - Limits of the energy. The deuteron breaks up at an energy of its binding energy above threshold. The exchange of
   a nucleon has a cut that starts at one third of the binding energy below threshold, which is -0.47 MeV for
   the deuteron at -1.41 MeV and -0.74 MeV at -2.22 MeV. Therefore, `epsilon` is restricted to values of order 1 MeV if the
   momentum of the energy is used, and a larger wall is required than for two nucleons. The amplitude at the fixed
   momenta does not require this step. It is compared with the STM solution at the same complex energy as the
   first test.
-- The deuteron in the source is the lowest state on the lattice with the same `a`, `l_max`, and wall. Its
+- `Z` and the energy of the deuteron are taken from the two-nucleon correlator with the same `a`, `l_max`, and wall. The
   center of mass is not separated exactly, and this error is measured.
 - Mixing with excited states of the center of mass, with the method of `cm_mixing.py`.
 - The quartet channel first, and the doublet channel afterwards with the `D` of Stage 10. Scans of `a`, `l_max`,

@@ -18,6 +18,7 @@ from .exact2b import RelativeBasis
 
 SCATTERING_LENGTH = {"1S0": -23.7, "3S1": 5.42}     # fm
 E_TUNE = -5.0                                       # MeV
+E_DEUTERON = -2.2246                                # MeV, input in 3S1 for three nucleons
 
 
 def target_inverse(E_t, a_s, m_n):
@@ -94,6 +95,18 @@ def coupling_profile(basis, a_s, E_t=E_TUNE, b=None, floor=1e-2, e_cm=None):
     loop = basis.strength*(g0 @ phi)
     x = target_inverse(E_t, a_s, p.m_n) + loop[:last + 1]/phi[:last + 1]
     return 1/np.concatenate([x, np.full(p.n_r - last - 1, x[-1])])
+
+
+def three_nucleon_couplings(p):
+    """The parameters p for A = 3 with C_S(r_n) and C_T(r_n) tuned on two nucleons with the same omega.
+
+    In 3S1 the two nucleons with the center of mass in the 0s state have a level at the energy of the
+    deuteron, where the inverse of the amplitude is zero. 1S0 is tuned as in wigner_couplings.
+    """
+    basis = RelativeBasis(replace(p, n_nucleons=2))
+    s = coupling_profile(basis, SCATTERING_LENGTH["1S0"])
+    t = coupling_profile(basis, HBARC/np.sqrt(-p.m_n*E_DEUTERON), E_t=E_DEUTERON)
+    return replace(p, n_nucleons=3, c_s=tuple((s + 3*t)/4), c_t=tuple((t - s)/4))
 
 
 def wigner_couplings(p, E_t=E_TUNE):

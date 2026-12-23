@@ -1,0 +1,67 @@
+"""The triton with a tuned three-body contact interaction in the exact reference (Stage 10).
+
+    python scripts/scan_triton.py FORM A_FM L_MAX [--omega W] [--wall W] [--floor F] [--levels K]
+
+FORM is constant, profile (D(r_n) from the condition for the 0s state of the center of mass, where it is
+positive), or raw (the same condition at all radii where the 0s state is above the floor). The results are
+appended to data/stage10_triton.csv, and items that are in the file are skipped. The two-body couplings
+are those of three_nucleon_couplings, and D is tuned to -8.482 MeV. No operator is truncated.
+
+energy        lowest level minus 3 omega/2 in MeV
+cm_ratio      expectation value of the center-of-mass penalty divided by 3 omega/4, which is 1 for the 0s state
+rms           root mean square distance of the nucleons from their center of mass in fm
+rms_exact     the same quantity in the continuum with interactions of zero range
+split         energies of the next levels relative to the lowest one in MeV
+residual      relative residual of the linear equation of the profile
+scale         number by which the profile is multiplied to obtain the energy of the triton
+"""
+import argparse
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from rlm3d.basis import Params  # noqa: E402
+from rlm3d.exact3b import ThreeNucleons  # noqa: E402
+from rlm3d.io import ResultsFile  # noqa: E402
+from rlm3d.three_body_continuum import E_TRITON, ThreeBody  # noqa: E402
+from rlm3d.tuning import three_nucleon_couplings  # noqa: E402
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("form", choices=["constant", "profile", "raw"])
+    ap.add_argument("a", type=float)
+    ap.add_argument("l_max", type=int)
+    ap.add_argument("--omega", type=float, default=4.0)
+    ap.add_argument("--wall", type=float, default=9.0)
+    ap.add_argument("--floor", type=float, default=1e-3)
+    ap.add_argument("--levels", type=int, default=1)
+    args = ap.parse_args()
+    item = dict(form=args.form, a=args.a, l_max=args.l_max, omega=args.omega, wall=args.wall, floor=args.floor)
+    out = ResultsFile(ROOT/"data/stage10_triton.csv", list(item))
+    if out.has(item):
+        sys.exit()
+    start = time.time()
+    p = three_nucleon_couplings(Params(a=args.a, n_r=round(args.wall/args.a), l_max=args.l_max,
+                                       omega=args.omega, c_s=0, c_t=0))
+    T = ThreeNucleons(p, "doublet")
+    bare, u = T.lowest(tol=1e-5)
+    residual, scale = 0.0, 1.0
+    if args.form == "constant":
+        _, _, x = T.tune_constant(E_TRITON, guess=300.0)
+    else:
+        _, residual, scale = T.tune_profile(E_TRITON, floor=args.floor, positive=args.form == "profile")
+        x = None
+    e, v = T.lowest(k=args.levels, v0=x, tol=1e-7)
+    ratio, rms = T.observables(v[:, 0])
+    row = dict(item, states=T.dim, bare=round(bare[0], 3), energy=round(e[0], 4), cm_ratio=round(ratio, 4),
+               rms=round(rms, 4), rms_exact=round(ThreeBody("doublet", 60.0).radius(), 4),
+               split=" ".join(f"{x:.3f}" for x in e[1:] - e[0]), residual=f"{residual:.0e}",
+               scale=round(scale, 4),
+               d_3=" ".join(f"{x:.4g}" for x in T.d_3), time=round(time.time() - start, 1))
+    out.append(row)
+    print({k: row[k] for k in row if k not in ("floor", "rms_exact")}, flush=True)

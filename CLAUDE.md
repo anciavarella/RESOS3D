@@ -11,8 +11,8 @@ dictionary engine of the Majorana propagation (Stage 3), the dictionary engine i
 c^dag, c^dag c}` (Stage 5), the fast engine in this basis (Stage 4), the results of the first
 milestone (Stage 6, `writeup/milestone_note.tex`), the exact reference and the estimators with one
 pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), the propagation with one pion
-exchange (Stage 8), and the results with one pion exchange (Stage 9,
-`writeup/ope_results_note.tex`). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
+exchange (Stage 8), the results with one pion exchange (Stage 9,
+`writeup/ope_results_note.tex`), and the exact reference for three nucleons (Stage 10). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
 further commands to the list below when they are introduced. Each open decision below is settled
 with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for him.
 
@@ -46,6 +46,8 @@ All commands are run from the root of the repository.
 - `python scripts/ope_results.py CHANNEL [options]` computes the phase shifts with one pion exchange with and
   without the excited states of the center of mass and appends to `data/stage9_ope_<channel>.csv`.
   `python scripts/plot_ope_results.py` draws the figures and does not overwrite existing files.
+- `python scripts/scan_triton.py FORM A_FM L_MAX [options]` tunes the three-body coupling of the triton in the exact
+  reference (`constant`, `profile`, or `raw`) and appends to `data/stage10_triton.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
 ## Goals
@@ -278,14 +280,18 @@ These points follow from the goals above and constrain any implementation.
   `{1, c, c^dag, c^dag c}` with at most `A` modes, which is the evolution of `<0| O` in the space of `A`
   nucleons, and not for Majorana monomials (`PLAN.md`, "Results of Stage 4"). This replaces the open
   choices of Section 4 of `PROPAGATION_OPTIMIZATIONS.md`.
+- Three nucleons (2026-12-23, `PLAN.md`, "Decisions for three nucleons"). In Stages 10 to 13 the coupling in 3S1 is
+  fitted to the pole of the deuteron at -2.22 MeV (`three_nucleon_couplings` in `rlm3d/tuning.py`), and the results for
+  two nucleons keep `a_t = 5.42 fm`. A constant `D` and a profile `D(r_n)` of the three-body coupling are both tested in
+  Stage 10. The quartet channel is computed before the doublet channel.
+- Estimator for the scattering of a bound state (2026-12-23). RESOS obtains the amplitude with LSZ reduction. The
+  source is an interpolating operator with the quantum numbers of the neutron and the deuteron, the overlap with the
+  deuteron is obtained from the two-nucleon correlator, and the external propagators are divided out.
 
 ## Open decisions
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
-- Plan for three nucleons (proposed on 2026-12-23, `PLAN.md`, "Three nucleons"). The plan is reviewed by
-  Anthony before Stage 10 is started. The open points are the input in 3S1 (pole of the deuteron or `a_t`), the
-  form of the three-body coupling `D`, the order of the channels, and the estimator with a bound state.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
