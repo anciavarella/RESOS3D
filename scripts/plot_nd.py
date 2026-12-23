@@ -28,17 +28,22 @@ def load(name, **select):
     return [r for r in rows if all(float(r[k]) == v for k, v in select.items())]
 
 
+def results(**select):
+    """The rows of the lattice for which the Lanczos steps change no amplitude by more than 10 percent."""
+    return [r for r in load("stage13_nd_results.csv", **select) if r["converged"] and float(r["converged"]) < 0.1]
+
+
 def column(rows, key):
     return np.array([float(r[key]) for r in rows])
 
 
 def main_rows(**select):
-    return sorted(load("stage13_nd_results.csv", **dict(dict(a=2.0, l_max=12, m=4), **select)), key=lambda r: float(r["wall"]))
+    return sorted(results(**dict(dict(a=2.0, l_max=12, m=4), **select)), key=lambda r: float(r["wall"]))
 
 
 def equal_momentum(target=0.325, width=0.015):
     """The rows with a = 2 fm and l_max = 12 with the largest momentum equal to the target within the width, one for each wall."""
-    rows = [r for r in load("stage13_nd_results.csv", a=2.0, l_max=12) if abs(float(r["k_max"]) - target) < width]
+    rows = [r for r in results(a=2.0, l_max=12) if abs(float(r["k_max"]) - target) < width]
     return sorted(rows, key=lambda r: float(r["wall"]))
 
 
@@ -55,7 +60,7 @@ def wall():
             y = column(rows, key)
             error = None
             if mark != "s":
-                every = [column([q for q in load("stage13_nd_results.csv", **{c: float(r[c]) for c in ("a", "l_max", "wall")})
+                every = [column([q for q in results(**{c: float(r[c]) for c in ("a", "l_max", "wall")})
                                  if int(q["m"]) >= 4], key) for r in rows]
                 error = [y - [v.min() for v in every], [v.max() for v in every] - y]
             x.errorbar(column(rows, "wall") + shift, y, yerr=error, fmt=mark, color=color, mfc=face, capsize=3, label=name + label)
@@ -64,9 +69,9 @@ def wall():
     bx.axhline(X.scattering_length(), color="purple", label="STM")
     bx.axhline(column(load("stage13_nd_results.csv", a=0.0), "a_fit")[0], color="purple", ls="--", label="STM, fit")
     ax.set_ylabel(r"$k\,\cot\delta$")
-    ax.set_ylim(-0.23, -0.145)
+    ax.set_ylim(-0.235, -0.145)
     bx.set_ylabel(r"$a_{nd}$")
-    bx.set_ylim(4.3, 5.9)
+    bx.set_ylim(4.1, 5.9)
     for x in (ax, bx):
         x.set_xlabel("Wall")
         x.legend(fontsize=8, ncol=2, loc="upper right")
