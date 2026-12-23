@@ -1037,22 +1037,24 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
   | 2 | 8 | 24 | 1.15 | 0.90, 0.90, 0.91 | 1.03, 1.03, 1.04 |
   | 2 | 12 | 24 | 1.07 | 0.93, 0.94, 0.95 | 0.99, 1.01, 1.02 |
 
-  LSZ reduction requires `Z` of the lattice. With it, the error decreases with `l_max` and with the wall, and it depends little on `a`. The first momentum is smaller for the wall at
+  LSZ reduction requires `Z` of the lattice. With it, the error decreases with `l_max` and with the wall, and it depends little on `a` for the wall at 18 fm. The first momentum is smaller for the wall at
   24 fm. With `Z` of the continuum, part of the error is canceled by the error of the wall. The exchange of a nucleon without the contact
   interaction is 1 to 2 percent larger than in the continuum for `omega = 1 MeV` and 5 to 7 percent for 4 MeV.
 - `k cot(delta)` with `Z` of the lattice. For `a = 1.5 fm`, `l_max = 12`, and a wall at 18 fm it is -0.188+0.021i and -0.176+0.031i fm^-1 at 0.5 and 1 MeV, and the
   exact values are -0.199+0.004i and -0.195+0.006i. The interpolation of the exact amplitude gives -0.193+0.010i and -0.185+0.009i. Therefore, the error of
-  `k cot(delta)` is 6 to 10 percent in the real part, about half of it from the interpolation, and it is not reduced by the improvement of the amplitude. The better agreement in the table above with `Z` of the
+  `k cot(delta)` is 6 to 10 percent in the real part, about half of it from the interpolation, and it is not reduced by the improvement of the amplitude. For `a = 2 fm`, `l_max = 12`, and
+  a wall at 24 fm it is -0.190+0.017i and -0.172+0.020i. The better agreement in the table above with `Z` of the
   continuum is in part a cancellation of errors.
 - Convergence. The number of Lanczos steps has to be increased with `l_max` and the wall. The rows of `data/stage12_sources.csv` for `a = 1.5 fm`, `l_max = 12`, and a wall at
-  24 fm with 260 steps are not converged and are not used. The amplitudes of the table were checked with 300 to 420 steps, except for `a = 1 fm`.
+  24 fm are not converged with 260 steps, and with 420 steps some elements still change by 10 to 50 percent if 20 percent of the steps are removed. They are not used, so
+  the dependence on `a` is not tested for the wall at 24 fm. The amplitudes of the table were checked with 300 to 420 steps, except for `a = 1 fm`.
 - Not done. The mixing with excited states of the center of mass, the doublet channel, and the test of the cutoff `l <= Lambda r`.
 
 **Proposal (to be settled by Anthony).**
 
 1. The coupling `C(L, r_n)` is used for three nucleons. The settled `C(r_n)` is kept for the results with two nucleons.
 2. The estimator uses `Z` measured on the lattice (`overlap` in `rlm3d/nd_estimator.py`).
-3. The quartet channel uses `omega = 1 MeV`, `a = 2` and 1.5 fm, `l_max = 12`, walls at 18 and 24 fm, `epsilon = 1 MeV`, and `E <= 1 MeV`, with the number of Lanczos steps checked in
+3. The quartet channel uses `omega = 1 MeV`, `a = 2 fm`, `l_max = 12`, and a wall at 24 fm, with `a = 1.5 fm` at a wall of 18 fm as a check of `a`, `epsilon = 1 MeV`, and `E <= 1 MeV`, with the number of Lanczos steps checked in
    each run. This does not satisfy `omega >> epsilon`, and it is chosen since the errors decrease with `omega`. The amplitude at the fixed momenta is the main result.
 4. The interpolation to the momentum of the energy is improved before `k cot(delta)` is quoted. The test of the cutoff `l <= Lambda r` and the doublet channel follow.
 
