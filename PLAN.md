@@ -54,6 +54,8 @@ Each session updates the line of its stage on its branch.
   merged (section "Results of Stage 8").
 - Stage 9 (results with one pion exchange). Completed and merged on 2026-12-22
   (section "Results of Stage 9" and `writeup/ope_results_note.tex`).
+- Stages 10 to 13 (three nucleons with the contact interaction). Proposed on 2026-12-23 (section "Three
+  nucleons") and to be reviewed by Anthony. Not started.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -775,14 +777,159 @@ those of the S wave element of `p K^-1` from the continuum at `E + i epsilon`, i
 **Decisions (2026-12-22).** The estimator `coupled` is used for 3S1 (32 sources in place of 9), and the estimator
 with the `0s` state alone is reported as a check. The wall is at 36 fm for energies above 10 MeV.
 
+## Three nucleons (Stages 10 to 13, proposed on 2026-12-23)
+
+Two problems are studied with the contact interaction of leading order pionless EFT. The first is the triton
+with a three-body contact interaction, and the second is neutron-deuteron scattering. One pion exchange
+follows afterwards and is not part of these stages.
+
+### Exploratory calculations
+
+The numbers in this section were obtained with short scripts that are not in the repository. They determine the
+order of the stages, and they are computed again with tested code in Stage 10.
+
+**Continuum.** The Skorniakov-Ter-Martirosian (STM) equation was solved for `a_s = -23.7 fm` in 1S0 and two
+choices of the interaction in 3S1. The three-body interaction was fitted to the energy of the triton,
+-8.482 MeV. The scattering lengths of the neutron and the deuteron are listed in fm.
+
+| input in 3S1 | deuteron (MeV) | quartet (spin 3/2) | doublet (spin 1/2) |
+|---|---|---|---|
+| `a_t = 5.42 fm` (settled) | -1.41 | 6.39 | -2.59 |
+| pole at -2.22 MeV (`a_t = 4.32 fm`) | -2.22 | 5.09 | 0.40 |
+
+The ratio of the quartet scattering length to `a_t` is 1.179, which is the known value for zero range. The
+doublet value changes by 0.01 fm between a cutoff of 4 and 20 fm^-1. Its sign depends on the input in 3S1. The measured
+values are about 6.35 fm and 0.65 fm (a reference is needed). Therefore, the input in 3S1 has to be settled again
+before the doublet channel is computed.
+
+**Lattice.** The lowest level of three nucleons was computed with the Hamiltonian of the fast engine, the tuned
+`C_S(r_n)` and `C_T(r_n)`, and a three-body contact interaction with a constant `D` that was tuned to
+-8.482 MeV. The ratio in the last column is the expectation value of the center-of-mass penalty divided by
+`3 omega/4`, which is 1 if the center of mass is in its ground state.
+
+| `a` (fm) | `N_r` | `l_max` | `omega` (MeV) | states | energy for `D = 0` (MeV) | `D` (MeV fm^6) | ratio |
+|---|---|---|---|---|---|---|---|
+| 2 | 4 | 1 | 4 | 1,888 | -9.70 | 1891 | 0.56 |
+| 2 | 4 | 2 | 4 | 13,432 | -14.16 | 2252 | 0.64 |
+| 2 | 4 | 3 | 4 | 55,456 | -18.75 | 1628 | 0.68 |
+| 2 | 4 | 3 | 8 | 55,456 | -16.55 | 1319 | 1.23 |
+| 1.5 | 5 | 1 | 4 | 3,700 | -15.67 | 2213 | 0.38 |
+| 1.5 | 5 | 2 | 4 | 26,275 | -23.64 | 1211 | 0.47 |
+| 1.5 | 5 | 3 | 4 | 108,400 | -31.92 | 776 | 0.66 |
+| 1.5 | 5 | 3 | 8 | 108,400 | -29.49 | 718 | 0.81 |
+| 1 | 7 | 1 | 4 | 10,192 | -31.65 | 777 | 0.37 |
+| 1 | 7 | 2 | 4 | 72,226 | -49.60 | 460 | 0.65 |
+
+- Without the three-body interaction the energy depends strongly on `a` and `l_max`, as expected at leading order.
+- The triton is small. For `D = 0` the energy changes by at most 0.02 MeV if the wall is moved from about 8 to 10 fm.
+- For `l_max <= 3` the center of mass is not in its ground state. The ratio differs from 1 by 19 to 63 percent,
+  and the first excited level is between 0.7 and 2.2 `omega` in place of `omega`. Agreement of the energy with -8.482 MeV after the tuning of
+  `D` is therefore not a test of the calculation. Values of `l_max` above 3 are required.
+
+**Size of an exact reference.** With total orbital angular momentum zero, even parity, and fixed spin and
+isospin, the number of states is estimated as `N_r^3/6` times the number of allowed `(l_1, l_2, l_3)` times 2
+(quartet) or 4 (doublet).
+
+| `l_max` | `(l_1, l_2, l_3)` | doublet, `N_r = 10` | quartet, `N_r = 20` | quartet, `N_r = 40` |
+|---|---|---|---|---|
+| 4 | 42 | 3e4 | 1e5 | 9e5 |
+| 8 | 215 | 1e5 | 6e5 | 5e6 |
+| 12 | 616 | 4e5 | 2e6 | 1e7 |
+| 16 | 1,341 | 9e5 | 4e6 | 3e7 |
+
+The triton is feasible at `l_max = 8` to 16. For scattering, sizes up to about `N_r = 20` and `l_max = 12` should be
+feasible if the Hamiltonian is applied without storing its matrix. This has not been tested.
+
+### Points for the review
+
+1. Input in 3S1 for three nucleons. The proposal is to fit the pole at -2.22 MeV for Stages 10 to 13, and to keep
+   `a_t = 5.42 fm` for the results that exist. The quartet channel does not change its character with this choice,
+   and the doublet channel does.
+2. Form of the three-body coupling. A constant `D` is the simplest form. A profile `D(r_n)` is analogous to the settled
+   `C_ch(r_n)`, and it is determined by the condition that the `0s` state of the center of mass is not coupled to
+   other states. The proposal is to test both in Stage 10.
+3. Order in Stage 12. The proposal is to do the quartet channel before the doublet channel, since the
+   three-body interaction does not contribute to it.
+4. Estimator with a bound state in the initial state. The form in Stage 12 is a derivation for this
+   project. If the RESOS papers contain a form for composite particles, that form is used or compared.
+
+### Stage 10. Triton in an exact reference (branch `stage-10-triton-reference`)
+
+- `three_body_continuum.py`. The STM equation for the bound states and for the scattering of the neutron and
+  the deuteron in both channels at complex energy, with the three-body interaction. Tests with the ratio 1.179,
+  the scale factor 22.7 of the binding momenta in the unitary limit, and the independence from the cutoff.
+- `exact3b.py`. The basis `|(n_1 l_1, n_2 l_2, n_3 l_3) Lambda = 0; S, T>` with the antisymmetry of three
+  nucleons, and the Hamiltonian as an operator without a stored matrix. The three-body contact interaction is
+  `D(r)` times the projector on three nucleons at one point with `S = T = 1/2`.
+- Tests against the Hamiltonian of the fast engine in the full `M_L = 0` sector for `l_max <= 2` (`1e-10`).
+- Tuning of `D` to -8.482 MeV, with a constant and with a profile.
+- Scans of `a`, `l_max`, `omega`, and the wall. The quantities that are not fitted are the ratio of the penalty to
+  `3 omega/4`, the splitting to the state with the center of mass in `1s` (`2 omega`), and the radius of the
+  triton, which is compared with the solution in the continuum.
+- The session ends with the proposed form of `D`, the parameters, and the smallest `l_max` for which the center
+  of mass is in its ground state within 5 percent. If this is not reached for `l_max <= 16`, the later stages
+  are planned again.
+
+### Stage 11. Triton with the operator propagation (branch `stage-11-triton-propagation`)
+
+- `hamiltonian.py`, `trotter.py`, and `prop_numba.py`. The terms of the three-body interaction act on up to six
+  modes. With the conservation of `M_L` and parity there are at most 1,072, 75,388, and 1,712,408 terms per radius
+  for `l_max = 1`, 2, and 3. The alternative is to apply the exponential of this interaction exactly, since it is
+  a sum of projectors with small rank at each radius. Both are compared.
+- `sources.py`. The source of three nucleons at one point with the center of mass in the `0s` state.
+- Tests against the full Fock space for 8 modes, and against the exact evolution for `A = 3` (`1e-11` for the
+  same Trotter circuit).
+- The energy of the triton from the real time correlator, compared with the exact level in the same basis, with
+  the errors of `dt` and `T`. The sizes are those of the fast engine (`l_max <= 3`). They test the
+  propagation and not the physical result.
+- The Majorana propagation with the dictionary engine for three nucleons at `l_max = 0`, with its truncation
+  error, since its cost for `A > 2` is one of the goals of the project.
+
+### Stage 12. Estimator for neutron-deuteron scattering in the exact reference (branch `stage-12-nd-estimator`)
+
+- Estimator. The state `|psi_k>` is the antisymmetrized product of the deuteron, a neutron with the relative
+  momentum `k`, and the center of mass in the `0s` state. The source is `|S_k> = (H - E_k)|psi_k>`, where `E_k` is
+  the energy of the state without the interaction between the neutron and the deuteron. This source is
+  localized, since only the interaction and exchange of the neutron with the nucleons of the deuteron remain. The
+  amplitude is `T = <psi_k|S_k'> + <S_k|G(E + i epsilon)|S_k'>`. For two nucleons it reduces to the
+  settled estimator, where `(H - E_k)|phi> = V|phi>`. The momentum of the energy is
+  reached by interpolation from fixed momenta, as in Stage 7. The derivation and the normalization are written in
+  `writeup/nd_estimator_note.tex`, and both are tested in the continuum before the lattice is used.
+- Limits of the energy. The deuteron breaks up at an energy of its binding energy above threshold. The exchange of
+  a nucleon has a cut that starts at one third of the binding energy below threshold, which is -0.47 MeV for
+  the deuteron at -1.41 MeV and -0.74 MeV at -2.22 MeV. Therefore, `epsilon` is restricted to values of order 1 MeV if the
+  momentum of the energy is used, and a larger wall is required than for two nucleons. The amplitude at the fixed
+  momenta does not require this step. It is compared with the STM solution at the same complex energy as the
+  first test.
+- The deuteron in the source is the lowest state on the lattice with the same `a`, `l_max`, and wall. Its
+  center of mass is not separated exactly, and this error is measured.
+- Mixing with excited states of the center of mass, with the method of `cm_mixing.py`.
+- The quartet channel first, and the doublet channel afterwards with the `D` of Stage 10. Scans of `a`, `l_max`,
+  `omega`, `epsilon`, and the wall.
+- The session ends with the proposed estimator and parameters for Stage 13.
+
+### Stage 13. Neutron-deuteron scattering, results (branch `stage-13-nd-results`)
+
+- The phase shift of the quartet channel below breakup and its scattering length, and the same quantities in the
+  doublet channel if Stage 12 shows that they are controlled. The STM solution is shown in every figure.
+- The fast engine with the sources of Stage 12, compared with the exact reference at the sizes it reaches.
+- A results note in `writeup/`.
+
+### Risks
+
+- The center of mass for small `l_max`. Stage 10 is the test, and it is done before any code for the propagation.
+- The wall and `epsilon` in Stage 12. The deuteron is large and weakly bound, and the
+  quartet channel needs a larger volume than the triton. If the size is not feasible, the amplitude is only compared at the
+  fixed momenta and at complex energies, and no phase shift is given.
+
 ## After the milestone (not planned in detail)
 
-The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
+Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
 length, and stochastic rounding at the cutoff.
 
 ## Order of the stages
 
-`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6 -> 7 -> 8 -> 9`. Stages 1, 2, 3, 5, and 7 each end with a decision by
+`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13`. Stages 1, 2, 3, 5, 7, 10, and 12 each end with a decision by
 Anthony, so the next session is started after the branch is merged and the decision is recorded.
 
 ## Verification

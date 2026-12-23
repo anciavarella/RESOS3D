@@ -283,6 +283,9 @@ These points follow from the goals above and constrain any implementation.
 
 Each of these is settled with Anthony at the stage named, and the outcome is recorded in this file.
 
+- Plan for three nucleons (proposed on 2026-12-23, `PLAN.md`, "Three nucleons"). The plan is reviewed by
+  Anthony before Stage 10 is started. The open points are the input in 3S1 (pole of the deuteron or `a_t`), the
+  form of the three-body coupling `D`, the order of the channels, and the estimator with a bound state.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
