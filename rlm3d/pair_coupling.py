@@ -1,0 +1,52 @@
+"""Couplings C(L, r_n) that depend on the angular momentum L of the pair about the origin (Stage 12).
+
+The cutoffs a and l_max act on each nucleon and not on the relative motion of the pair. Therefore, the loop of two
+nucleons depends on the momentum of the pair, and for a coupling C(r_n) the binding energy of the deuteron depends on
+its angular momentum about the origin. Here one coupling is determined for each L and each radius by the condition
+
+    (1/C(L, r) - I_L(E)) j_L(K r) = T^-1 j_L(K r),    E = E_t + K^2/(4 m),
+
+for two nucleons without the penalty, where I_L is the loop at C = 0 and j_L(K r) is the wavefunction of the pair. Only
+two nucleons enter. For omega = 0 the loop is a sum of products of resolvents of one nucleon.
+"""
+import numpy as np
+from scipy.special import spherical_jn
+
+from .angular import w3j
+from .basis import HBARC
+
+
+def pair_loops(p, L_values, energies, n_r):
+    """I_L(r, r') at the energies (one for each L) for n_r radii, as a matrix that acts on functions of r."""
+    r = p.a*np.arange(1, n_r + 1)
+    kin = HBARC**2/(2*p.m_n)
+    hop = -kin/p.a**2*(np.eye(n_r, k=1) + np.eye(n_r, k=-1))
+    levels = [np.linalg.eigh(np.diag(2*kin/p.a**2 + kin*l*(l + 1)/r**2) + hop) for l in range(p.l_max + 1)]
+    products = [(u[:, None, :]*u[None, :, :]).reshape(n_r**2, n_r) for _, u in levels]
+    out = []
+    for L, E in zip(L_values, energies):
+        K = np.zeros(n_r**2)
+        for l1 in range(p.l_max + 1):
+            for l2 in range(abs(l1 - L), min(p.l_max, l1 + L) + 1):
+                if l2 >= l1 and (l1 + l2 + L) % 2 == 0:
+                    weight = (2*l1 + 1)*(2*l2 + 1)*w3j(l1, l2, L, 0, 0, 0)**2*(1 if l1 == l2 else 2)
+                    D = 1/(E - levels[l1][0][:, None] - levels[l2][0][None, :])
+                    K += weight*np.einsum('ak,ak->a', products[l1] @ D, products[l2])
+        out.append(K.reshape(n_r, n_r)/(4*np.pi*p.a*r[:, None]**2))
+    return r, out
+
+
+def pair_couplings(p, E_t, t_inverse=0.0, K=0.2, extra=8.0, l_pair=None):
+    """C(L, r_n) in MeV fm^3 for L = 0, ..., l_max and the radii of p.
+
+    t_inverse is the inverse of the amplitude at E_t, which is zero at the energy of the deuteron. The wall of the
+    two nucleons is farther out by extra (fm). The couplings with L > l_pair are set to that of l_pair.
+    """
+    l_pair = p.l_max if l_pair is None else min(l_pair, p.l_max)
+    Ls = range(l_pair + 1)
+    r, loops = pair_loops(p, Ls, [E_t + K**2*HBARC**2/(4*p.m_n)]*len(Ls), p.n_r + round(extra/p.a))
+    c = []
+    for L, I in zip(Ls, loops):
+        f = spherical_jn(L, K*r)
+        c.append(1/(t_inverse + (I @ f)[:p.n_r]/f[:p.n_r]))
+    return np.array(c + [c[-1]]*(p.l_max - l_pair))

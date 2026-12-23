@@ -97,15 +97,30 @@ def coupling_profile(basis, a_s, E_t=E_TUNE, b=None, floor=1e-2, e_cm=None):
     return 1/np.concatenate([x, np.full(p.n_r - last - 1, x[-1])])
 
 
-def three_nucleon_couplings(p):
+def three_nucleon_couplings(p, floor=1e-2):
     """The parameters p for A = 3 with C_S(r_n) and C_T(r_n) tuned on two nucleons with the same omega.
 
     In 3S1 the two nucleons with the center of mass in the 0s state have a level at the energy of the
-    deuteron, where the inverse of the amplitude is zero. 1S0 is tuned as in wigner_couplings.
+    deuteron, where the inverse of the amplitude is zero. 1S0 is tuned as in wigner_couplings. The argument
+    floor is that of coupling_profile.
     """
     basis = RelativeBasis(replace(p, n_nucleons=2))
-    s = coupling_profile(basis, SCATTERING_LENGTH["1S0"])
-    t = coupling_profile(basis, HBARC/np.sqrt(-p.m_n*E_DEUTERON), E_t=E_DEUTERON)
+    s = coupling_profile(basis, SCATTERING_LENGTH["1S0"], floor=floor)
+    t = coupling_profile(basis, HBARC/np.sqrt(-p.m_n*E_DEUTERON), E_t=E_DEUTERON, floor=floor)
+    return replace(p, n_nucleons=3, c_s=tuple((s + 3*t)/4), c_t=tuple((t - s)/4))
+
+
+def scattering_couplings(p, extra=10.0):
+    """The parameters p for A = 3 with couplings tuned on two nucleons at rest without the penalty.
+
+    The wavefunction of the center of mass is a constant and omega is zero, so that the condition of coupling_profile
+    has a meaning at every radius. This is required for a deuteron that moves away from the origin. The wall of
+    the two nucleons is farther out by extra (fm). The targets are those of three_nucleon_couplings.
+    """
+    basis = RelativeBasis(replace(p, n_nucleons=2, omega=0.0, n_r=p.n_r + round(extra/p.a), c_s=0.0, c_t=0.0))
+    far = dict(b=1e6, floor=0.0, e_cm=0.0)
+    s = coupling_profile(basis, SCATTERING_LENGTH["1S0"], **far)[:p.n_r]
+    t = coupling_profile(basis, HBARC/np.sqrt(-p.m_n*E_DEUTERON), E_t=E_DEUTERON, **far)[:p.n_r]
     return replace(p, n_nucleons=3, c_s=tuple((s + 3*t)/4), c_t=tuple((t - s)/4))
 
 
