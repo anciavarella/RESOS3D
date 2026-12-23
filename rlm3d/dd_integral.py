@@ -86,6 +86,13 @@ class Kernel:
         # The sum over m and -m cancels for odd l2 + l4 + L, so that these pairs do not contribute.
         self.cg = np.array([[[[cg(a, m, b, -m, L, 0) if (a + b + L) % 2 == 0 else 0.0 for m in l] for b in l] for a in l] for L in range(2*n_l - 1)])
 
+    def single_precision(self):
+        """Use 32 bit numbers in the kernel, which is sufficient for a relative accuracy of about 1e-5 of the linear equations."""
+        for name in ("weight", "Y", "P", "P_pair", "D", "sign", "cg", "w", "v"):
+            setattr(self, name, getattr(self, name).astype(np.float32))
+        self.precision = np.float32
+        return self
+
     def harmonics(self, theta):
         """Y_{l m}(theta, 0) with the index (l, m, theta), where m >= 0."""
         n_l = self.p.l_max + 1
@@ -218,11 +225,14 @@ class Resolvent:
         self.K, self.z, self.terms = K, z, terms
         self.weights = -weights*np.exp(z*self.s)
         self.g = [K.propagators(-1j*s) for s in self.s]
+        if getattr(K, 'precision', None) is np.float32:
+            self.g = [g.astype(np.float32) for g in self.g]
         self.applications = 0
 
     def free(self, f):
         """The resolvent (z - H_0)^-1 in place of K(t)."""
         self.applications += 1
+        f = f.astype(np.result_type(self.g[0], np.complex64 if np.iscomplexobj(f) else np.float32))
         return sum(w*self.K.apply(0, f, g, self.terms) for w, g in zip(self.weights, self.g))
 
     def correlator(self, sources, tol=1e-9, restart=60):

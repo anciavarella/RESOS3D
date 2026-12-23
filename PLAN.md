@@ -1424,6 +1424,18 @@ not extrapolated to zero energy. The expected scattering length is `0.6 a_t = 2.
 
 **Next steps (not decided).** The LSZ reduction with the resolvent at energies below zero, the elastic amplitude, and `1 - |S_0|^2` above 2.22 MeV with contact interactions. For one pion exchange, the separable form should be tested for two nucleons, and then for the neutron and the deuteron, before four nucleons.
 
+### LSZ reduction with the integral equation, stopped
+
+The LSZ reduction for `S = 2` was started with the integral equation (`rlm3d/dd_lsz.py`, `rlm3d/four_body_continuum.py`) and was stopped, since this
+equation is not a propagation of operators and does not measure the accuracy or the cost of the propagation. Neither module has tests.
+
+- In the continuum at zero range the scattering length is `0.60 a_t`, and `|S|` is about 0.95 at 6 MeV with an uncertainty of a few percent.
+- On the lattice no amplitude was obtained. The values change strongly with `N_r` and with the interpolation in the momentum. The energy of a deuteron depends on the angular momentum `L` of its
+  center of mass. For `a = 2 fm`, `N_r = 10`, and `l_max = 4` the lowest energy is -2.63 MeV for `L = 0`, in place of -2.22 MeV.
+
+The proposed next step, which is not decided, is the propagation of the product of four operators `c` in the basis `{1, c, c^dag, c^dag c}` with the cutoff `delta`. The error of the
+connected correlator and the number of stored terms would be measured, and the integral equation would be used only as a reference.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
