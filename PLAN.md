@@ -1358,6 +1358,72 @@ give one row of the matrix of correlators for the inelastic channels.
    interaction can then be included with an integral equation in time for the amplitude with one pair at one point, which depends on three positions in place of four.
 4. The channels with a triton only after its center of mass is under control.
 
+### Integral equation in time (2026-12-23)
+
+Anthony chose to test item 3 of the proposal. The code is `rlm3d/dd_integral.py`, with `tests/test_dd_integral.py`, `scripts/measure_dd_integral.py`, and `scripts/dd_trap.py`. It applies to `S = 2`,
+total `L = 0`, and `omega = 0`.
+
+**Equation.** The Hamiltonian is divided into `H = H_0 + V`, where `V` is the contact interaction. `U(t) = U_0(t) - i int_0^t ds U_0(t - s) V U(s)` is projected onto the states with one proton and one neutron at a point `y`.
+With the antisymmetry of the nucleons, one amplitude `f(t; y, x_2, x_4)` is sufficient for the four pairs, and
+
+    f(t) = K(t) phi/2 - i int_0^t ds K(t - s) v f(s),    v = C(r)/(a r^2).
+
+`K(t)` contains only products of four separately evolved nucleons without interaction. Its terms are the loop of the pair, the exchange of a nucleon (two terms with a minus sign), and the interaction of the other pair. Without the exchange terms the equation gives
+the correlator of two deuterons that do not interact. The states are those of the Schrodinger picture. Therefore, the kernel depends only on `t - s`, and the Fourier transform gives one linear equation at each energy,
+`f(z) = K(z) phi/2 + K(z) v f(z)`, where `K(z)` contains the resolvent of `H_0`. In the interaction picture the kernel depends on both times.
+
+**Energies below zero.** The energies of `H_0` are positive. For a total energy below zero, `K(z)` is an integral over `t = -i s` that converges with 30 to 50 nodes. This includes the threshold of two deuterons (-4.45 MeV) and the energies up to 2.2 MeV above the
+threshold of the breakup into a deuteron, a proton, and a neutron. The poles and the cuts of the bound states are obtained from the linear equation and not from the integral, so that `epsilon` is only required there.
+
+**Tests.** The kernel agrees with the evolution of all amplitudes to `1e-9`. The correlators with and without the exchange terms, the matrix of the resolvent at `z = -4 + i MeV`, and the lowest energy in a trap agree with exact
+calculations with all amplitudes of four nucleons. No operator is truncated.
+
+**Correlator in real time.** The trapezoidal rule and the extrapolation in `dt^2` are used. The error is relative to `C(0)`, and `conn` is the largest connected correlator.
+
+| `N_r` | `l_max` | `T` (MeV^-1) | coefficients of `f` | all amplitudes | `conn` | error |
+|---|---|---|---|---|---|---|
+| 4 | 1 | 0.5 | 320 | 65,536 | 0.14 | 3e-6 |
+| 3 | 2 | 0.4 | 378 | 531,441 | 0.087 | 3e-5 |
+| 6 | 3 | 0.2 | 6,480 | 8.5e7 | 0.011 | 2e-4 (from `dt`) |
+
+The function `f` has 2.4e5 coefficients for `N_r = 12` and `l_max = 6`, compared with 3.0e7 states with `L = 0`, and 2.8e6 for `N_r = 15` and `l_max = 12`, compared with 1.6e9. In real time `f` is stored at all times, and the number of applications of the
+kernel increases with the square of the number of steps. At one energy a single vector is required.
+
+**Two deuterons in a harmonic trap.** A trap that acts on each nucleon does not change the product form, and the center of mass is separated in the continuum. The shift of the energy from the exchange terms gives `k cot(delta)`. `a_eff = -1/(k cot(delta))` is taken at the energy of the level and is
+not extrapolated to zero energy. The expected scattering length is `0.6 a_t = 2.6 fm` at zero range. The coupling is `C(L, r_n)`.
+
+| `a` (fm) | `N_r` | `l_max` | trap (MeV) | energy of two free deuterons (MeV) | continuum | `a_eff` (fm) |
+|---|---|---|---|---|---|---|
+| 2 | 10 | 4 | 0.5 | -3.04 | -2.92 | 0.26 |
+| 2 | 10 | 6 | 0.5 | -2.98 | -2.92 | 2.33 |
+| 2 | 8 | 4 | 1 | -1.78 | -1.34 | 2.15 |
+| 2 | 10 | 4 | 1 | -1.78 | -1.34 | 2.15 |
+| 2 | 8 | 6 | 1 | -1.77 | -1.34 | 2.87 |
+| 2 | 10 | 6 | 1 | -1.77 | -1.34 | 2.87 |
+| 2 | 8 | 8 | 1 | -1.76 | -1.34 | 2.99 |
+| 2 | 8 | 4 | 2 | 0.53 | 1.92 | 2.64 |
+| 2 | 10 | 4 | 2 | 0.53 | 1.92 | 2.64 |
+| 2 | 8 | 6 | 2 | 0.52 | 1.92 | 3.03 |
+| 2 | 10 | 6 | 2 | 0.52 | 1.92 | 3.03 |
+| 2 | 8 | 8 | 2 | 0.51 | 1.92 | 3.05 |
+| 1.5 | 10 | 6 | 1 | -1.65 | -1.34 | 2.90 |
+| 1.5 | 8 | 4 | 2 | 0.93 | 1.92 | 2.73 |
+| 1.5 | 10 | 6 | 2 | 0.94 | 1.92 | 3.00 |
+
+- For a trap of 1 MeV, `a_eff` is 2.15, 2.87, and 2.99 fm for `l_max = 4`, 6, and 8 at `a = 2 fm`, and 2.90 fm for `l_max = 6` at `a = 1.5 fm`. The wall changes it by 0.003 fm between `N_r = 8` and 10. The results for `l_max >= 6` with traps of 1 and 2 MeV are 10 to 18 percent above 2.6 fm.
+- The energy of two free deuterons on the lattice is 0.06 to 1.4 MeV below that of the continuum, and for traps of 1 and 2 MeV this is of the same size as the shift. Only the difference of the two levels is used, and the cancellation of this error is not controlled. For a trap of 0.5 MeV the shift is too small for a result.
+- With the coupling `C(r_n)` in place of `C(L, r_n)`, `a_eff` is 6.7 fm for `l_max = 4`. Therefore, `C(L, r_n)` is required, as for the neutron and the deuteron.
+- This is a test of the equation and not a RESOS result. The LSZ reduction for two deuterons is not done.
+
+**One pion exchange.** The reduction to `f` requires an interaction at one point. For one pion exchange the following was considered.
+
+- Number of separable terms (`scripts/ope_separable.py`, `data/explore_ope_separable.csv`). If `V_pi` is a sum of separable terms in the relative motion, each term gives one function of the type `f`. At the energy of the deuteron and `R_0 = 1.2 fm`, the number of eigenvalues of
+  `G_0 V_pi` above 0.1, 0.03, and 0.01 is 1, 1, and 2 for 1S0, and 5, 11, and 21 for 3S1-3D1. The largest ones for 3S1-3D1 are -0.78 and 0.69, so that the Born series converges slowly. The other partial waves were not computed.
+- Each separable term has a finite size, so that the kernel contains additional integrals over the relative position of the pair. This cost was not estimated.
+- The tensor force couples `S = 2`, `L = 0` to `S = 0`, 1, and 2 with `L = 2` and `J = 2`. Therefore, the triton-proton and 3He-neutron channels are open in this channel at the threshold of two deuterons. One pion exchange also acts between two protons, and a three-body interaction can contribute.
+
+**Next steps (not decided).** The LSZ reduction with the resolvent at energies below zero, the elastic amplitude, and `1 - |S_0|^2` above 2.22 MeV with contact interactions. For one pion exchange, the separable form should be tested for two nucleons, and then for the neutron and the deuteron, before four nucleons.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
