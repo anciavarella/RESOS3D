@@ -1092,6 +1092,7 @@ The derivation is in `writeup/nd_estimator_note.tex`, the data are in `data/stag
   | 3 | 2 | 8 | 1.29 | 1.2 |
   | 3 | 1.5 | 7.5 | 1.45 | 2.7 |
   | 3 | 1 | 6 | 1.37 | 4.5 |
+  | 4 | 1 | 6 | 1.33 | 4.5 |
 
   The couplings `C` for small `L` and `D` depend less on the radius than with a single `l_max`, and `D(r_1)` stays positive. However, the center of mass is not separated. The ratio is farther from 1 than with a single `l_max`, and the false
   level depends on `a` and not on `Lambda`. It increases as `a` is reduced to 1 fm, and it does not increase further at 0.75 fm. The criterion of 5 percent is not satisfied. The single `l_max` stays the settled choice.
