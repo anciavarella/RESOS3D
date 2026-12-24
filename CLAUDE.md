@@ -82,6 +82,8 @@ All commands are run from the root of the repository.
 - `python scripts/fit_nd_complex_energy.py [options]` does the same for the neutron-deuteron amplitude of the quartet channel in the continuum with three forms of the fit and appends to `data/explore_nd_complex_energy.csv`.
 - `python scripts/nd_correlator_errors.py PART A_FM L_MAX WALL [options]` with `compute` saves the neutron-deuteron correlators of the quartet channel as Lanczos coefficients in `data/explore_nd_lanczos_*.npz` (5 to 10 minutes), and with `analyze` adds errors to them,
   applies the LSZ reduction at `epsilon` up to 8 MeV, and appends to `data/explore_nd_correlator_errors.csv`.
+- `python scripts/count_four_nucleons.py [--a A_FM] [--l-max L ...] [--wall W ...] [--cutoff LAMBDA]` counts the amplitudes of two deuterons with `S = 2` and total orbital angular momentum zero and appends to `data/explore_dd_count.csv`.
+- `python scripts/scan_nd_size.py A_FM L_MAX WALL [options]` computes the neutron-deuteron scattering length of the quartet channel at small sizes and appends to `data/explore_nd_size.csv`.
 - `python scripts/ope_separable.py` computes the number of separable terms of one pion exchange and appends to `data/explore_ope_separable.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 

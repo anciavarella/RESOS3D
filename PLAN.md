@@ -1717,6 +1717,32 @@ a wall at 18 fm.
 **Consequence.** The scattering of deuterons requires `epsilon` of about 1 MeV with the present estimator, and the connected correlator has to be computed directly. The products of pairs with rank 4 are accurate for three and four pairs only for `epsilon >= 4 MeV`, and they cannot be used for this purpose. For two pairs rank 4 is complete and has no error at
 all times, but its coefficients are more numerous than those of the state of four nucleons (section "Products of separately evolved pairs").
 
+### Number of amplitudes for two deuterons with a fixed total angular momentum (2026-12-24)
+
+The state `<0| O(t)` of two deuterons with `S = 2` is written in a basis of four nucleons with total orbital angular momentum zero, as in Stage 10 for three nucleons. No code for the Hamiltonian in this basis has been written. The numbers of amplitudes were computed with `scripts/count_four_nucleons.py`
+(`data/explore_dd_count.csv`). They are exact and agree with an enumeration of the states at small sizes (`tests/test_count_four_nucleons.py`).
+
+| `l_max` | wall (fm), `a = 2 fm` | Fock basis with `M = 0` | total angular momentum zero, no antisymmetry | all symmetries, `T = 0` | memory of three real vectors without antisymmetry (GB) |
+|---|---|---|---|---|---|
+| 6 | 12 | 6.4e7 | 3.9e6 | 3.2e5 | 0.1 |
+| 8 | 12 | 3.7e8 | 1.3e7 | 1.1e6 | 0.3 |
+| 8 | 14 | 6.9e8 | 2.5e7 | 2.0e6 | 0.6 |
+| 8 | 18 | 1.9e9 | 6.7e7 | 5.6e6 | 1.6 |
+| 12 | 14 | 9.0e9 | 1.5e8 | 1.3e7 | 3.6 |
+| 12 | 18 | 2.5e10 | 4.1e8 | 3.4e7 | 9.9 |
+
+- Storage. The code for three nucleons stores all amplitudes without the antisymmetry, which is simple and is sufficient here. The antisymmetry of the protons, of the neutrons, and the exchange of both reduces the number by a factor of 8.
+- Time. A loop with the estimated number of operations of this Hamiltonian (66 matrix elements for each amplitude, and the hopping) requires 0.5 to 0.7 s for 2.5e7 and 4.2e7 amplitudes with 4 cores. It is not the Hamiltonian, and the real code may be slower by a factor of a few. The Lanczos recursion
+  of the correlators of the neutron and the deuteron at `epsilon = 1 MeV` has an error below `1e-4` for 200 steps, and 340 steps were used. With 340 steps, one source at `l_max = 8` and a wall at 14 fm is estimated to require about 4 minutes. The recursion gives the correlator at all real times.
+- Required size. It was estimated from the neutron and the deuteron at `omega = epsilon = 1 MeV` (`scripts/scan_nd_size.py`, `data/explore_nd_size.csv`). For `l_max = 8` the scattering length is 5.15 and 5.04 fm for a wall at 18 fm with three and four momenta, 5.03 and 4.95 fm at 16 fm, 4.75 and 4.80 fm at 14 fm, and
+  4.41 and 4.48 fm at 12 fm. The same fit gives 4.98 fm for the exact amplitudes, and the scattering length is 5.09 fm. For `l_max = 12` the results change by up to 0.2 fm at 16 fm, where the fourth momentum has a small overlap, and by about 0.1 fm or less otherwise. The effective range is not reproduced at any of these sizes.
+- Two deuterons at a relative distance `d` are at `d/2` from the center of mass, and the neutron is at `2 d/3`. Walls at 12 and 14 fm for two deuterons therefore correspond to walls at 16 and 18.7 fm for the neutron and the deuteron. An error of 0.1 to 0.2 fm is expected at these sizes, which is 4 to 8 percent of the expected
+  scattering length of 2.6 fm. This is an estimate, since the second deuteron is extended and is also cut off by the wall.
+- With `a = 1.5 fm`, `l_max = 8`, and a wall at 15 fm the number of amplitudes without antisymmetry is 1.0e8, so that the dependence on `a` can also be studied.
+
+**Consequence.** Scattering of two deuterons with `S = 2` at `epsilon = 1 MeV` is feasible on the present machine with a fixed total angular momentum. This calculation is an exact reference in real time and not a test of the propagation in the basis `{1, c, c^dag, c^dag c}`. **Proposal, not decided.** The first size is `a = 2 fm`,
+`l_max = 8`, and a wall at 14 fm, with walls at 12 and 18 fm, `l_max = 6`, and `a = 1.5 fm` as checks. The channel `S = 2` has no rearrangement, and its only inelastic process is breakup above 2.22 MeV.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
