@@ -13,7 +13,7 @@ milestone (Stage 6, `writeup/milestone_note.tex`), the exact reference and the e
 pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), the propagation with one pion
 exchange (Stage 8), the results with one pion exchange (Stage 9,
 `writeup/ope_results_note.tex`), the exact reference for three nucleons (Stage 10), the estimator for neutron-deuteron scattering (Stage 12, `writeup/nd_estimator_note.tex`), the results in its quartet
-channel (Stage 13, `writeup/nd_results_note.tex`), and the propagation of the triton (Stage 11). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
+channel (Stage 13, `writeup/nd_results_note.tex`), the propagation of the triton (Stage 11), and the fast engine for Majorana monomials with the scan of its truncation rules (Stage 14). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
 further commands to the list below when they are introduced. Each open decision below is settled
 with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for him.
 
@@ -36,6 +36,9 @@ All commands are run from the root of the repository.
 - `python scripts/measure_fast.py error L_MAX N_R [options]` and
   `python scripts/measure_fast.py speed A L_MAX N_R` measure the fast engine and append to
   `data/stage4_*.csv`.
+- `python scripts/measure_rows.py error L_MAX N_R [options]`, `python scripts/measure_rows.py scan L_MAX N_R --rules NAME ... --deltas DELTA ...`, and
+  `python scripts/measure_rows.py speed L_MAX N_R [options]` measure the Majorana propagation with the engine `rlm3d/prop_rows.py` and append to
+  `data/stage14_error.csv` and `data/stage14_speed.csv` (`--help` lists the rules of the truncation). The part `ratio` prints the number of rows for an error of 0.01.
 - `python scripts/milestone.py PART` with `phase SET`, `time`, `cm`, `omega0`, or `engine` computes the
   results of the first milestone and appends to `data/stage6_*.csv`.
   `python scripts/plot_milestone.py` draws the figures and does not overwrite existing files.
@@ -359,6 +362,10 @@ Each of these is settled with Anthony at the stage named, and the outcome is rec
   four annihilation operators does not give the connected correlator. An integral equation for the
   amplitude with one pair at a point (`rlm3d/dd_integral.py`) gives it for contact interactions with `S = 2`. The propagation of the product `c c c c` with a cutoff is a sparse state vector and stores about 90 percent of the coefficients for an error of 1 percent (`rlm3d/dd_propagation.py`). Separately evolved products `c c` (`rlm3d/pair_blocks.py`) require many more coefficients than the state of four nucleons, and those that are complete for two pairs are accurate for three and four pairs only at short times, which corresponds to `epsilon >= 4 MeV` (`rlm3d/pair_powers.py`). A truncated exponent (`rlm3d/pair_exponent.py`) is unitary and accurate for short segments, and it does not reduce the size of the state. With the estimator for the neutron and the deuteron, `epsilon >= 4 MeV` does not give the scattering length, since the interpolation to the complex momentum of the energy fails and errors of the full correlator are increased by a factor of 20 or more (`PLAN.md`, "Errors of the correlators in the LSZ reduction at a large epsilon"). The exact reference for `S = 2` exists (`rlm3d/exact4b.py`), and its scattering length has a spread of about 1 fm between the fits. The operators for the LSZ reduction, the form with one pion exchange, the channel, and the treatment of the inelastic channels are open.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
-  gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
+  gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3"). The scan of Stage 14 with the fast engine `rlm3d/prop_rows.py`
+  confirms this with up to 1e6 rows (`PLAN.md`, "Results of Stage 14").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
-  numbers are in `PLAN.md`, "Results of Stage 3".
+  numbers are in `PLAN.md`, "Results of Stage 3". In Stage 14 the position does not change the number of rows at equal error, and the proposal is the rotation.
+- Cap on the number of modes with one Majorana operator (`PLAN.md`, "Results of Stage 14", decision D1). This rule uses the vacuum, and the method is defined
+  without vacuum-aware pruning. It was measured as a labelled variant and reduces the number of rows by factors of 3 to 10, without a change of the time at which the error is of order one.
+- Further work on the path propagation (`PLAN.md`, "Analysis of the propagation results and plan of improvements"). Items 4 and 5 of the plan and the decisions D3 and D4 are open.

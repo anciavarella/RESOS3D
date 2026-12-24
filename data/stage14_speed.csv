@@ -1,0 +1,4 @@
+l_max,n_r,channel,dt,scale,cut,delta,delta_inner,k_max,u_max,u_step,steps,n_modes,rotations,final_rows,peak_rows,row_visits,n_anti,n_created,seconds_rows,seconds_dict,ratio,visits_per_second,difference,same_rows
+0,2,3S1,0.005,1.0,rotation,0.0001,0.0,,,,200,8,96,4150,6173,77142980,25473445,8671877,0.780,28.92,37.1,9.89e+07,9.7e-16,True
+0,3,3S1,0.005,1.0,rotation,0.0001,0.0,,,,60,12,156,9456,14137,37777820,11855593,7753325,0.382,18.26,47.9,9.90e+07,3.3e-16,True
+1,5,3S1,0.005,1.0,rotation,0.0001,0.0,,,,10,80,20768,6948,9176,299903140,71424821,70780032,2.952,237.96,80.6,1.02e+08,1.1e-15,True

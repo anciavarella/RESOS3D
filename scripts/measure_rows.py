@@ -158,27 +158,30 @@ def ratio(args):
     """Mean number of rows for a largest error of 0.01, divided by the number of amplitudes of the pair.
 
     For every size and rule the runs with different delta are interpolated in the logarithms of the error and of
-    the mean number of rows up to the time t. If no run reaches the error, the smallest error and its rows are
-    printed with the sign >.
+    the mean number of rows up to the time t. If no run reaches the error, the largest number of rows that was
+    tested is printed with the sign >. The error is not a monotonic function of the rows where it is of order one.
+    Therefore, the run with the smallest error and the run with the most rows are both listed.
     """
     with open(ERROR_FILE, newline="") as fh:
         data = list(csv.DictReader(fh))
     groups = {}
     for row in data:
+        if not row["mean_rows"]:        # a run that was stopped in its first step
+            continue
         d, inner = float(row["delta"]), float(row["delta_inner"])
         name = (row["cut"] + (f" inner {inner/d:g}" if inner else "") + (f" k {row['k_max']}" if row["k_max"] else "")
                 + (f" u {row['u_max']}" if row["u_max"] else "") + (f" u_step {row['u_step']}" if row["u_step"] else ""))
         key = (int(row["l_max"]), int(row["n_r"]), row["channel"], row["dt"], row["scale"], name, float(row["t"]))
         groups.setdefault(key, []).append((d, float(row["max_err"]), float(row["mean_rows"]), int(row["pair_states"])))
-    print("l_max n_r channel dt scale | rule | t | runs | rows for 0.01 | R | smallest error (rows)")
+    print("l_max n_r channel dt scale | rule | t | runs | rows for the error | R | smallest error (rows) | error of the most rows (rows)")
     for key in sorted(groups):
         if key[-1] not in args.times:
             continue
         runs = sorted(groups[key], reverse=True)
         err, rows, states = np.array([x[1] for x in runs]), np.array([x[2] for x in runs]), runs[0][3]
-        best = err.argmin()
+        best, most = err.argmin(), rows.argmax()
         if err.min() > args.error:
-            text = f"> {rows[best]:.3g} | > {rows[best]/states:.3g}"
+            text = f"> {rows[most]:.3g} | > {rows[most]/states:.3g}"
         else:
             i = int(np.argmax(err <= args.error))
             if i == 0:
@@ -187,7 +190,8 @@ def ratio(args):
                 w = (np.log(args.error) - np.log(err[i - 1]))/(np.log(err[i]) - np.log(err[i - 1]))
                 x = float(np.exp(np.log(rows[i - 1]) + w*(np.log(rows[i]) - np.log(rows[i - 1]))))
                 text = f"{x:.3g} | {x/states:.3g}"
-        print(*key[:5], "|", key[5], "|", key[6], "|", len(runs), "|", text, "|", f"{err[best]:.2e} ({rows[best]:.3g})")
+        print(*key[:5], "|", key[5], "|", key[6], "|", len(runs), "|", text, "|", f"{err[best]:.2e} ({rows[best]:.3g})",
+              "|", f"{err[most]:.2e} ({rows[most]:.3g})")
 
 
 if __name__ == "__main__":

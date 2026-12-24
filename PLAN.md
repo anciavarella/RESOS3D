@@ -65,6 +65,8 @@ Each session updates the line of its stage on its branch.
   `stage-13-nd-results` and merged (section "Results of Stage 13" and `writeup/nd_results_note.tex`). The doublet channel is paused.
 - Stage 11 (triton with the propagation). Completed on 2026-12-23 on the branch `stage-11-triton-propagation` (section "Results of Stage 11"). This branch also corrects the tuning of `D(r_n)` in
   Stages 10 and 12 (section "Correction of the three-body tuning").
+- Stage 14 (fast engine for Majorana monomials and scan of the truncation rules). Code, tests, and measurements completed on 2026-12-24 on the branch `claude/clever-keller-5ypnbt` (section "Results of Stage 14").
+  The criterion of the scan is not met. The decision on the cap on `u` (D1) is open.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -135,6 +137,7 @@ rlm3d/
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
   prop_numba.py   fast engine in the basis {1, c, c^dag, n} (Stage 4)
+  prop_rows.py    fast engine in the Majorana basis with further truncation rules (Stage 14)
   io.py           data file names, results files that are written after every finished item
 tests/            pytest, one file per module
 scripts/          one script per scan or figure
@@ -1817,8 +1820,8 @@ The statement for a rotated frame is an argument, and the number of monomials ab
 
 **Decisions for Anthony (open).** The items of the plan depend on them as listed.
 
-- D1. Whether a truncation rule that uses the vacuum (the cap on `u`) is admitted in the study of the Majorana propagation as a labelled variant. `CLAUDE.md` defines the method "without any vacuum-aware pruning".
-- D2. Whether a fast engine for Majorana monomials is added to the repository as a stage. "Results of Stage 5" states that the dictionary engine is sufficient to document the failure.
+- D1. Whether a truncation rule that uses the vacuum (the cap on `u`) is admitted in the study of the Majorana propagation as a labelled variant. `CLAUDE.md` defines the method "without any vacuum-aware pruning". Open. The cap was measured in Stage 14 as a labelled variant.
+- D2. Whether a fast engine for Majorana monomials is added to the repository as a stage. "Results of Stage 5" states that the dictionary engine is sufficient to document the failure. Anthony started items 1 and 3 on 2026-12-24 (Stage 14).
 - D3. Whether the operators with `c^dag` (products of separately evolved operators) are continued. Their result at the settled `epsilon` is negative.
 - D4. Operators that contain the wavefunction of the deuteron (the proposal of "Exact reference for two deuterons"). No item of the plan depends on it.
 
@@ -1848,6 +1851,98 @@ The statement for a rotated frame is an argument, and the number of monomials ab
 
 **Literature.** The agent could not open the pages of arXiv, and every reference of `literature.md` is from the results of a search. The review confirmed by title and abstract the nine references that its verdicts depend on, including arXiv:2503.18939 and arXiv:2511.02809 (Majorana propagation and the cap on unpaired operators),
 arXiv:2611.32902 (the exact cutoff at the particle number, which is the result of Stage 5), and arXiv:2601.05226 (a bound for weak interactions in the Frobenius norm). arXiv:2612.19244 was not confirmed. No reference was found that applies Pauli or Majorana propagation to systems of few nucleons, to vacuum correlators, or to scattering.
+
+## Stage 14. Fast engine for Majorana monomials and scan of the truncation rules (2026-12-24)
+
+Items 1 and 3 of the plan above. The work was done on the branch `claude/clever-keller-5ypnbt` of the session that produced the analysis.
+
+- `rlm3d/prop_rows.py` with the interface of `prop_dict.propagate`, the records of `records.py`, and the rules of item 3.
+- `tests/test_prop_rows.py`. Agreement with the dictionary engine at equal truncation, agreement with the exact evolution of the pair without truncation, and a reference for every new rule.
+- `scripts/measure_rows.py` with the parts `error`, `scan`, `speed`, and `ratio`, and the files `data/stage14_error.csv` and `data/stage14_speed.csv`.
+
+## Results of Stage 14
+
+**Engine.** A monomial is one row of 64-bit words (3 words at the settled size), and the rows are found with an open-addressing hash index. One scan per factor selects the rows that share an index with the factor, and the rotations of the factor visit only these rows and the rows created in the factor.
+A new monomial that a rule removes is counted in the record and is not stored. A removed row remains in the arrays until the next compaction and is used again if its monomial is created again. The kernels use one thread. The memory is about 80 bytes for each row of the capacity, which is 2 to 8 times the number of stored rows.
+
+**Rules.** `delta` and `k_max` are applied after every rotation, after every factor, or at the end of a step (`cut`). `delta_inner` is a second cutoff after every rotation for the last two positions. `u` is the number of modes that carry one of their two Majorana operators. `u_max` is a cap on `u` at the creation of a monomial,
+and `u_step` is a cap at the end of a step. Only the monomials with `u = A` contribute to the vacuum correlator, so that the caps use the vacuum. They are a labelled variant, and the decision D1 is open.
+
+**Tests.** The engine agrees with `prop_dict.propagate` in 10 cases with the cutoff, the length cap, and both positions, up to the settled size (correlator and operator to `1e-12`, and equal final rows, peak rows, removed rows, and removed weight). Without truncation it agrees with the exact Trotter evolution of the pair
+for both channels at 8 modes (`1e-11`). The caps on `u`, the position at the end of a step, and the inner cutoff agree with `rotate` and `truncate` of the dictionary engine with the same rule. The result does not depend on the capacity of the arrays or on the points at which a kernel returns. All 308 tests of the repository pass.
+
+**Speed.** The cutoff is `delta = 1e-4` after every rotation, and both engines give equal rows. The rate is `1e8` row visits per second.
+
+| modes | rotations per step | steps | rows at the end | dictionary engine (s) | this engine (s) | ratio |
+|---|---|---|---|---|---|---|
+| 8 | 96 | 200 | 4150 | 28.9 | 0.78 | 37 |
+| 12 | 156 | 60 | 9456 | 18.3 | 0.38 | 48 |
+| 80 (settled size) | 20768 | 10 | 6948 | 238 | 2.95 | 81 |
+
+The criterion of item 1 (agreement to `1e-12` and a factor of at least 30 at the settled size) is met. The measurement with the cutoff after every factor at the settled size was stopped for lack of memory, since the rows within the factor of the density terms are not limited in either engine.
+
+**Scan.** All runs use `a = 2 fm`, `omega = 4 MeV`, 3S1, `C(0) = 1`, and `dt = 0.005 MeV^-1`, and the error is the largest error of the correlator up to the given time against the exact Trotter evolution of the pair. The file contains 297 runs. The number of rows is the mean over the ends of the steps, and `R` is this number divided by the
+number of amplitudes of the pair that the source reaches (4, 9, 25, and 100 for 8, 12, 20, and 80 modes). Each run has a limit of 2e6 rows (2.2e6 at 12 modes, where all monomials are 2.1e6) and of 150 to 900 s. The number of rows for an error of 0.01 is interpolated between the runs with different `delta`.
+
+Rows for an error of 0.01 up to `T = 1 MeV^-1` at `l_max = 0`, with `R` in parentheses. If no run reaches this error, the error of the run with the most rows is given.
+
+| rule | `N_r = 2` (8 modes) | `N_r = 3` (12 modes) | `N_r = 5` (20 modes) |
+|---|---|---|---|
+| `delta` after every rotation | 6.7e3 (1700) | 1.2 with 3.4e5 | 0.82 with 1.4e4 |
+| `delta` after every factor | 6.5e3 (1600) | 1.7 with 9.6e4 | 0.86 with 190 |
+| `delta` at the end of a step, `delta/10` after every rotation | 6.4e3 (1600) | 2.2 with 7.5e4 | 0.83 with 1.1e3 |
+| `u <= 2`, `delta` after every rotation | 0.059 with 1.0e3 | 0.15 with 3.3e4 | 0.35 with 1.6e5 |
+| `u <= 4`, `delta` after every rotation | 4.9e3 (1200) | 3.9e5 (44000) | 0.86 with 1.1e4 |
+| `u <= 4` within a step and `u <= 2` at its end, `delta` after every rotation | 990 (250) | 2.9e4 (3300) | 0.44 with 7.2e4 |
+| `u <= 2`, `delta` at the end of a step, `delta/10` after every rotation | 0.059 with 1.0e3 | 0.14 with 2.9e4 | 0.33 with 1.6e5 |
+| `k_max = 4`, 6, 8 with `delta` after every rotation | 2.3, 2.4, 2.2 | 1.4, 1.5, 3.3 | 1.5, 0.95, 0.80 |
+
+- Without a cap, an error of 0.01 up to `T = 1 MeV^-1` is reached only at 8 modes, with 6.4e3 to 6.7e3 of the 8192 monomials. At 12 modes the errors are of order one with up to 3.4e5 rows, and the runs with a smaller `delta` reached the limit of the time before `T` (for `delta = 1e-6` after every rotation, the error is 0.034 at `t = 0.45 MeV^-1` with 1.5e6 rows).
+- The position of the cutoff does not change the number of rows at equal error. At 12 modes and `t = 0.2 MeV^-1` an error of 0.01 requires 7.5e4, 8.6e4, and 8.1e4 rows for the three positions. The cutoff at the end of a step without the inner cutoff exceeds 2e6 rows in the first step at 20 modes.
+- The length cap gives errors of order one for every value that was tested.
+- The cap `u <= 2` alone has an error that does not decrease with `delta` (0.059 at 8 modes and 0.14 at 12 modes). The cap `u <= 4` within a step and `u <= 2` at its end is the best rule. At 12 modes it reaches 0.01 with 2.9e4 rows at the ends of the steps (0.0006 with 3.3e4 rows for `delta = 1e-8`), where the cutoff alone
+  has errors of order one with ten times as many rows. The largest number of rows within a step is 3.3e5 for this rule at an error of 0.01, so that the storage is reduced less than the mean number of rows indicates.
+- At 20 modes no rule reaches 0.01 up to `T = 1 MeV^-1`. The smallest error is 0.33 with 1.6e5 rows. At `t = 0.2 MeV^-1` the cutoff after every rotation reaches 0.01 with 1.3e5 rows (`R = 5100`), compared with 7.5e4 rows (`R = 8300`) at 12 modes and 4.3e3 rows (`R = 1100`) at 8 modes.
+
+Largest error up to `t` at `l_max = 1`, for the run with the smallest error that reached `t`, with its mean number of rows in parentheses.
+
+| size | rule | `t = 0.05` | `t = 0.1` | `t = 0.2 MeV^-1` |
+|---|---|---|---|---|
+| `N_r = 5` (80 modes) | `delta` after every rotation | 0.17 (1.5e5) | 0.50 (7.0e3) | 1.0 (89) |
+| | `delta` at the end of a step, `delta/10` after every rotation | 0.14 (2.8e4) | 0.75 (900) | 0.75 (1.1e3) |
+| | `u <= 2` | 0.11 (2.5e4) | 0.57 (3.4e4) | 1.0 (89) |
+| | `u <= 4` within a step and `u <= 2` at its end | 0.10 (2.4e4) | 0.59 (1.0e4) | 1.0 (89) |
+| | `u <= 2`, `delta` at the end of a step | 0.075 (6.0e4) | 0.60 (1.1e4) | 1.7 (880) |
+| | `k_max = 6` | 0.16 (1.4e5) | 0.53 (6.9e3) | 1.0 (89) |
+| `N_r = 1` (16 modes) | `delta` after every rotation | 0.049 (5.4e4) | | 2.0 (90) |
+| | `u <= 4` within a step and `u <= 2` at its end | 0.016 (1.6e4) | | 2.0 (90) |
+| | `u <= 2`, `delta` at the end of a step | 0.013 (2.7e4) | | 1.5 (2.5e4) |
+
+- At the settled size the smallest error at `t = 0.05 MeV^-1` is 0.075 with 6.0e4 rows, and at `t = 0.1 MeV^-1` every run that reached this time has an error of 0.5 or more. The runs with the smallest values of `delta` were stopped at the limit of 600 s before `t = 0.1` or `0.2 MeV^-1`, with 1e5 to 1.1e6 rows. The evolution to `T = 1 MeV^-1` was not reached with any rule.
+- The caps reduce the number of rows at `t = 0.05 MeV^-1` by a factor of 6 at an error of 0.1 to 0.17 (2.5e4 against 1.5e5). This confirms the size of the gain in the review. It does not change the time at which the error is of order one.
+- At `l_max = 1` and `N_r = 1` the errors at `t = 0.2 MeV^-1` are 1.5 or more for all rules within the limits.
+
+**Weak coupling.** The couplings `C_S` and `C_T` are multiplied by a factor at 12 modes, and the two-body term of the penalty is not changed. The table gives the error up to `T = 1 MeV^-1` and the rows for `delta = 1e-6`.
+
+| factor | `delta` after every rotation | `u <= 4` within a step and `u <= 2` at its end |
+|---|---|---|
+| 1 | not reached (0.034 at `t = 0.45`, 1.5e6 rows) | 0.069 (2.6e4) |
+| 0.1 | 0.063 (1.9e4) | 0.053 (2.0e3) |
+| 0.01 | 0.0046 (1.4e3) | 0.0045 (360) |
+
+The number of rows and the error decrease with the coupling, as the published bounds for weak interactions state (arXiv:2601.05226). With the factor 0.01 the rule with the caps reaches an error of 0.01 with 260 rows (`R = 29`). The tuned couplings are not in this regime.
+
+**Criterion of item 3.** The criterion was `R <= 100` at `N_r = 5` for an error of 0.01 up to `T = 1 MeV^-1`, without an increase from `N_r = 3`. The best rule has `R = 250` at `N_r = 2` and `R = 3300` at `N_r = 3`. At `N_r = 5` no rule reaches the error, and the run with the most rows has an error of 0.33 with `R = 6500`. The criterion is not met.
+
+**Limits of these measurements.**
+
+- Up to six runs shared four cores, so that the limits of the time correspond to different numbers of steps. The errors and rows of the complete steps do not depend on this.
+- The runs with the cutoff at the end of a step without the inner cutoff, `delta = 1e-4` and `1e-5`, at 12 modes are contained twice in the file, since two scans overlapped. The values of the two copies agree.
+- At the settled size the cutoff after every factor and the cutoff at the end of a step without the inner cutoff exceed the limit of 2e6 rows within the first step, so that these two rules have no result there.
+- The dependence on `dt`, the channel 1S0, and the fourth-order product were not measured.
+
+**Consequence for the open decisions of Stage 3 (proposal, not decided).** The position of the truncation is the rotation, since the other positions require an equal number of rows at equal error and a larger number of rows within a factor or a step. No value of `delta` and `k_max` gives an accurate correlator at the settled size, and `k_max` is not used.
+According to the plan, no further work on the engine for Majorana monomials is proposed. Items 4 (the truncation record for the vacuum sector) and 5 (the extension of the correlators in time) are not started.
 
 ## After the milestone (not planned in detail)
 
