@@ -1605,6 +1605,44 @@ and the same cost per segment. The state of all nucleons is stored, so that this
 **Consequence.** The truncated exponent removes the growth of the error at late times, but it is an improved Trotter step and not an evolution with a few long segments. An auxiliary field representation would contain 40 to 640 segments, and the oscillating
 phases of the fields are expected to be severe in real time. This has not been measured. `K_3` cannot be represented with fields that couple to one-body operators in the same way as `K_2`.
 
+### Scattering length from a fit at complex energies (2026-12-24)
+
+The products of pairs with rank 4 are accurate only for `epsilon >= 4 MeV`. This test determines whether the scattering length of two nucleons can be obtained at these values. The code is `fit_effective_range` in `rlm3d/estimator.py`,
+with a test in `tests/test_estimator.py`, `scripts/fit_complex_energy.py`, and `data/explore_complex_energy.csv`. The function `p cot(delta) = -1/a_s + r_e p^2/2 + ...` is fitted with real coefficients to the values at the complex
+energies `E + i epsilon` (`p_cot_delta_complex`). The energies are 0 to 10 MeV in steps of 2 MeV. The exact correlator is used with `a = 1 fm`, `l_max = 16`, `omega = 4 MeV`, and a wall at 24 fm, and errors are added to it.
+
+**Without errors.** The order is the largest power of `p^2`. The targets are 5.42 fm and -23.7 fm.
+
+| channel | order | `epsilon = 1` | 2 | 4 | 8 | 4, 6, and 8 MeV |
+|---|---|---|---|---|---|---|
+| 3S1, `a_s` (fm) | 0 | 5.10 | 5.31 | 5.47 | 5.73 | 5.58 |
+| 3S1, `a_s` (fm) | 1 | 5.20 | 5.42 | 5.67 | 5.92 | 5.77 |
+| 1S0, `-1/a_s` (fm^-1), target 0.042 | 0 | 0.029 | 0.038 | 0.044 | 0.052 | 0.047 |
+| 1S0, `-1/a_s` (fm^-1), target 0.042 | 1 | 0.035 | 0.044 | 0.053 | 0.059 | 0.055 |
+
+**With errors**, for `epsilon = 4, 6, and 8 MeV`, `T = 4/epsilon`, and order 1.
+
+| error | 3S1, `a_s` (fm) | 1S0, `-1/a_s` (fm^-1) |
+|---|---|---|
+| none | 5.78 | 0.056 |
+| 3 percent, common to all energies | 5.77 (5.43 to 6.16) | 0.056 +- 0.014 |
+| 3 percent, independent | 5.78 (5.69 to 5.88) | 0.056 +- 0.004 |
+| error of three pairs, rank 4 (up to 1.9 to 2.0 percent of `G`) | 5.82 | 0.057 |
+| error of four pairs, rank 4 (up to 3.4 to 3.6 percent of `G`) | 5.78 | 0.056 |
+
+- An error of 3 percent of the correlator changes `a_s` in 3S1 by about 6 percent if it is common to all energies, and by 2 percent if it is independent. The ratio `|G/T|` is close to one, so that the first term of the amplitude does not increase the error. In 1S0 the change of `-1/a_s`
+  is similar, and `a_s` has an interval of -24 to -14 fm, since `1/a_s` is small.
+- The measured errors of the products of three and four pairs, multiplied by the correlator of two nucleons at `t = 0`, change `a_s` by less than 1 percent in 3S1. This is not an error estimate for more nucleons, since the correlators are different.
+- The largest error is from the lattice and increases with `epsilon`. For 3S1, `epsilon = 4, 6, and 8 MeV`, and order 1, the fit gives 7.25 fm for `a = 2 fm` with `l_max = 12`, 5.77 fm for `a = 1 fm`, and 5.67 fm for `a = 0.75 fm` with a wall at 18 fm.
+  At `epsilon = 2 MeV` the values are 5.56, 5.42, and 5.47 fm.
+- With energies from -10 to 10 MeV the results are closer to the target (5.51 fm for 3S1). This range contains the energy of the tuning at -5 MeV, so that this is not an independent test.
+- Control. The couplings are tuned to `a_s`, and they were therefore multiplied by 0.9 and 1.1, for which `a_s` is not an input. The change of `-1/a_s` between `epsilon = 2 MeV` and `epsilon = 4, 6, and 8 MeV` for order 1 is 0.009 and -0.001 fm^-1 in 3S1, and 0.008 and -0.044 fm^-1 in 1S0.
+  The scattering lengths in 3S1 are -4.14 and -3.99 fm for the factor 0.9, and 2.02 and 2.01 fm for 1.1. In 1S0 with 1.1 they are 4.1 and 3.5 fm, and the fits at `epsilon = 1 MeV` depend on the range of the energies (2.6 to 4.8 fm).
+
+**Limit for bound states.** The function `p cot(delta)` of two nucleons with a contact interaction has no singularity near the threshold. This is not the case for deuterons. For the neutron and the deuteron, the exchange of a nucleon gives a singularity at
+`E = -B_d/3 = -0.74 MeV` relative to the threshold, and the breakup threshold is at `E = B_d = 2.22 MeV`. For two deuterons the breakup threshold is also at 2.22 MeV. The series in `p^2` converges only for `|E + i epsilon|` below the nearest singularity, and `epsilon >= 4 MeV` is outside of
+this range. Therefore, the result for two nucleons does not show that the fit is valid for neutron-deuteron or deuteron-deuteron scattering, and a function that contains these singularities is likely required.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted

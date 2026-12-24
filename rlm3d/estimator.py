@@ -69,6 +69,22 @@ def p_cot_delta_complex(T_inv, E, eps, m_n=M_N):
     return -_scale(m_n)*np.asarray(T_inv) + 1j*momentum(np.asarray(E) + 1j*eps, m_n)
 
 
+def fit_effective_range(z, y, order=1, weights=None, m_n=M_N):
+    """Fit of p cot(delta) at complex energies z = E + i eps with real coefficients.
+
+    The values y are those of p_cot_delta_complex. The function is -1/a_s + r_e p^2/2 + v p^4 + ..., with p^2 = m_N z,
+    up to the power given by order. It is analytic at the threshold, so that the coefficients at complex energies are those on the real axis. The real and imaginary
+    parts are fitted together, and weights multiplies the difference at each energy. The coefficients of the powers of p^2 are returned for every row of y, and the
+    first is -1/a_s in fm^-1.
+    """
+    z, y = np.asarray(z, complex), np.atleast_2d(y)
+    w = np.ones(len(z)) if weights is None else np.asarray(weights, float)
+    A = w[:, None]*(m_n*z/HBARC**2)[:, None]**np.arange(order + 1)
+    b = (w*y).T
+    c = np.linalg.lstsq(np.vstack([A.real, A.imag]), np.vstack([b.real, b.imag]), rcond=None)[0].T
+    return c[0] if len(y) == 1 else c
+
+
 def cm_factor(t, b, m_n=M_N):
     """<phi_0s| exp(-i P^2 t/(2M)) |phi_0s> = (1 + i t/(2 M b^2))^(-3/2) for a free center of mass.
 

@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from rlm3d.basis import HBARC, M_N, Params
-from rlm3d.estimator import (amplitude, fourier, inverse_from_bubble, momentum, p_cot_delta,
+from rlm3d.estimator import (amplitude, fit_effective_range, fourier, inverse_from_bubble, momentum, p_cot_delta,
                              p_cot_delta_complex, unitarity_ratio)
 from rlm3d.exact2b import PairBasis, RelativeBasis, evolve
 from rlm3d.io import ResultsFile, data_name, save_new
@@ -112,3 +112,13 @@ def test_radial_couplings_in_the_full_hamiltonian(name):
 def test_number_of_couplings_is_checked():
     with pytest.raises(ValueError):
         Params(a=1.0, n_r=3, l_max=0, omega=4.0, c_s=(1.0, 2.0), c_t=0)
+
+
+def test_effective_range_fit_at_complex_energies():
+    E, eps, a_s, r_e = np.array([0.0, 2.0, 5.0, 9.0]), 6.0, 5.42, 1.75
+    p = momentum(E + 1j*eps)
+    inverse = -(-1/a_s + r_e*p**2/2 - 1j*p)*M_N/(4*np.pi*HBARC**2)
+    y = p_cot_delta_complex(inverse, E, eps)
+    assert np.allclose(fit_effective_range(E + 1j*eps, y), [-1/a_s, r_e/2], atol=1e-12)
+    both = fit_effective_range(E + 1j*eps, np.array([y, 2*y]), order=2, weights=[1, 2, 3, 4])
+    assert np.allclose(both, [[-1/a_s, r_e/2, 0], [-2/a_s, r_e, 0]], atol=1e-10)
