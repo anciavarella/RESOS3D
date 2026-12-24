@@ -1556,6 +1556,55 @@ For rank 2 the values are 0.06 to 0.09, 0.09 to 0.16, 0.10 to 0.27, and 0.12 to 
 **Options for the next step (not decided).** (1) An extrapolation in `epsilon` from 4 to 8 MeV, tested first with two pairs. (2) A form of the product that remains bounded, for example an exponential of the connected parts. (3) Evolution in imaginary time or at energies
 below the thresholds, for which late times are suppressed.
 
+### Truncation of the exponent (2026-12-24)
+
+The code is `rlm3d/pair_exponent.py`, with `tests/test_pair_exponent.py`, `scripts/measure_pair_exponent.py`, and `data/explore_pair_exponent.csv`. A segment of length `tau` is evolved with
+`U_0(tau/2) exp(-i [K_2 + K_3 + K_4]) U_0(tau/2)`, where `U_0` is the exact evolution without interaction and `K_k` acts on `k` nucleons. `K_2` is obtained from the exact evolution of two nucleons, and `K_3` and `K_4`
+from three and four nucleons after the subtraction of the terms with fewer nucleons. Every truncation is unitary. The comparison is the symmetric Trotter step with exact `U_0`, which has the contact interaction in place of `K_2`
+and the same cost per segment. The state of all nucleons is stored, so that this is a test of the accuracy and not a reduction of the cost.
+
+**Tests.** The evolution is exact for two nucleons with `K_2` and for four nucleons with `K_2`, `K_3`, and `K_4`. The norm is conserved, and the error decreases as `tau^2` with `K_2` and as `tau^4` with `K_3`.
+
+**Fixed number of segments for every `t`.** Error of the Fourier transform at the threshold for four pairs, divided by the exact value, with `l_max = 0` and `N_r = 6`.
+
+| `a` (fm) | segments | form | `epsilon = 8` | 4 | 2 | 1 MeV |
+|---|---|---|---|---|---|---|
+| 3 | 2 | Trotter | 0.002 | 0.010 | 0.006 | 0.001 |
+| 3 | 2 | `K_2` | 0.002 | 0.008 | 0.031 | 0.17 |
+| 3 | 8 | Trotter | 1e-4 | 3e-4 | 0.004 | 0.008 |
+| 3 | 8 | `K_2` | 7e-5 | 2e-4 | 0.002 | 0.003 |
+| 2 | 2 | Trotter | 0.002 | 0.004 | 0.011 | 0.008 |
+| 2 | 2 | `K_2` | 0.005 | 0.054 | 0.21 | 0.34 |
+| 2 | 8 | Trotter | 5e-4 | 0.011 | 0.012 | 0.005 |
+| 2 | 8 | `K_2` | 4e-4 | 0.007 | 0.008 | 0.036 |
+
+**Fixed length of the segments.** The same error for four pairs.
+
+| `a` (fm) | `l_max`, `N_r` | `tau` (MeV^-1) | form | `epsilon = 8` | 4 | 2 | 1 MeV |
+|---|---|---|---|---|---|---|---|
+| 2 | 0, 6 | 0.1 | Trotter | 0.097 | 0.15 | 0.18 | 0.20 |
+| 2 | 0, 6 | 0.1 | `K_2` | 0.007 | 0.013 | 0.014 | 0.028 |
+| 2 | 0, 6 | 0.1 | `K_2 + K_3` | 6e-4 | 0.001 | 6e-4 | 0.001 |
+| 2 | 0, 6 | 0.05 | Trotter | 0.019 | 0.020 | 0.019 | 0.016 |
+| 2 | 0, 6 | 0.05 | `K_2` | 5e-4 | 0.002 | 0.003 | 0.005 |
+| 2 | 0, 6 | 0.05 | `K_2 + K_3` | 6e-5 | 8e-5 | 1e-4 | 2e-4 |
+| 1.5 | 0, 6 | 0.025 | Trotter | 0.018 | 0.021 | 0.021 | 0.013 |
+| 1.5 | 0, 6 | 0.025 | `K_2` | 0.003 | 0.001 | 0.025 | 0.079 |
+| 2 | 1, 2 | 0.025 | Trotter | 0.009 | 0.008 | 0.005 | 0.008 |
+| 2 | 1, 2 | 0.025 | `K_2` | 0.006 | 0.007 | 0.011 | 0.018 |
+
+- A small number of long segments does not require the exponent. With two segments the Trotter step gives equal or smaller errors than `K_2` for `epsilon <= 2 MeV`. The errors of the correlator reach 0.5 to 0.9 of `C(0)` for both, and the Fourier transform is dominated by early times,
+  so that these small values are not a test of the late times.
+- The error of the correlator is below `0.1 C(0)` up to `4 MeV^-1` only for short segments. For `K_2` and four pairs, this requires `tau` of 0.1 MeV^-1 for `a = 3 fm`, 0.025 for `a = 2 fm`, and 0.0125 for `a = 1.5 fm`, which is approximately 40, 160, and 320 segments. For `l_max = 1` and `N_r = 2` it requires 0.00625, or 640 segments.
+- `K_2` is of the same order in `tau` as the Trotter step. For `a = 2 fm` and `l_max = 0` its Fourier error is smaller by a factor of 2 to 65 for `tau <= 0.1 MeV^-1`. For four pairs at `epsilon <= 2 MeV`, it is larger than that of the Trotter step
+  for `a = 1.5 fm` with `tau <= 0.025 MeV^-1` and for `l_max = 1` with `tau <= 0.025 MeV^-1`. The largest error of the correlator of four pairs is larger than that of the Trotter step by a factor of 1.2 to 1.7 for `l_max = 0` and `tau <= 0.025 MeV^-1`. It is smaller by a factor of 3 for two pairs.
+- With `K_3` the error is reduced by a further factor of 8 to 30 at `a = 2 fm` for four pairs, and segments of 0.1 MeV^-1 have an error of 0.1 percent. `K_3` contains matrix elements between all states of three nucleons, and it was tested only for `l_max = 0`.
+- The logarithm is not continuous when a phase reaches `pi`, which occurs for `tau` of about 0.2 to 0.4 MeV^-1. For segments of 0.1 MeV^-1 or less at `a >= 2 fm` this does not occur.
+- The run with `l_max = 1` and `N_r = 3` was stopped at the time limit. It contains the Trotter step for two and three pairs and `K_2` for two pairs with `tau = 0.05 MeV^-1`.
+
+**Consequence.** The truncated exponent removes the growth of the error at late times, but it is an improved Trotter step and not an evolution with a few long segments. An auxiliary field representation would contain 40 to 640 segments, and the oscillating
+phases of the fields are expected to be severe in real time. This has not been measured. `K_3` cannot be represented with fields that couple to one-body operators in the same way as `K_2`.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
