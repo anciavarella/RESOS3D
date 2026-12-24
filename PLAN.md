@@ -1510,6 +1510,52 @@ and the truncation is applied before the multiplication. Therefore, the results 
 - For `N_r = 5` and 6 the Fourier transforms with `dt = 0.05` and 0.025 differ by up to 0.02. For `N_r = 10` the step is `dt = 0.1`.
 - No LSZ reduction was done, and the cost of a multiplication without the storage of the state of all nucleons is not known.
 
+### Dependence on epsilon and on the number of pairs (2026-12-24)
+
+The code is `rlm3d/pair_powers.py`, with `tests/test_pair_powers.py`, `scripts/measure_pair_powers.py`, `data/explore_pair_powers.csv`, and the correlators in `data/explore_pair_powers_*.npz`. The operator is `B^N` with one smeared pair operator `B`. The coefficients of `B(t)` up to a cutoff of the
+rank are evolved exactly, and the correlator is `<0| O(t/2)` times its transpose. The states are stored for increasing modes, which allows four pairs (`A = 8`) for 12 modes of each species.
+
+**Tests.** For two and three pairs the products agree with `NucleonPairs` for the ranks 2 to 5 (`1e-10`), and for four pairs the product of all ranks agrees with the exact evolution.
+
+**Error of the Fourier transform** at the threshold of `N` deuterons with the evolution time `4/epsilon`, divided by the exact value, for the rank 4. This rank is exact for `N = 2`.
+
+| `a` (fm) | `l_max` | `N_r` | `N` | `epsilon = 8` | 4 | 2 | 1 MeV |
+|---|---|---|---|---|---|---|---|
+| 2 | 0 | 8 | 3 | 0.003 | 0.012 | 0.064 | 0.35 |
+| 2 | 0 | 8 | 4 | 0.003 | 0.020 | 0.61 | 76 |
+| 2 | 0 | 12 | 3 | 0.003 | 0.010 | 0.045 | 0.17 |
+| 2 | 0 | 12 | 4 | 0.003 | 0.016 | 0.19 | 2.0 |
+| 3 | 0 | 8 | 3 | 0.001 | 0.010 | 0.081 | 0.31 |
+| 3 | 0 | 8 | 4 | 0.002 | 0.029 | 4.3 | 14 |
+| 2 | 1 | 3 | 3 | 0.003 | 0.006 | 0.034 | 0.091 |
+| 2 | 1 | 3 | 4 | 0.006 | 0.024 | 0.40 | 4.7 |
+| 2 | 1 | 4 | 3 | 0.001 | 0.010 | | |
+
+For rank 2 the values are 0.06 to 0.09, 0.09 to 0.16, 0.10 to 0.27, and 0.12 to 0.52 for the same systems and values of `epsilon`.
+
+**Four pairs with higher ranks**, `a = 3 fm`, `l_max = 0`, and `N_r = 6`. `t_10` is the first time with an error above `0.1 C(0)`.
+
+| rank | `t_10` (MeV^-1) | `epsilon = 8` | 4 | 2 | 1 MeV | largest error up to 4 MeV^-1 |
+|---|---|---|---|---|---|---|
+| 2 | 0.15 | 0.066 | 0.11 | 0.14 | 0.31 | 3.8 |
+| 3 | 0.2 | 0.022 | 0.067 | 0.83 | 31 | 4.8e2 |
+| 4 | 0.55 | 0.002 | 0.029 | 2.9 | 41 | 1.4e3 |
+| 5 | 0.6 | 0.001 | 0.012 | 1.8 | 24 | 1.1e3 |
+| 6 | 1.1 | < 1e-4 | 0.002 | 0.24 | 0.20 | 89 |
+| 7 | 1.2 | < 1e-4 | 0.001 | 0.054 | 0.21 | 13 |
+
+- For `epsilon >= 4 MeV` the operators with rank 4 give the correlators of three and four pairs with an error of 1 to 3 percent. The error increases by a factor of 1.6 to 4 from three to four pairs.
+- For `epsilon <= 2 MeV` the error is 3 to 8 percent for three pairs at 2 MeV and is larger than 19 percent for four pairs. At 1 MeV the result for four pairs is not usable.
+- The operators with a cutoff of the rank are not related to the original ones by a unitary transformation. The product is therefore not bounded, and its error exceeds `C(0)` by up to three orders of magnitude at late times.
+- The time with an accurate correlator increases slowly with the rank. All ranks up to 8 are required for four pairs at `epsilon = 1 MeV`.
+- For `l_max = 1` with `N_r = 3` and 4, the error of rank 4 is a factor of 4 to 15 smaller than that of rank 2 at `epsilon = 4 MeV`. The result for `N_r = 2` in the previous section is not representative.
+- The steps are `dt = 0.05 MeV^-1`, and 0.1 for `l_max = 1` with `N_r = 4`. With `dt = 0.025` for `a = 2 fm` and `N_r = 8`, the errors of rank 4 at `epsilon = 4 MeV` are 0.011 and 0.014 in place of 0.012 and 0.020 for three and four pairs,
+  and at 2 MeV they are 0.053 and 0.52 in place of 0.064 and 0.61. The rank 2 values for four pairs change by up to 40 percent. Therefore, the tables give the size of the error and not its precise value.
+- The settled value for two nucleons is `epsilon = 2 MeV`, and for the neutron and the deuteron it is 1 MeV. Therefore, the products with rank 4 cannot be used at these values for four pairs.
+
+**Options for the next step (not decided).** (1) An extrapolation in `epsilon` from 4 to 8 MeV, tested first with two pairs. (2) A form of the product that remains bounded, for example an exponential of the connected parts. (3) Evolution in imaginary time or at energies
+below the thresholds, for which late times are suppressed.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
