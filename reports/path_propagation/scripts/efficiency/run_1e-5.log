@@ -1,0 +1,11 @@
+step 1 rows 15832 peak 15928 time 0.87s visits 5.856e+07
+step 2 rows 30852 peak 31044 time 3.99s visits 2.421e+08
+step 3 rows 44832 peak 45214 time 12.86s visits 5.581e+08
+step 4 rows 68428 peak 69072 time 19.95s visits 9.909e+08
+step 5 rows 104611 peak 105471 time 36.23s visits 1.681e+09
+step 6 rows 147600 peak 148770 time 90.64s visits 2.745e+09
+step 7 rows 193202 peak 195522 time 151.14s visits 4.228e+09
+step 8 rows 246242 peak 248410 time 215.57s visits 6.177e+09
+step 9 rows 305767 peak 309846 time 308.00s visits 8.631e+09
+step 10 rows 358386 peak 369469 time 462.89s visits 1.167e+10
+RESULT l_max 1 n_r 5 delta 1e-05 dt 0.005 cut rotation prefilter 1 steps 10 t 0.0500 rows 358386 peak 369469 max_err 1.651e-01 last_err 1.651e-01 kernel_time 462.89s visits 1.167e+10 anti 3.082e+09 lookups 3.082e+09 cand 7.821e+08 visits/s 2.522e+07 W 3

@@ -1,0 +1,1 @@
+export PYTHONPATH=/home/user/RESOS3D OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=/tmp/claude-0/s/790188914910/scratchpad/efficiency/nbcache

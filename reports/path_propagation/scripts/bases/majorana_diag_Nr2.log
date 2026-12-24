@@ -1,0 +1,38 @@
+t=0.005 rows=7952 HS=0.2500 weight by singles: s=2:1.000 s=4:0.000 s=6:0.000
+   readout: C=0.99665-0.06213j |C|=0.9986  sum|terms|=1.070  monomials in readout=512  their HS weight fraction=0.9975
+   weight of readout monomials by number of doubly occupied modes: d=0:0.9947(8) d=1:0.0028(48) d=2:0.0000(120) d=3:0.0000(160) d=4:0.0000(120) d=5:0.0000(48) d=6:0.0000(8)
+   one-shot cut delta=0.001: kept 32 rows, removed weight 6.97e-06, readout 1.0000 (error 0.0014)
+   one-shot cut delta=0.0001: kept 76 rows, removed weight 4.40e-07, readout 0.9987 (error 0.0001)
+   one-shot cut delta=1e-05: kept 152 rows, removed weight 1.06e-08, readout 0.9986 (error 0.0000)
+t=0.010 rows=8192 HS=0.2500 weight by singles: s=2:1.000 s=4:0.000 s=6:0.000
+   readout: C=0.98668-0.12335j |C|=0.9944  sum|terms|=1.137  monomials in readout=512  their HS weight fraction=0.9901
+   weight of readout monomials by number of doubly occupied modes: d=0:0.9791(8) d=1:0.0109(48) d=2:0.0000(120) d=3:0.0000(160) d=4:0.0000(120) d=5:0.0000(48) d=6:0.0000(8)
+   one-shot cut delta=0.001: kept 36 rows, removed weight 7.38e-05, readout 0.9946 (error 0.0003)
+   one-shot cut delta=0.0001: kept 120 rows, removed weight 6.11e-07, readout 0.9944 (error 0.0002)
+   one-shot cut delta=1e-05: kept 304 rows, removed weight 2.68e-08, readout 0.9943 (error 0.0001)
+t=0.020 rows=8192 HS=0.2500 weight by singles: s=2:1.000 s=4:0.000 s=6:0.000
+   readout: C=0.94779-0.23942j |C|=0.9776  sum|terms|=1.259  monomials in readout=512  their HS weight fraction=0.9610
+   weight of readout monomials by number of doubly occupied modes: d=0:0.9188(8) d=1:0.0416(48) d=2:0.0006(120) d=3:0.0000(160) d=4:0.0000(120) d=5:0.0000(48) d=6:0.0000(8)
+   one-shot cut delta=0.001: kept 84 rows, removed weight 9.01e-05, readout 0.9785 (error 0.0018)
+   one-shot cut delta=0.0001: kept 288 rows, removed weight 2.54e-06, readout 0.9772 (error 0.0005)
+   one-shot cut delta=1e-05: kept 676 rows, removed weight 1.08e-07, readout 0.9774 (error 0.0002)
+t=0.050 rows=8192 HS=0.2500 weight by singles: s=2:0.992 s=4:0.008 s=6:0.000
+   readout: C=0.71778-0.48433j |C|=0.8659  sum|terms|=1.516  monomials in readout=512  their HS weight fraction=0.7867
+   weight of readout monomials by number of doubly occupied modes: d=0:0.5883(8) d=1:0.1814(48) d=2:0.0170(120) d=3:0.0000(160) d=4:0.0000(120) d=5:0.0000(48) d=6:0.0000(8)
+   one-shot cut delta=0.001: kept 272 rows, removed weight 5.84e-04, readout 0.8483 (error 0.0176)
+   one-shot cut delta=0.0001: kept 1212 rows, removed weight 1.43e-05, readout 0.8638 (error 0.0025)
+   one-shot cut delta=1e-05: kept 3200 rows, removed weight 2.17e-07, readout 0.8661 (error 0.0003)
+t=0.100 rows=8192 HS=0.2500 weight by singles: s=2:0.909 s=4:0.088 s=6:0.003
+   readout: C=0.33955-0.45213j |C|=0.5654  sum|terms|=1.756  monomials in readout=512  their HS weight fraction=0.4652
+   weight of readout monomials by number of doubly occupied modes: d=0:0.1543(8) d=1:0.2037(48) d=2:0.1068(120) d=3:0.0005(160) d=4:0.0000(120) d=5:0.0000(48) d=6:0.0000(8)
+   one-shot cut delta=0.001: kept 1212 rows, removed weight 2.30e-03, readout 0.5345 (error 0.0430)
+   one-shot cut delta=0.0001: kept 4056 rows, removed weight 3.15e-05, readout 0.5682 (error 0.0028)
+   one-shot cut delta=1e-05: kept 6720 rows, removed weight 6.26e-08, readout 0.5654 (error 0.0000)
+t=0.200 rows=8192 HS=0.2500 weight by singles: s=2:0.651 s=4:0.290 s=6:0.059
+   readout: C=0.51555-0.61841j |C|=0.8051  sum|terms|=3.386  monomials in readout=512  their HS weight fraction=0.5003
+   weight of readout monomials by number of doubly occupied modes: d=0:0.0775(8) d=1:0.1572(48) d=2:0.1988(120) d=3:0.0585(160) d=4:0.0076(120) d=5:0.0006(48) d=6:0.0000(8)
+   one-shot cut delta=0.001: kept 4208 rows, removed weight 2.97e-03, readout 0.8016 (error 0.0042)
+   one-shot cut delta=0.0001: kept 6960 rows, removed weight 2.93e-06, readout 0.8051 (error 0.0000)
+   one-shot cut delta=1e-05: kept 7104 rows, removed weight 2.01e-33, readout 0.8051 (error 0.0000)
+wall 15.4 peak rows 8192
+pair states with nonzero source amplitude 2 modes 8 2^-(N-2) = 0.015625

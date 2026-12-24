@@ -1,0 +1,1 @@
+l_max 1 n_r 5 dt 0.005 delta=1e-5,u=2,maxs=420     : steps 27/60 max_err 9.999e-01 [t=0.02:4.80e-02 t=0.05:1.74e-01 t=0.1:5.71e-01] rows mean 63054 end 184270 peak 184272 capped 4298478090 time 444.7s

@@ -1,0 +1,9 @@
+l_max 0 n_r 3 T 0.2: Trotter error without truncation: S2(dt=0.005) 1.718e-04, S4(dt=0.025) 1.040e-05
+  delta 0.0001 cut rotation S2: steps 40/40 err_exact 2.468e-01 err_circ 2.469e-01 rows mean 1668 end 4874 peak 4958 time 2.0s
+  delta 0.0001 cut rotation S4: steps 8/8 err_exact 1.403e-01 err_circ 1.402e-01 rows mean 3798 end 9968 peak 13128 time 0.4s
+  delta 3e-05 cut rotation S2: steps 40/40 err_exact 8.077e-02 err_circ 8.087e-02 rows mean 5570 end 18530 peak 19262 time 0.6s
+  delta 3e-05 cut rotation S4: steps 8/8 err_exact 3.989e-02 err_circ 3.989e-02 rows mean 11861 end 33592 peak 41604 time 1.4s
+  delta 1e-05 cut rotation S2: steps 40/40 err_exact 3.132e-02 err_circ 3.139e-02 rows mean 15007 end 52044 peak 54051 time 2.1s
+  delta 1e-05 cut rotation S4: steps 8/8 err_exact 1.899e-02 err_circ 1.898e-02 rows mean 30562 end 91242 peak 106736 time 6.0s
+  delta 3e-06 cut rotation S2: steps 40/40 err_exact 1.443e-02 err_circ 1.454e-02 rows mean 39789 end 142594 peak 146549 time 12.1s
+  delta 3e-06 cut rotation S4: steps 8/8 err_exact 1.155e-02 err_circ 1.154e-02 rows mean 76746 end 232091 peak 261820 time 19.3s

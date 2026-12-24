@@ -1,0 +1,4 @@
+a=2.0 n_r=4 l_max=1: pair states 256; nonzero per row lattice mean 0.6 (rows at equal radii 2.4), free basis mean 38.0; total nonzero ratio 64.0
+a=2.0 n_r=6 l_max=1: pair states 576; nonzero per row lattice mean 0.4 (rows at equal radii 2.4), free basis mean 85.5; total nonzero ratio 216.0
+a=2.0 n_r=8 l_max=1: pair states 1024; nonzero per row lattice mean 0.3 (rows at equal radii 2.4), free basis mean 152.0; total nonzero ratio 512.0
+a=2.0 n_r=4 l_max=2: pair states 1296; nonzero per row lattice mean 1.7 (rows at equal radii 6.6), free basis mean 105.7; total nonzero ratio 64.0

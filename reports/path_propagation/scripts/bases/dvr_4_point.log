@@ -1,0 +1,6 @@
+unitarity 2.220446049250313e-16
+a=2.0 n_r=4 source=point allowed(lattice lm)=2040 nonzero in DVR=13152 all antisymmetric=14400
+{'basis': 'dvr', 'delta': 0.003, 'kept_max': np.float64(0.7411764705882353), 'kept_mean': np.float64(0.633478936128907), 'err_t': 0.9697430920046866, 'err_E': 0.7580585137982172}
+{'basis': 'dvr', 'delta': 0.001, 'kept_max': np.float64(4.076470588235294), 'kept_mean': np.float64(3.0980974568045037), 'err_t': 0.26913160156070626, 'err_E': 0.1810473321401271}
+{'basis': 'dvr', 'delta': 0.0003, 'kept_max': np.float64(6.447058823529412), 'kept_mean': np.float64(5.789885459134149), 'err_t': 0.028216490998528177, 'err_E': 0.02081998969975419}
+{'basis': 'dvr', 'delta': 0.0001, 'kept_max': np.float64(6.447058823529412), 'kept_mean': np.float64(6.144010871675403), 'err_t': 0.00690628317308112, 'err_E': 0.0031464068444917105}

@@ -1,0 +1,3 @@
+l_max 0 n_r 3 modes 12 r_max 2 steps 3: products 111 vs 111 max diff 0.0e+00 | evolve_annihilator 0.20s, cutoff at creation 0.01s, ratio 20.4
+l_max 0 n_r 5 modes 20 r_max 2 steps 3: products 505 vs 505 max diff 0.0e+00 | evolve_annihilator 2.97s, cutoff at creation 0.06s, ratio 50.9
+l_max 0 n_r 5 modes 20 r_max 3 steps 1: products 4572 vs 4572 max diff 0.0e+00 | evolve_annihilator 0.04s, cutoff at creation 0.03s, ratio 1.2

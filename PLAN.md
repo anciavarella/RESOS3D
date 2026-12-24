@@ -139,6 +139,7 @@ rlm3d/
 tests/            pytest, one file per module
 scripts/          one script per scan or figure
 data/  figures/   outputs (never deleted, looked at before overwriting)
+reports/          reports of analyses by agents, with their scripts and logs (not part of the package)
 requirements.txt  numpy, scipy, numba, matplotlib, pytest
 PLAN.md           this plan, with a status line per stage
 ```
@@ -1773,6 +1774,80 @@ the continuum. Fits with three momenta are in `data/explore_dd_reference.csv` an
 
 **Consequence.** The correlators are exact for the lattice, and they can be used to test the separately evolved products of operators at the same `a`, `l_max`, and wall. The scattering length is not yet an accurate reference. **Proposal, not decided.** Operators that contain the wavefunction of the deuteron are used in place of pairs at a point,
 since their amplitudes can be interpolated with an error of about 1 percent in the continuum.
+
+## Analysis of the propagation results and plan of improvements (2026-12-24)
+
+Anthony requested an analysis of the results of the propagation by a team of agents, with the goal of a plan of improvements of the path propagation. One agent studied the efficiency of the code, one studied other operator bases and changes of frame,
+one searched the literature, and a fourth agent reviewed their conclusions. The purpose of the project is the test of path propagation. Therefore, a proposal that replaces it with another method (the state of `A` nucleons, tensor networks, Lanczos, Monte Carlo, an integral equation, or imaginary time) is rejected.
+This section is a proposal, and none of its decisions is settled.
+
+**Files.** The four reports are in `reports/path_propagation/` (`review.md`, `efficiency.md`, `bases.md`, and `literature.md`). The review contains a verdict for every proposal, the corrections of the reports, and the complete plan. The scripts and logs of the agents are in `reports/path_propagation/scripts/`. They are
+not part of the package, they have no tests in `tests/`, and they contain the paths of the cloud session in which they were run. Therefore, the numbers of this section are preliminary measurements and not results of a stage. Each of them has to be repeated with code in the package before it is used.
+
+**Classification of the proposals.** The review uses the classification of "Results of Stage 5" and of "Propagation of the product of four annihilation operators".
+
+- (a) The stored object is an expansion of an operator that is not the state of `A` nucleons (Majorana monomials, or products that contain `c^dag`).
+- (b) The stored object is the state of `A` nucleons, in the lattice basis or in a rotated basis, with or without a cutoff. These proposals are rejected as a method.
+- (c) Support of the path propagation (speed of an engine, truncation records, and processing of the correlators).
+
+**Conclusion.** No proposal of the three reports and no test of the review gives fewer stored coefficients than the state of `A` nucleons with a controlled error at `epsilon` of 1 to 2 MeV. The expected outcome of the plan below is a measurement of the failure of the Majorana propagation that replaces the
+extrapolation of Stage 3, one truncation rule that requires fewer rows than the cutoff `delta`, a truncation record that may indicate the error, and constant factors in the speed of the engines.
+
+**Cause of the failure for Majorana monomials.** For `N` modes, the part of `O(t)` that determines the vacuum correlator of `A` nucleons contains the fraction `2^-(N-A)` of the Hilbert-Schmidt weight, which is 1/64 at 8 modes and `3e-24` at the settled size. Each amplitude of the pair is obtained from
+`2^(N-A)` monomials. A rotation of the modes or an interaction picture does not change this fraction. The normal ordering with respect to the vacuum changes it, and this is the basis of Stage 5, which gives the state of `A` nucleons. The fraction was derived by the agent for the bases and checked by the review at 8 modes.
+The statement for a rotated frame is an argument, and the number of monomials above `delta` in a rotated frame was not measured.
+
+**Preliminary measurements.** All runs use `a = 2 fm`, `omega = 4 MeV`, 3S1, `C(0) = 1`, and `dt = 0.005 MeV^-1`, with a prototype of a fast engine for Majorana monomials (`scripts/efficiency/fastmaj.py` in the folder of the reports). The errors are those of the correlator against the exact evolution with the same Trotter circuit.
+
+- Prototype. It agrees with `prop_dict.propagate` in 14 cases (correlator to `1.4e-15`, and equal rows, removed rows, and removed weight) and with the exact evolution of the pair without truncation (`3e-14`). The agent for the efficiency measured a speed that is 44 to 59 times that of the dictionary engine at the settled size.
+  The review did not reproduce this factor.
+- Limits of Stage 3. Every entry "not reached" of `data/stage3_error.csv` ended at the time limit of 60 s or less with at most 43,392 rows, and not at the limit of the rows. At the settled size, 99 percent of the pairs of a row and a rotation that anticommute create a row below `delta` that is removed immediately.
+- Settled size beyond Stage 3 (cutoff after every rotation). With `delta = 1e-4` the number of rows remains at about 1.6e4 and the error is 1.1 from `t = 0.2 MeV^-1`. With `delta = 1e-5` the error exceeds 10 percent at `t = 0.045 MeV^-1` with 3.1e5 rows.
+- Cap on the modes with one operator. `u` is the number of modes that carry one of their two Majorana operators, and the rule `u <= A + 2 s` is taken from the literature on Majorana propagation (arXiv:2511.02809). It was tested only by the review. At 12 modes (`l_max = 0`, `N_r = 3`) it requires about 3 times fewer rows than
+  `delta` alone at equal error. At the settled size at `t = 0.05 MeV^-1` it requires 3 to 16 times fewer rows and has an error of 0.075 with 1.4e5 rows, compared with 0.165 with 3.6e5 rows for `delta` alone. The error is 0.57 at `t = 0.1 MeV^-1`. At 12 modes, 2.3e4 rows are required for an error of 1.3 percent at
+  `t = 0.2 MeV^-1`, where the pair has 9 amplitudes.
+- Position of the cutoff. The cutoff at the end of a step has an error of 0.075 in place of 0.78 at 8 modes with `delta = 1e-4`. At the settled size it gives no gain at equal cost.
+- Fourth-order product of the Trotter step. Without truncation the Trotter error is smaller by a factor of 17 to 34 at an equal number of rotations. With the cutoff at 12 modes the error is halved and the number of rows is doubled, so that the error at an equal number of rows is not changed.
+- Exact application of `H_1`. The Trotter error decreases by 3 percent at `a = 2 fm` and by 17 percent at `a = 1 fm`, since it is dominated by the commutator of `H_1` and `H_2`. This variant is therefore not pursued.
+- Extension of the correlator in time. The exact correlator is given up to `t_max`, extended to `4/epsilon` with linear prediction or ESPRIT, and the Fourier transform is compared with the exact one. ESPRIT fails in every case. For two nucleons with `omega = 4 MeV` and `epsilon = 2 MeV`, linear prediction leaves an error of 9 to 24 percent
+  with `t_max` up to `1 MeV^-1` and is not stable in one case. For the full correlator of three and four pairs at `epsilon = 1 MeV` the error is 0.1 to 0.7 percent with `t_max = 1 MeV^-1`, but this quantity is dominated by early times, and the amplitude was not computed.
+- Operators with `c^dag`. The rank cutoff applied when a product is created in `evolve_annihilator` gives identical results and is 20 to 48 times faster for `r_max = 2` and 1.2 times faster for `r_max = 3`. `compile_step` of `prop_opbasis.py` requires 8.5 s at the settled size.
+- Products of pairs in a cumulant form (agent for the bases). For four pairs at `epsilon = 1 MeV` the error is 0.23 to 1.6, compared with 2 to 76 for the rank 4. It is less accurate than the rank 4 for `epsilon >= 4 MeV`, and the next order is less accurate. The norm of the exact connected part of three pairs is 0.3 of that of the state
+  at `0.25 MeV^-1` and 0.6 at `1 MeV^-1`, so that an expansion in connected parts is not expected to be accurate at these times.
+
+**Decisions for Anthony (open).** The items of the plan depend on them as listed.
+
+- D1. Whether a truncation rule that uses the vacuum (the cap on `u`) is admitted in the study of the Majorana propagation as a labelled variant. `CLAUDE.md` defines the method "without any vacuum-aware pruning".
+- D2. Whether a fast engine for Majorana monomials is added to the repository as a stage. "Results of Stage 5" states that the dictionary engine is sufficient to document the failure.
+- D3. Whether the operators with `c^dag` (products of separately evolved operators) are continued. Their result at the settled `epsilon` is negative.
+- D4. Operators that contain the wavefunction of the deuteron (the proposal of "Exact reference for two deuterons"). No item of the plan depends on it.
+
+**Plan.** Each item has a criterion that is fixed before the calculation. The items are listed in the order of the work, and the total is about 8 to 10 working days without item 6.
+
+| item | content | criterion of success | requires | expected |
+|---|---|---|---|---|
+| 1 | Fast engine for Majorana monomials (`rlm3d/prop_rows.py`, with tests and a measurement script), with the interface of `prop_dict.propagate` and the records of `records.py` | agreement with `prop_dict.propagate` to `1e-12` with equal rows and removed weight, agreement with the exact pair evolution without truncation to `1e-11`, and a speed of at least 30 times that of the dictionary engine at the settled size | D2 | success, without a change of the number of rows |
+| 2 | Rank cutoff at the creation of a product in `evolve_annihilator`, and stored term tables in `prop_opbasis.py` | identical results, and `compile_step` below 1 s at the settled size | useful only for D3 | success |
+| 3 | Scan of the truncation rules (cutoff after a rotation, a factor, or a step, and a second cutoff within the step, the cap `u <= A + 2 s` with `s = 0, 1`, the length cap, and runs with the couplings multiplied by 0.1 and 0.01) at `l_max = 0` with `N_r = 2, 3, 5`, at `l_max = 1` with `N_r = 1`, and at the settled size up to `t = 0.2 MeV^-1` | `R` is the mean number of rows for a largest error of 0.01 up to `T = 1 MeV^-1`, divided by the number of amplitudes of the pair. Success if `R <= 100` at `N_r = 5` and `R` does not increase from `N_r = 3` | item 1, and D1 for the cap | failure. `R` is about 2500 at 12 modes already at `t = 0.2 MeV^-1` |
+| 4 | Truncation record for the vacuum sector, which adds the coefficient of every removed monomial with `u = A` times its value in the readout | within a factor of 3 of the error for 80 percent of the entries of item 3 at `l_max = 0` | items 1 and 3 | uncertain |
+| 5 | Extension of the exact correlators in time, applied to the two-nucleon reference and to `data/explore_nd_lanczos_*.npz` with the existing estimators, for `t_max = 0.5`, 1, and `2 MeV^-1` and added errors of `1e-4` and `1e-3` | with `t_max <= 1 MeV^-1` and an error of `1e-3`, `p cot(delta)` of two nucleons within 3 percent at 0 to 10 MeV, and the quartet scattering length within 0.2 fm | none | failure for `t_max = 0.5 MeV^-1`, which is the time reached by the products with rank 4 |
+| 6 | Number of coefficients of the blocks with the ranks 3 and 4 after the coupling to a total angular momentum, compared with the coupled state of four nucleons | at most 10 times the state (100 to 3000 times without the coupling, `data/explore_pair_blocks.csv`) | D3 and item 2 | failure, since the state has the same reduction |
+
+- Item 3 determines the two open decisions of Stage 3 (the truncation parameters and the position of the truncation) with measurements against the exact Trotter evolution of the pair. If it fails, no further work on the Majorana engine is proposed.
+- Item 5 contains no propagation. It determines the time and the accuracy that a propagation with errors that increase in time has to reach.
+- Low priority. The fourth-order product is used only for the references and for runs without truncation. The conservation of parity in the sectors of `rlm3d/prop_numba.py` (half of the states and 41 to 56 percent of the stored pairs are not used) and the construction of the terms without dense matrices for each pair of radii
+  are improvements of the engine that is equal to the evolution of a state, and not of the path propagation.
+
+**Rejected proposals.**
+
+- Class (b). The cutoff in the eigenmodes of `H_1`, natural orbitals that follow the operator, the connected amplitude with a source term, the strings `c c c c` coupled to a total angular momentum (which is `rlm3d/exact4b.py`), and cluster forms of the state. These are the only proposals that reduced the number of coefficients,
+  by factors of 2 to 10 at small sizes and `epsilon = 4 MeV`, and these factors do not include the larger cost of each string in a rotated basis.
+- Other methods. Time-dependent coupled cluster, Jacobi coordinates, and an oscillator basis with a cutoff of the quanta.
+- Class (a) or (c), rejected for other reasons. The Chebyshev expansion in the space of operators (the width of the spectrum over all particle numbers is 115 MeV at 12 modes, compared with 33 MeV for two nucleons), the closed form of a factor (equal to the cutoff once per factor of Stage 3), stochastic rounding, the angular grid
+  (4 to 6 times more amplitudes at `l_max = 1`), the exact application of `H_1`, and repairs of `rlm3d/prop_dict.py`, which item 1 replaces.
+
+**Literature.** The agent could not open the pages of arXiv, and every reference of `literature.md` is from the results of a search. The review confirmed by title and abstract the nine references that its verdicts depend on, including arXiv:2503.18939 and arXiv:2511.02809 (Majorana propagation and the cap on unpaired operators),
+arXiv:2611.32902 (the exact cutoff at the particle number, which is the result of Stage 5), and arXiv:2601.05226 (a bound for weak interactions in the Frobenius norm). arXiv:2612.19244 was not confirmed. No reference was found that applies Pauli or Majorana propagation to systems of few nucleons, to vacuum correlators, or to scattering.
 
 ## After the milestone (not planned in detail)
 

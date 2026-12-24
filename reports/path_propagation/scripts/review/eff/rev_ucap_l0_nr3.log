@@ -1,0 +1,13 @@
+l_max 0 n_r 3 dt 0.005 delta=1e-4                  : steps 40/40 max_err 2.469e-01 [t=0.02:2.69e-03 t=0.05:1.43e-02 t=0.1:1.06e-01 t=0.2:2.47e-01] rows mean 1668 end 4874 peak 4958 capped 0 time 2.5s
+l_max 0 n_r 3 dt 0.005 delta=1e-4,u=2              : steps 40/40 max_err 2.525e-01 [t=0.02:3.27e-03 t=0.05:2.36e-02 t=0.1:1.27e-01 t=0.2:2.52e-01] rows mean 496 end 1004 peak 1004 capped 401300 time 0.1s
+l_max 0 n_r 3 dt 0.005 delta=1e-4,u=4              : steps 40/40 max_err 2.464e-01 [t=0.02:2.69e-03 t=0.05:1.43e-02 t=0.1:1.06e-01 t=0.2:2.46e-01] rows mean 1466 end 3802 peak 3850 capped 477888 time 0.2s
+l_max 0 n_r 3 dt 0.005 delta=3e-5                  : steps 40/40 max_err 8.087e-02 [t=0.02:1.46e-03 t=0.05:1.08e-02 t=0.1:4.84e-02 t=0.2:8.09e-02] rows mean 5570 end 18530 peak 19262 capped 0 time 0.8s
+l_max 0 n_r 3 dt 0.005 delta=3e-5,u=2              : steps 40/40 max_err 1.057e-01 [t=0.02:2.27e-03 t=0.05:1.48e-02 t=0.1:6.07e-02 t=0.2:1.06e-01] rows mean 1089 end 2380 peak 2380 capped 976104 time 0.1s
+l_max 0 n_r 3 dt 0.005 delta=3e-5,u=4              : steps 40/40 max_err 7.892e-02 [t=0.02:1.46e-03 t=0.05:1.08e-02 t=0.1:4.81e-02 t=0.2:7.89e-02] rows mean 4373 end 12381 peak 12687 capped 1837864 time 0.5s
+l_max 0 n_r 3 dt 0.005 delta=1e-5                  : steps 40/40 max_err 3.139e-02 [t=0.02:4.02e-04 t=0.05:5.88e-03 t=0.1:2.15e-02 t=0.2:3.14e-02] rows mean 15007 end 52044 peak 54051 capped 0 time 2.6s
+l_max 0 n_r 3 dt 0.005 delta=1e-5,u=2              : steps 40/40 max_err 7.057e-02 [t=0.02:7.15e-04 t=0.05:8.91e-03 t=0.1:2.83e-02 t=0.2:7.06e-02] rows mean 1900 end 4332 peak 4332 capped 1832600 time 0.3s
+l_max 0 n_r 3 dt 0.005 delta=1e-5,u=4              : steps 40/40 max_err 3.276e-02 [t=0.02:4.02e-04 t=0.05:5.88e-03 t=0.1:2.15e-02 t=0.2:3.28e-02] rows mean 10364 end 29719 peak 30373 capped 5210500 time 1.7s
+l_max 0 n_r 3 dt 0.005 delta=3e-6,u=2              : steps 40/40 max_err 5.105e-02 [t=0.02:4.20e-04 t=0.05:3.93e-03 t=0.1:9.04e-03 t=0.2:5.11e-02] rows mean 3291 end 7784 peak 7784 capped 3426476 time 0.4s
+l_max 0 n_r 3 dt 0.005 delta=3e-6,u=4              : steps 40/40 max_err 1.284e-02 [t=0.02:2.61e-04 t=0.05:2.13e-03 t=0.1:5.21e-03 t=0.2:1.28e-02] rows mean 22832 end 65933 peak 66403 capped 13295842 time 4.7s
+l_max 0 n_r 3 dt 0.005 delta=1e-6,u=2              : steps 40/40 max_err 3.328e-02 [t=0.02:4.01e-04 t=0.05:2.40e-03 t=0.1:3.61e-03 t=0.2:3.33e-02] rows mean 5003 end 11816 peak 11888 capped 5353834 time 0.7s
+l_max 0 n_r 3 dt 0.005 delta=0,u=2                 : steps 40/40 max_err 1.320e-02 [t=0.02:2.02e-04 t=0.05:1.08e-03 t=0.1:2.85e-03 t=0.2:1.32e-02] rows mean 71861 end 73728 peak 73728 capped 80712280 time 12.6s

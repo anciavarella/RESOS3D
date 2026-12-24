@@ -1,0 +1,7 @@
+l_max 1 n_r 5 dt 0.005 delta=1e-4                  : steps 10/10 max_err 4.060e-01 [t=0.02:1.69e-01 t=0.05:4.06e-01] rows mean 4155 end 6948 peak 7152 capped 0 time 6.0s
+l_max 1 n_r 5 dt 0.005 delta=1e-4,u=2              : steps 10/10 max_err 5.605e-01 [t=0.02:2.02e-01 t=0.05:5.61e-01] rows mean 1400 end 2284 peak 2284 capped 22493588 time 0.9s
+l_max 1 n_r 5 dt 0.005 delta=1e-4,u=4              : steps 10/10 max_err 4.058e-01 [t=0.02:1.69e-01 t=0.05:4.06e-01] rows mean 4107 end 6792 peak 6952 capped 49426354 time 2.9s
+l_max 1 n_r 5 dt 0.005 delta=3e-5,u=2              : steps 10/10 max_err 3.367e-01 [t=0.02:6.64e-02 t=0.05:3.37e-01] rows mean 3993 end 8320 peak 8320 capped 70324358 time 2.9s
+l_max 1 n_r 5 dt 0.005 delta=1e-5,u=2              : steps 10/10 max_err 1.741e-01 [t=0.02:4.80e-02 t=0.05:1.74e-01] rows mean 10135 end 22748 peak 22748 capped 193698856 time 8.4s
+l_max 1 n_r 5 dt 0.005 delta=3e-5,u=4              : steps 10/10 max_err 1.847e-01 [t=0.02:4.36e-02 t=0.05:1.85e-01] rows mean 24397 end 44552 peak 44908 capped 350834993 time 24.0s
+l_max 1 n_r 5 dt 0.005 delta=3e-5                  : steps 10/10 max_err 1.893e-01 [t=0.02:4.36e-02 t=0.05:1.89e-01] rows mean 28187 end 53273 peak 53859 capped 0 time 31.8s
