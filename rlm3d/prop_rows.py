@@ -20,6 +20,13 @@ u_max          cap on the number u of modes that carry one of their two Majorana
 u_step         the same cap applied to all rows at the end of a step.
 
 No rule is applied to the readout.
+
+The argument lost of propagate records the part of the removed monomials that contributes to the vacuum
+correlators. Every factor maps the vacuum to itself and conserves the number of nucleons. Therefore, a part dO of
+the operator that is removed between two factors changes the later correlators only by the amplitudes
+<0| dO |pair>, which are nonzero only for the monomials with u = A. The sum of these amplitudes over the removals
+of a step is stored for each step (LostAmplitudes). For a removal within a factor this statement is not exact,
+since a single rotation does not conserve the number of nucleons. The record does not change the truncation.
 """
 import math
 import time
@@ -54,6 +61,7 @@ class RowRecord(TruncationRecord):
     row_visits: int = 0         # rows that were tested against a rotation
     n_anti: int = 0             # pairs of a row and a rotation that anticommute
     n_created: int = 0          # new monomials, including those that were removed immediately
+    lost: np.ndarray = None     # amplitudes <0| dO |pair> of the monomials removed in each step, if requested
 
 
 @intrinsic
@@ -110,8 +118,37 @@ def _build_index(keys, n, tab):
         tab[s] = r
 
 
+@njit(inline="always", cache=True)
+def _single_key(keys, row, rkeys):
+    """Write the singly occupied part of a monomial to the last row of rkeys. Return u and the length."""
+    u = np.int64(0)
+    length = np.int64(0)
+    probe = rkeys.shape[0] - 1
+    for w in range(keys.shape[1]):
+        a = keys[row, w]
+        single = (a ^ (a >> np.uint64(1))) & np.uint64(EVEN)
+        u += np.int64(_popcount(single))
+        length += np.int64(_popcount(a))
+        rkeys[probe, w] = a & (single | (single << np.uint64(1)))
+    return u, length
+
+
 @njit(cache=True)
-def _truncate_all(keys, coef, alive, n, delta, k_max, u_max, cnt, acc):
+def _add_lost(keys, row, x, lkeys, ltab, lpair, lval, lA, lost):
+    """Add the vacuum amplitude of the removed monomial in keys[row] with the coefficient x to lost."""
+    u, length = _single_key(keys, row, lkeys)
+    if u != lA:
+        return
+    e = _lookup(lkeys, ltab, lkeys.shape[0] - 1)
+    if e < 0:
+        return
+    if lA % 2 == 0 and (length - lA) & 2:
+        x = -x
+    lost[lpair[e]] += lval[e]*x
+
+
+@njit(cache=True)
+def _truncate_all(keys, coef, alive, n, delta, k_max, u_max, cnt, acc, lkeys, ltab, lpair, lval, lA, lost):
     """Apply the cutoff, then the length cap, then the cap on u to all rows. Return the number of rows."""
     live = 0
     W = keys.shape[1]
@@ -139,6 +176,8 @@ def _truncate_all(keys, coef, alive, n, delta, k_max, u_max, cnt, acc):
             cnt[N_DELTA + rule] += 1
             acc[2*rule] += m
             acc[2*rule + 1] += m*m
+            if lA:
+                _add_lost(keys, r, coef[r], lkeys, ltab, lpair, lval, lA, lost)
             alive[r] = False
             coef[r] = 0
     cnt[LIVE] = live
@@ -147,7 +186,7 @@ def _truncate_all(keys, coef, alive, n, delta, k_max, u_max, cnt, acc):
 
 @njit(cache=True)
 def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, fstart, f0, g0,
-         d_rot, k_rot, d_fac, k_fac, u_max, max_rows, budget, cnt, acc):
+         d_rot, k_rot, d_fac, k_fac, u_max, max_rows, budget, cnt, acc, lkeys, ltab, lpair, lval, lA, lost):
     """Apply the rotations of one step from the rotation g0 of the factor f0. Return (n, f, g, reason).
 
     The kernel returns before a rotation if the arrays cannot hold its new rows (CAPACITY), or if the number of
@@ -245,6 +284,8 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
                                     cnt[N_DELTA] += 1
                                     acc[ABS_DELTA] += math.sqrt(m2)
                                     acc[W_DELTA] += m2
+                                    if lA:
+                                        _add_lost(keys, q, z, lkeys, ltab, lpair, lval, lA, lost)
                                     alive[q] = False
                                     coef[q] = 0
                                     live -= 1
@@ -254,6 +295,7 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
                 y = t*x
                 m2 = y.real*y.real + y.imag*y.imag
                 u = np.int64(0)
+                stored = False
                 if m2 >= d_rot2 and u_max < NO_CAP:
                     for w in range(W):
                         b = keys[probe, w]
@@ -271,6 +313,7 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
                     acc[ABS_UNPAIRED] += math.sqrt(m2)
                     acc[W_UNPAIRED] += m2
                 else:
+                    stored = True
                     if p >= 0:          # the removed row with this key is used again
                         row = p
                     else:
@@ -287,6 +330,8 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
                         cand[n_cand] = row
                         incand[row] = fstamp
                         n_cand += 1
+                if lA and not stored:
+                    _add_lost(keys, probe, y, lkeys, ltab, lpair, lval, lA, lost)
                 if d_rot > 0:
                     z = coef[r]
                     m2 = z.real*z.real + z.imag*z.imag
@@ -294,6 +339,8 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
                         cnt[N_DELTA] += 1
                         acc[ABS_DELTA] += math.sqrt(m2)
                         acc[W_DELTA] += m2
+                        if lA:
+                            _add_lost(keys, r, z, lkeys, ltab, lpair, lval, lA, lost)
                         alive[r] = False
                         coef[r] = 0
                         live -= 1
@@ -305,7 +352,8 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
                 cnt[PEAK] = live_before + n_created
             if cnt[PENDING] and n_anti:
                 # the rows that no rotation has changed are tested once, as in prop_dict.py
-                live = _truncate_all(keys, coef, alive, n, d_rot, k_rot, NO_CAP, cnt, acc)
+                live = _truncate_all(keys, coef, alive, n, d_rot, k_rot, NO_CAP, cnt, acc,
+                                     lkeys, ltab, lpair, lval, lA, lost)
                 cnt[PENDING] = 0
             if live_before + n_created > max_rows:
                 cnt[LIVE] = live
@@ -315,7 +363,8 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
                     return n, f, g + 1, ROWS
                 return n, f + 1, fstart[f + 1], ROWS
         if d_fac > 0 or k_fac < NO_CAP:
-            live = _truncate_all(keys, coef, alive, n, d_fac, k_fac, NO_CAP, cnt, acc)
+            live = _truncate_all(keys, coef, alive, n, d_fac, k_fac, NO_CAP, cnt, acc,
+                                 lkeys, ltab, lpair, lval, lA, lost)
     cnt[LIVE] = live
     cnt[STAMP] = stamp
     cnt[FSTAMP] = fstamp
@@ -325,20 +374,12 @@ def _run(keys, coef, alive, born, cand, incand, n, tab, Q, below, nq, cos, sin, 
 @njit(cache=True)
 def _read(keys, coef, alive, n, n_nucleons, rkeys, rtab, rvals, out):
     """Readout of Eq. (readout) for all sinks. The last row of rkeys holds the key that is looked up."""
-    W = keys.shape[1]
     probe = rkeys.shape[0] - 1
     out[:] = 0
     for r in range(n):
         if not alive[r]:
             continue
-        u = 0
-        length = 0
-        for w in range(W):
-            a = keys[r, w]
-            single = (a ^ (a >> np.uint64(1))) & np.uint64(EVEN)
-            u += np.int64(_popcount(single))
-            length += np.int64(_popcount(a))
-            rkeys[probe, w] = a & (single | (single << np.uint64(1)))
+        u, length = _single_key(keys, r, rkeys)
         if u != n_nucleons:
             continue
         e = _lookup(rkeys, rtab, probe)
@@ -411,6 +452,29 @@ class SinkTable:
         _build_index(self.keys, len(values), self.tab)
 
 
+class LostAmplitudes:
+    """The amplitudes <0| dO |pair> of the removed monomials for a list of states c^dag_{m_1} c^dag_{m_2} ... |0>.
+
+    Each singly occupied part of a monomial contributes to one state, so that one index and one value are stored.
+    """
+
+    def __init__(self, states, n_modes, W):
+        self.states = [tuple(s) for s in states]
+        if not self.states:         # without a record the kernels receive tables that are not used
+            self.keys, self.tab = np.zeros((1, W), np.uint64), np.full(16, -1, np.int32)
+            self.pair, self.value, self.A = np.zeros(1, np.int64), np.zeros(1, complex), 0
+        else:
+            t = SinkTable([{s: 1.0} for s in self.states], n_modes, W)
+            self.keys, self.tab, self.A = t.keys, t.tab, t.n_nucleons
+            self.pair = np.abs(t.values).argmax(axis=1)
+            self.value = t.values[np.arange(len(t.values)), self.pair]
+        self.sum = np.zeros(max(1, len(self.states)), complex)
+
+    @property
+    def arrays(self):
+        return self.keys, self.tab, self.pair, self.value, self.A, self.sum
+
+
 class Rows:
     """The stored monomials and their coefficients."""
 
@@ -469,7 +533,7 @@ class Rows:
 
 
 def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows=None, max_seconds=None,
-              cut="factor", sinks=None, after_step=None, delta_inner=0.0, u_max=None, u_step=None):
+              cut="factor", sinks=None, after_step=None, delta_inner=0.0, u_max=None, u_step=None, lost=None):
     """Correlators <0| O(t) O'^dag |0> for t = 0, dt, ..., n_steps dt, and the truncation record.
 
     The arguments and the result are those of prop_dict.propagate, with the following differences.
@@ -478,6 +542,8 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows
     delta_inner  cutoff after every rotation for the positions "factor" and "step". It is at most delta
     u_max        a new monomial with more than u_max modes with one Majorana operator is not stored
     u_step       the monomials with more than u_step such modes are removed at the end of every step
+    lost         list of the states (m_1, m_2, ...) for which the vacuum amplitudes of the removed monomials are
+                 recorded. record.lost has one row per step and one column per state
     after_step   function after_step(steps, rows, record), where rows is the object Rows
     max_seconds  the time is tested after about 2e7 row visits and not only after a factor
 
@@ -496,6 +562,8 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows
     op = Rows(initial_operator(source), rot.W)
     table = SinkTable(sinks or [source], n_modes, rot.W)
     record = RowRecord()
+    gone = LostAmplitudes(lost or [], n_modes, rot.W)
+    lost_steps = []
     op.cnt[PENDING] = cut == "rotation" and (delta > 0 or k_max is not None)
     out = []
 
@@ -513,14 +581,18 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows
         record.abs_unpaired, record.weight_unpaired = a[ABS_UNPAIRED], a[W_UNPAIRED]
         record.row_visits, record.n_anti, record.n_created = int(c[VISITS]), int(c[ANTI]), int(c[CREATED])
         record.wall_time = time.perf_counter() - start
+        if lost:
+            record.lost = np.array(lost_steps).reshape(-1, len(lost))
 
     def one_step(k):
         f = g = 0
+        gone.sum[:] = 0
         while True:
             op.n, f, g, reason = _run(
                 op.keys, op.coef, op.alive, op.born, op.cand, op.incand, op.n, op.tab, rot.Q, rot.below, rot.nq,
                 rot.cos, rot.sin, rot.fstart, f, g, d_rot, k_rot, d_fac, k_fac, u_cap,
-                NO_CAP if max_rows is None else max_rows, max(VISIT_BUDGET, 8*op.n), op.cnt, op.acc)
+                NO_CAP if max_rows is None else max_rows, max(VISIT_BUDGET, 8*op.n), op.cnt, op.acc,
+                *gone.arrays)
             if reason == ROWS:
                 raise RowBudgetExceeded(int(op.cnt[PEAK]), max_rows, k)
             if max_seconds is not None and time.perf_counter() - start > max_seconds:
@@ -531,7 +603,8 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows
                 op.reserve()
         if cut == "step" or u_step is not None:
             _truncate_all(op.keys, op.coef, op.alive, op.n, delta if cut == "step" else 0.0,
-                          k_cap if cut == "step" else NO_CAP, NO_CAP if u_step is None else u_step, op.cnt, op.acc)
+                          k_cap if cut == "step" else NO_CAP, NO_CAP if u_step is None else u_step, op.cnt, op.acc,
+                          *gone.arrays)
         if op.n > 2*op.rows + 1024:
             op.compact()
 
@@ -543,6 +616,7 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows
             update()
             stop.out, stop.record = np.array(out), record
             raise
+        lost_steps.append(gone.sum.copy())
         read()
         if after_step is not None:
             update()
