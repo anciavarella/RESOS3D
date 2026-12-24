@@ -77,12 +77,27 @@ def fit_effective_range(z, y, order=1, weights=None, m_n=M_N):
     parts are fitted together, and weights multiplies the difference at each energy. The coefficients of the powers of p^2 are returned for every row of y, and the
     first is -1/a_s in fm^-1.
     """
-    z, y = np.asarray(z, complex), np.atleast_2d(y)
-    w = np.ones(len(z)) if weights is None else np.asarray(weights, float)
-    A = w[:, None]*(m_n*z/HBARC**2)[:, None]**np.arange(order + 1)
-    b = (w*y).T
-    c = np.linalg.lstsq(np.vstack([A.real, A.imag]), np.vstack([b.real, b.imag]), rcond=None)[0].T
-    return c[0] if len(y) == 1 else c
+    c = fit_real_coefficients((m_n*np.asarray(z, complex)/HBARC**2)[:, None]**np.arange(order + 1), y, weights)
+    return c[0] if len(c) == 1 else c
+
+
+def conformal_variable(z, left, right):
+    """The function w(z) that maps the plane with cuts at z <= -left and z >= right onto the unit disk, with w(0) = 0.
+
+    A real analytic function without other singularities is a power series in w with real coefficients, which converges at all z that are not on the cuts. The power
+    series in z converges only for |z| < min(left, right).
+    """
+    z = np.asarray(z, complex)
+    x, y = np.sqrt((left + z)*right), np.sqrt((right - z)*left)
+    return (x - y)/(x + y)
+
+
+def fit_real_coefficients(A, y, weights=None):
+    """Least squares fit of y = A c with real c, for a complex y and complex functions in the columns of A. One row of c is returned for every row of y."""
+    A, y = np.asarray(A, complex), np.atleast_2d(y)
+    w = np.ones(len(A)) if weights is None else np.asarray(weights, float)
+    A, b = w[:, None]*A, (w*y).T
+    return np.linalg.lstsq(np.vstack([A.real, A.imag]), np.vstack([b.real, b.imag]), rcond=None)[0].T
 
 
 def cm_factor(t, b, m_n=M_N):

@@ -3,11 +3,12 @@ import numpy as np
 import pytest
 
 from rlm3d.basis import HBARC, M_N, Params
-from rlm3d.estimator import (amplitude, fit_effective_range, fourier, inverse_from_bubble, momentum, p_cot_delta,
+from rlm3d.estimator import (amplitude, conformal_variable, fit_effective_range, fit_real_coefficients, fourier, inverse_from_bubble, momentum, p_cot_delta,
                              p_cot_delta_complex, unitarity_ratio)
 from rlm3d.exact2b import PairBasis, RelativeBasis, evolve
 from rlm3d.io import ResultsFile, data_name, save_new
 from rlm3d.sources import CHANNELS, pair_source
+from rlm3d.three_body_continuum import ThreeBody
 from rlm3d.tuning import (E_TUNE, SCATTERING_LENGTH, amplitude_from_correlator, channel_amplitude,
                           coupling_profile, target_inverse, tune_constant, wigner_couplings)
 
@@ -122,3 +123,23 @@ def test_effective_range_fit_at_complex_energies():
     assert np.allclose(fit_effective_range(E + 1j*eps, y), [-1/a_s, r_e/2], atol=1e-12)
     both = fit_effective_range(E + 1j*eps, np.array([y, 2*y]), order=2, weights=[1, 2, 3, 4])
     assert np.allclose(both, [[-1/a_s, r_e/2, 0], [-2/a_s, r_e, 0]], atol=1e-10)
+
+
+def test_conformal_variable():
+    left, right = 0.74, 2.22
+    assert np.allclose(conformal_variable([-left, 0, right], left, right), [-1, 0, 1])
+    assert np.abs(conformal_variable(np.linspace(-9, 9, 7) + 4j, left, right)).max() < 1
+    z = np.linspace(-1.5, 3.5, 11) + 1.0j                       # most of these are beyond the convergence of the powers of z
+    w = conformal_variable(z, left, right)
+
+    def error(x, n):                                            # function with both singularities
+        A = x[:, None]**np.arange(n + 1)
+        y = np.sqrt(left + z) + 0.3*np.sqrt(right - z)
+        return abs(fit_real_coefficients(A, y)[0, 0] - np.sqrt(left) - 0.3*np.sqrt(right))
+    assert error(w, 8) < 2e-2 and error(w, 8) < error(z, 8)/2
+
+
+def test_continuum_neutron_deuteron_below_the_breakup():
+    f = np.array([ThreeBody("quartet").amplitude(E) for E in (-0.5, 0.5, 1.5)])
+    k = ThreeBody("quartet").momentum([-0.5, 0.5, 1.5])
+    assert np.abs((1/f + 1j*k).imag).max() < 2e-3

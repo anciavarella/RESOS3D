@@ -79,6 +79,7 @@ All commands are run from the root of the repository.
 - `python scripts/measure_pair_powers.py A_FM N_R L_MAX [options]` multiplies the pairs with a cutoff of the rank for up to four pairs and several values of `epsilon`, appends to `data/explore_pair_powers.csv`, and saves the correlators in `data/explore_pair_powers_*.npz`.
 - `python scripts/measure_pair_exponent.py A_FM N_R L_MAX [options]` evolves up to four pairs with a truncated exponent, compares it with the Trotter step for different numbers and lengths of the segments, and appends to `data/explore_pair_exponent.csv`.
 - `python scripts/fit_complex_energy.py [options]` fits `p cot(delta)` of two nucleons at complex energies with `epsilon` up to 8 MeV, with errors added to the exact correlator, and appends to `data/explore_complex_energy.csv`.
+- `python scripts/fit_nd_complex_energy.py [options]` does the same for the neutron-deuteron amplitude of the quartet channel in the continuum with three forms of the fit and appends to `data/explore_nd_complex_energy.csv`.
 - `python scripts/ope_separable.py` computes the number of separable terms of one pion exchange and appends to `data/explore_ope_separable.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 

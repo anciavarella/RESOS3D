@@ -1643,6 +1643,46 @@ energies `E + i epsilon` (`p_cot_delta_complex`). The energies are 0 to 10 MeV i
 `E = -B_d/3 = -0.74 MeV` relative to the threshold, and the breakup threshold is at `E = B_d = 2.22 MeV`. For two deuterons the breakup threshold is also at 2.22 MeV. The series in `p^2` converges only for `|E + i epsilon|` below the nearest singularity, and `epsilon >= 4 MeV` is outside of
 this range. Therefore, the result for two nucleons does not show that the fit is valid for neutron-deuteron or deuteron-deuteron scattering, and a function that contains these singularities is likely required.
 
+### Neutron-deuteron scattering length from fits at complex energies (2026-12-24)
+
+The fit of the previous section is applied to the quartet channel. The amplitude at `E + i epsilon` is that of the STM equation in the continuum (`rlm3d/three_body_continuum.py`), so that there is no error from a lattice. The code is `scripts/fit_nd_complex_energy.py`,
+with `conformal_variable` and `fit_real_coefficients` in `rlm3d/estimator.py`, tests in `tests/test_estimator.py`, and `data/explore_nd_complex_energy.csv`. The exact scattering length of this theory is 5.09 fm. Three forms with real coefficients are compared.
+
+- `power`: powers of the energy. It is the fit of the previous section.
+- `conformal`: powers of the variable `w(z)` that maps the plane with the cuts from the exchange (`E <= -B_d/3`) and from the breakup (`E >= B_d`) onto the unit disk.
+- `singular`: powers of the energy and two further terms, the logarithm of the exchange of a nucleon and `(B_d - z)^2 log(B_d - z)` for the breakup.
+
+**Scattering length in fm without errors**, for energies of 0 to 10 MeV in steps of 2 MeV.
+
+| form | order | `epsilon = 1` | 2 | 4 | 8 | 4, 6, and 8 MeV | largest residual of the last column (fm^-1) |
+|---|---|---|---|---|---|---|---|
+| `power` | 1 | 4.97 | 4.87 | 4.83 | 5.11 | 4.93 | 0.027 |
+| `power` | 2 | 4.98 | 4.87 | 4.75 | 4.70 | 4.71 | 0.007 |
+| `power` | 3 | 5.00 | 4.91 | 4.81 | 4.74 | 4.76 | 0.005 |
+| `conformal` | 2 | 4.87 | 4.50 | 3.65 | 2.28 | 3.31 | 0.046 |
+| `conformal` | 3 | 5.07 | 4.97 | 4.62 | 3.83 | 4.73 | 0.032 |
+| `singular` | 1 | 5.08 | 4.97 | 4.50 | 7.69 | 4.86 | 0.027 |
+| `singular` | 2 | 5.12 | 5.15 | 5.17 | 5.01 | 5.15 | 0.002 |
+| `singular` | 3 | 5.11 | 5.14 | 5.17 | 5.09 | 5.19 | 0.0005 |
+
+**With errors of the amplitude**, for `epsilon = 4, 6, and 8 MeV`. The intervals contain 68 percent of the draws.
+
+| form | order | 1 percent, independent | 3 percent, independent | 3 percent, common |
+|---|---|---|---|---|
+| `power` | 2 | | 4.63 to 4.79 | 4.51 to 4.93 |
+| `singular` | 2 | 4.98 to 5.35 | 4.65 to 5.78 | 4.72 to 5.65 |
+| `singular` | 3 | 5.00 to 5.39 | 4.65 to 5.84 | 4.65 to 5.82 |
+
+- The powers of the energy do not converge to the exact value for `epsilon >= 4 MeV`. The scattering length is too small by 3 to 8 percent, and the results of the orders 2 to 4 agree with each other within 2 percent. Therefore, the agreement of different orders does not show this error.
+  The effect of the singularities on `k cot(delta)` is smaller than was expected in the previous section.
+- The form `singular` with order 2 or 3 gives the exact value within 2 percent for `epsilon = 4, 6, and 8 MeV`, and the residual is smaller by a factor of 5 to 10 than that of `power` with the same order. It has more parameters, and its orders 0 and 1 are not accurate.
+- With `singular` an error of 3 percent of the amplitude gives an uncertainty of 11 percent of the scattering length, and an error of 1 percent gives 4 percent. For `power` it is 2 to 4 percent, which is smaller than its error without noise for independent errors.
+- The form `conformal` is not usable. The energies of the fit are mapped to `|w|` up to 0.95, next to the edge of the disk, and the coefficients are not determined.
+- The third form was added after the results of the first two were known. Its two terms follow from the known singularities and not from a fit to the scattering length, and it was not changed after its results were obtained.
+- The error is that of the connected amplitude. The errors of the correlators are increased by the subtraction of the disconnected part and by the LSZ reduction. This increase, the lattice error at a large `epsilon`, and the interpolation to the momentum of the energy are not included.
+
+**Consequence.** For the neutron and the deuteron, `epsilon` of 4 to 8 MeV contains the information on the scattering length if the singularities are included in the fit. The amplitude has to be accurate to about 1 percent for an uncertainty of 4 percent.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
