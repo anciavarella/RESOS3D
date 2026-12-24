@@ -1683,6 +1683,40 @@ with `conformal_variable` and `fit_real_coefficients` in `rlm3d/estimator.py`, t
 
 **Consequence.** For the neutron and the deuteron, `epsilon` of 4 to 8 MeV contains the information on the scattering length if the singularities are included in the fit. The amplitude has to be accurate to about 1 percent for an uncertainty of 4 percent.
 
+### Errors of the correlators in the LSZ reduction at a large epsilon (2026-12-24)
+
+The previous section used the amplitude at the momentum of the energy, with errors added to this amplitude. Here the errors are added to the full correlators of the neutron and the deuteron on the lattice of Stage 12 (`C(L, r_n)`, `omega = 1 MeV`, `l_max = 12`), and the amplitude is obtained with the
+LSZ reduction and the interpolation of Stage 12. The code is `scripts/nd_correlator_errors.py`, with `tests/test_nd_correlator_errors.py`, `data/explore_nd_correlator_errors.csv`, and the Lanczos coefficients in `data/explore_nd_lanczos_*.npz`. The lattices are `a = 2 fm` with walls at 18 and 24 fm, and `a = 1.5 fm` with
+a wall at 18 fm.
+
+**Results for `a = 2 fm` and a wall at 24 fm**, for energies of 0 to 2 MeV and the five momenta up to 0.40 fm^-1. The sixth momentum was not used, since its pole was not found (`Z = 0.05`). All relative errors are in percent.
+
+| | `epsilon = 1` | 2 | 4 | 4, 6, and 8 MeV |
+|---|---|---|---|---|
+| full over connected correlator, equal momenta | 6.3 | 8.8 | 13 | 20 |
+| amplitude at fixed momenta, 1 percent error of the full correlator | 5 | 9 | 21 | 41 |
+| amplitude at fixed momenta, 1 percent error of the connected correlator | 1.3 | 1.3 | 1.2 | 1.2 |
+| amplitude at fixed momenta, error of the lattice | 6 | 5 | 5 | 5 |
+| amplitude at the momentum of the energy, exact continuum input (largest error) | 1.5 | 4.5 | 41 | 310 |
+| amplitude at the momentum of the energy, 1 percent error of the full correlator | 39 | 150 | 1200 | > 10^4 |
+| amplitude at the momentum of the energy, 1 percent error of the connected correlator | 7 | 17 | 73 | 290 |
+
+- First increase. For equal momenta the full correlator contains the disconnected part, which is larger than the connected part by a factor that increases with `epsilon`. An error of 1 percent of the full correlator is an error of 21 percent of the amplitude at `epsilon = 4 MeV`. The time-dependent errors of the products of three and
+  four pairs with rank 4, with a median size of 0.3 and 0.2 percent of the full correlator at `epsilon = 4 MeV`, give 6 and 3 percent. This increase does not occur if the connected correlator is computed directly.
+- Second increase. The correlators are computed for real momenta, and the momentum of the energy is complex, `(0.27 + 0.24 i) fm^-1` at `E = 0.5 MeV` and `epsilon = 4 MeV`. The interpolation fails for `epsilon >= 4 MeV` at `E <= 2 MeV` also with exact amplitudes of the continuum. A scan of the nodes of the interpolation with up to
+  ten momenta did not remove this. The smallest combined error with 1 percent errors of the amplitudes was 54 percent for `E = 0.5 MeV` and `epsilon = 4 MeV`, and 15 percent for `E = 5 MeV`. The error with exact input alone was 40 and 6 percent.
+- The scattering length cannot be obtained in this way for `epsilon >= 4 MeV`. At `epsilon = 1 MeV` and with an error of 1 percent of the connected correlator, the fit with one power of the energy gives 5.07 fm (4.88 to 5.25), and with 1 percent of the full correlator 5.12 fm (4.40 to 6.50). The exact value is 5.09 fm.
+- At `epsilon = 4 MeV` the fit with one power gives 4.89 fm without errors, although the amplitude at the momentum of the energy is wrong by up to 62 percent. This agreement is accidental. Over the three lattices, the numbers of momenta, and the four fits, the values at
+  `epsilon = 4 MeV` are between 2.9 and 5.6 fm.
+- The amplitudes at fixed momenta have an error of about 5 percent from the lattice at all `epsilon`, so that the large lattice error of two nucleons at a large `epsilon` is not found here.
+- An evolution time `T = 4/epsilon` is not sufficient. The largest error of the amplitude at the momentum of the energy is 60 percent at `epsilon = 1 MeV`, and it is larger at the other values.
+- An extrapolation of the amplitude at zero momentum in the energy was tested with the continuum and exact input (not in the repository). With powers of the energy, odd powers of the elastic momentum, and the term of the breakup, the scattering length is too small by 15 to 70 percent for `epsilon >= 4 MeV`.
+
+**Correction to the previous section.** The statement that `epsilon` of 4 to 8 MeV contains the information on the scattering length holds only if the amplitude at the complex momentum is known. The correlators do not give this amplitude at a sufficient accuracy.
+
+**Consequence.** The scattering of deuterons requires `epsilon` of about 1 MeV with the present estimator, and the connected correlator has to be computed directly. The products of pairs with rank 4 are accurate for three and four pairs only for `epsilon >= 4 MeV`, and they cannot be used for this purpose. For two pairs rank 4 is complete and has no error at
+all times, but its coefficients are more numerous than those of the state of four nucleons (section "Products of separately evolved pairs").
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
