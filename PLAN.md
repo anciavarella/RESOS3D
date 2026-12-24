@@ -1466,6 +1466,50 @@ for an error of 10 and 1 percent of the Fourier transform of the connected corre
 - If the disconnected correlator is propagated with the same cutoff in place of the exact one, the errors do not cancel. For small `delta` the error is larger by a factor of about 2 to 8.
 - The error at a fixed energy does not include the error from `T`, `N_r`, and `l_max`. These sizes do not give a phase shift.
 
+### Products of separately evolved pairs (2026-12-24)
+
+Anthony proposed to evolve products of `c` and `c^dag` separately and to multiply them for the correlators of larger nuclei. The code is `rlm3d/pair_blocks.py`, with `tests/test_pair_blocks.py`, `scripts/measure_pair_blocks.py`,
+`scripts/measure_three_pairs.py`, `data/explore_pair_blocks.csv`, and `data/explore_three_pairs.csv`. The channel has all spins up and `omega = 0`.
+
+**Method.** The block `B(t)` is the evolved product `c c` of a proton and a neutron at one radius. It contains terms with `r` operators `c` and `r - 2` operators `c^dag`, where `r` is the rank. For two pairs the ranks 2, 3, and 4 are complete. The blocks are evolved exactly,
+and the truncation is applied before the multiplication. Therefore, the results are lower estimates of the cost for a propagation with a cutoff. With `form = half` the correlator is `<0| O(t/2)` times its transpose, which is the product of the evolved operators `c c` and
+`c^dag c^dag`.
+
+**Tests.** The product of all ranks agrees with the exact evolution of four nucleons (`1e-11`) for both forms, and the products with the ranks 2 and 3 agree with `rlm3d/factorized.py`. For three pairs the product with the rank 6 is exact.
+
+**Cutoff of the coefficients for two pairs.** The table gives the number of coefficients of all blocks and the number of amplitudes of the exact state of four nucleons for an error of 10 and 1 percent of the largest connected correlator up to `T = 1 MeV^-1` (`form = full`, interpolated in `delta`, `a = 2 fm`).
+
+| `l_max` | `N_r` | all coefficients | blocks, 10 percent | blocks, 1 percent | state, 10 percent | state, 1 percent |
+|---|---|---|---|---|---|---|
+| 0 | 8 | 4.3e5 | 5.9e3 | 6.6e4 | 13 | 61 |
+| 0 | 12 | 7.8e6 | 3.8e3 | 7.3e4 | 6 | 34 |
+| 1 | 2 | 9.4e4 | 8.0e3 | 1.3e4 | 42 | 1.0e2 |
+| 1 | 3 | 1.7e6 | 1.1e5 | 3.0e5 | 1.6e2 | 4.9e2 |
+| 1 | 4 | 1.3e7 | 8.6e5 | 4.6e6 | 4.5e2 | 1.6e3 |
+
+- The blocks require 100 to 3000 times more coefficients than the state of four nucleons. For `l_max = 1` the number increases by a factor of 15 for 1 percent if `N_r` is increased from 3 to 4. Most of the coefficients have rank 4.
+- The form `half` does not reduce the number of coefficients at equal error in time.
+
+**Blocks of two pairs in a system of three pairs.** The operators with the ranks up to 4 are complete for two pairs, and they do not depend on the number of nucleons. The table shows the error of the correlator of three pairs, divided by `C(0)`, for `l_max = 0`, and the error of the Fourier transform at the threshold with
+`epsilon = 4 MeV`, divided by the exact value. The error of rank 2 is a measure of the effect of the interaction and exchange between the pairs beyond the overlap with the source.
+
+| `a` (fm) | `N_r` | form | rank | `t <= 0.1` | `t <= 0.2` | `t <= 0.5` | `t <= 1` | Fourier |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 5 | half | 2 | 0.14 | 0.20 | 0.26 | 0.46 | 0.14 |
+| 2 | 5 | half | 4 | < 1e-4 | 0.003 | 0.23 | 1.7 | 0.056 |
+| 2 | 8 | half | 2 | 0.13 | 0.18 | 0.18 | 0.18 | 0.15 |
+| 2 | 8 | half | 3 | 0.029 | 0.17 | 0.35 | 0.35 | 0.040 |
+| 2 | 8 | full | 4 | 0.0016 | 0.044 | 0.28 | 0.39 | 0.16 |
+| 2 | 8 | half | 4 | < 1e-4 | 0.0026 | 0.20 | 0.36 | 0.012 |
+| 2 | 10 | half | 4 | < 1e-4 | 0.0026 | 0.20 | 0.34 | 0.018 |
+| 3 | 6 | half | 4 | < 1e-4 | 0.0002 | 0.040 | 0.82 | 0.010 |
+
+- The cutoff of the rank is an expansion for short times. With rank 4 the correlator is accurate up to `t = 0.2 MeV^-1`, and the error is of the order of the correlator at `t = 0.5 MeV^-1` or later. The form `half` increases the time that is reached by a factor of about 2.
+- For `N_r >= 8` the Fourier transform with rank 4 and the form `half` has an error of 1 to 2 percent, which is about a tenth of the effect of the interaction between the pairs. The factor `exp(-epsilon t)` with `epsilon = 4 MeV` suppresses the times with a large error, so that a smaller `epsilon` is expected to increase the error.
+- For `l_max = 1` only `N_r = 2` was computed for three pairs, and the error of rank 4 in the form `half` is 0.07, which is equal to that of rank 2. This box has a radius of 6 fm and contains six nucleons.
+- For `N_r = 5` and 6 the Fourier transforms with `dt = 0.05` and 0.025 differ by up to 0.02. For `N_r = 10` the step is `dt = 0.1`.
+- No LSZ reduction was done, and the cost of a multiplication without the storage of the state of all nucleons is not known.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
