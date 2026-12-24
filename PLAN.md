@@ -1554,7 +1554,7 @@ For rank 2 the values are 0.06 to 0.09, 0.09 to 0.16, 0.10 to 0.27, and 0.12 to 
 - The settled value for two nucleons is `epsilon = 2 MeV`, and for the neutron and the deuteron it is 1 MeV. Therefore, the products with rank 4 cannot be used at these values for four pairs.
 
 **Options for the next step (not decided).** (1) An extrapolation in `epsilon` from 4 to 8 MeV, tested first with two pairs. (2) A form of the product that remains bounded, for example an exponential of the connected parts. (3) Evolution in imaginary time or at energies
-below the thresholds, for which late times are suppressed.
+below the thresholds, for which late times are suppressed. Anthony decided on 2026-12-24 that only evolution in real time is studied, and imaginary time is not used.
 
 ### Truncation of the exponent (2026-12-24)
 

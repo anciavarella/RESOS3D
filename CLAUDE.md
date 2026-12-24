@@ -335,6 +335,7 @@ These points follow from the goals above and constrain any implementation.
 - Wall and momenta in the quartet channel (2026-12-23, `PLAN.md`, "Results of Stage 13"). The wall is at 30 fm, and the number of momenta in the
   interpolation is chosen such that the largest one is about 0.32 fm^-1 (five at 30 fm). This replaces the wall at 24 fm and four momenta. The other
   parameters of Stage 12 are kept. Stage 11 is done next.
+- Real time only (2026-12-24). The project studies only evolution in real time. Evolution in imaginary time is not used for the systems with more nucleons.
 
 ## Open decisions
 
