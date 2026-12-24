@@ -1743,6 +1743,37 @@ The state `<0| O(t)` of two deuterons with `S = 2` is written in a basis of four
 **Consequence.** Scattering of two deuterons with `S = 2` at `epsilon = 1 MeV` is feasible on the present machine with a fixed total angular momentum. This calculation is an exact reference in real time and not a test of the propagation in the basis `{1, c, c^dag, c^dag c}`. **Proposal, not decided.** The first size is `a = 2 fm`,
 `l_max = 8`, and a wall at 14 fm, with walls at 12 and 18 fm, `l_max = 6`, and `a = 1.5 fm` as checks. The channel `S = 2` has no rearrangement, and its only inelastic process is breakup above 2.22 MeV.
 
+### Exact reference for two deuterons (2026-12-24)
+
+**Use of this code.** The exact state of four nucleons is used only as a reference for the propagation methods and is not a method under study (decision of Anthony).
+
+`rlm3d/exact4b.py` contains the Hamiltonian for two protons and two neutrons with `S = 2` and total orbital angular momentum zero, and `rlm3d/dd_estimator.py` contains the LSZ reduction. `scripts/dd_reference.py` saves the Lanczos coefficients in
+`data/explore_dd_reference_*.npz`, which determine the correlators at all real times and all complex energies. The parameters are `omega = 1 MeV`, `epsilon = 1 MeV`, and the coupling `C(L, r_n)` fitted to the energy of the deuteron.
+
+- Validation. The first seven moments of the Hamiltonian agree with `rlm3d/dd_propagation.py` to a relative accuracy of `1e-10` for `l_max` of 1 and 2 with and without the penalty, and the correlator in real time agrees to `1e-9`. The largest change of the full correlators at the energies of the fit is `2e-5` if the last 50 steps of the
+  Lanczos recursion are removed.
+- Cost. One application of the Hamiltonian requires 0.3 s for `a = 2 fm`, `l_max = 8`, and a wall at 14 fm (2.5e7 amplitudes) with 4 cores.
+- Operators. Each operator creates two pairs at two points with a Gaussian function of their distance and with the center of mass in the `0s` state. The amplitude is computed at real momenta and is interpolated to the complex momentum of the energy in a variable that contains the singularity of the breakup.
+
+The solution of the equation in the continuum gives `a_dd = 2.59 fm` and an effective range of 0.5 fm with the same fit. The lattice gives the following scattering lengths in fm. The ranges contain fits with four and five momenta below 0.5 fm^-1 and two determinations of the threshold, and `s` is the kinetic energy of the two deuterons divided by its value in
+the continuum. Fits with three momenta are in `data/explore_dd_reference.csv` and have a larger spread.
+
+| `a` (fm) | `l_max` | wall (fm) | `s` | degree 1 | degree 2 | degree 3 |
+|---|---|---|---|---|---|---|
+| 2 | 6 | 12 | 0.54 to 0.54 | 2.1 to 2.2 | 2.6 to 2.7 | 7.1 to 8.8 |
+| 2 | 6 | 14 | 0.55 to 0.55 | 2.1 to 2.2 | 2.5 to 3.0 | 3.2 to 3.7 |
+| 2 | 6 | 18 | 0.56 to 0.56 | 2.2 to 2.4 | 3.0 to 5.1 | 3.6 to 3.8 |
+| 2 | 8 | 12 | 0.53 to 0.53 | 2.1 to 2.2 | 2.5 to 2.6 | 3.3 to 3.4 |
+| 2 | 8 | 14 | 0.54 to 0.55 | 2.1 to 2.3 | 2.5 to 2.8 | 3.2 to 4.5 |
+
+- The scattering length is consistent with the continuum but is not determined to better than about 1 fm. The effective range is not determined. The results increase as the wall is moved from 12 to 18 fm for `l_max = 6`.
+- Kinetic energy. The factor `s` is 0.53 to 0.57 at `a = 2 fm`, compared with 0.77 for the neutron and the deuteron. The mass of the continuum is used in the momentum of the energy, and this lattice error does not decrease sufficiently with the wall or `l_max`.
+- Interpolation. The equation in the continuum was also solved for real momenta at the energies of the fit with operators that contain the wavefunction of the deuteron (not in the repository). With these exact amplitudes, the interpolation of degree 1 gives 2.59 to 2.71 fm and the higher degrees give 2.58 to 2.60 fm for the momenta
+  of the three walls. The amplitudes of the operators that create pairs at a point differ from these away from the momentum of the energy, so this test does not determine the origin of the spread on the lattice.
+
+**Consequence.** The correlators are exact for the lattice, and they can be used to test the separately evolved products of operators at the same `a`, `l_max`, and wall. The scattering length is not yet an accurate reference. **Proposal, not decided.** Operators that contain the wavefunction of the deuteron are used in place of pairs at a point,
+since their amplitudes can be interpolated with an error of about 1 percent in the continuum.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted

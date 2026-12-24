@@ -84,6 +84,8 @@ All commands are run from the root of the repository.
   applies the LSZ reduction at `epsilon` up to 8 MeV, and appends to `data/explore_nd_correlator_errors.csv`.
 - `python scripts/count_four_nucleons.py [--a A_FM] [--l-max L ...] [--wall W ...] [--cutoff LAMBDA]` counts the amplitudes of two deuterons with `S = 2` and total orbital angular momentum zero and appends to `data/explore_dd_count.csv`.
 - `python scripts/scan_nd_size.py A_FM L_MAX WALL [options]` computes the neutron-deuteron scattering length of the quartet channel at small sizes and appends to `data/explore_nd_size.csv`.
+- `python scripts/dd_reference.py compute A_FM L_MAX WALL [options]` computes the correlators of two deuterons with `S = 2` from the exact state of four nucleons and saves the Lanczos coefficients in `data/explore_dd_reference_*.npz` (4 to 30 minutes),
+  and `python scripts/dd_reference.py analyze A_FM L_MAX WALL` computes the scattering length from this file and appends to `data/explore_dd_reference.csv`.
 - `python scripts/ope_separable.py` computes the number of separable terms of one pion exchange and appends to `data/explore_ope_separable.csv`.
 - `python writeup/check_matrix_elements.py` compares the formulas of the note with quadrature.
 
@@ -342,6 +344,8 @@ These points follow from the goals above and constrain any implementation.
   interpolation is chosen such that the largest one is about 0.32 fm^-1 (five at 30 fm). This replaces the wall at 24 fm and four momenta. The other
   parameters of Stage 12 are kept. Stage 11 is done next.
 - Real time only (2026-12-24). The project studies only evolution in real time. Evolution in imaginary time is not used for the systems with more nucleons.
+- Exact state of four nucleons (2026-12-24, `PLAN.md`, "Exact reference for two deuterons"). The exact evolution of four nucleons with total orbital angular momentum zero (`rlm3d/exact4b.py`, `rlm3d/dd_estimator.py`) is used only as a reference for the
+  propagation methods. It is not a method under study.
 
 ## Open decisions
 
@@ -353,7 +357,7 @@ Each of these is settled with Anthony at the stage named, and the outcome is rec
 
 - Deuteron-deuteron scattering (`PLAN.md`, "Four nucleons, exploratory calculations"). The product of separately evolved operators `c(t)` with a cutoff below
   four annihilation operators does not give the connected correlator. An integral equation for the
-  amplitude with one pair at a point (`rlm3d/dd_integral.py`) gives it for contact interactions with `S = 2`. The propagation of the product `c c c c` with a cutoff is a sparse state vector and stores about 90 percent of the coefficients for an error of 1 percent (`rlm3d/dd_propagation.py`). Separately evolved products `c c` (`rlm3d/pair_blocks.py`) require many more coefficients than the state of four nucleons, and those that are complete for two pairs are accurate for three and four pairs only at short times, which corresponds to `epsilon >= 4 MeV` (`rlm3d/pair_powers.py`). A truncated exponent (`rlm3d/pair_exponent.py`) is unitary and accurate for short segments, and it does not reduce the size of the state. With the estimator for the neutron and the deuteron, `epsilon >= 4 MeV` does not give the scattering length, since the interpolation to the complex momentum of the energy fails and errors of the full correlator are increased by a factor of 20 or more (`PLAN.md`, "Errors of the correlators in the LSZ reduction at a large epsilon"). The LSZ reduction, the form with one pion exchange, the channel, the method for the exact reference, and the treatment of the inelastic channels are open.
+  amplitude with one pair at a point (`rlm3d/dd_integral.py`) gives it for contact interactions with `S = 2`. The propagation of the product `c c c c` with a cutoff is a sparse state vector and stores about 90 percent of the coefficients for an error of 1 percent (`rlm3d/dd_propagation.py`). Separately evolved products `c c` (`rlm3d/pair_blocks.py`) require many more coefficients than the state of four nucleons, and those that are complete for two pairs are accurate for three and four pairs only at short times, which corresponds to `epsilon >= 4 MeV` (`rlm3d/pair_powers.py`). A truncated exponent (`rlm3d/pair_exponent.py`) is unitary and accurate for short segments, and it does not reduce the size of the state. With the estimator for the neutron and the deuteron, `epsilon >= 4 MeV` does not give the scattering length, since the interpolation to the complex momentum of the energy fails and errors of the full correlator are increased by a factor of 20 or more (`PLAN.md`, "Errors of the correlators in the LSZ reduction at a large epsilon"). The exact reference for `S = 2` exists (`rlm3d/exact4b.py`), and its scattering length has a spread of about 1 fm between the fits. The operators for the LSZ reduction, the form with one pion exchange, the channel, and the treatment of the inelastic channels are open.
 - Truncation parameters `delta` and `k_max` (Stage 3). At the settled size no value that was tested
   gives an accurate correlator beyond a few steps (`PLAN.md`, "Results of Stage 3").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
