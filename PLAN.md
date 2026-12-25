@@ -1784,7 +1784,7 @@ since their amplitudes can be interpolated with an error of about 1 percent in t
 
 Anthony requested an analysis of the results of the propagation by a team of agents, with the goal of a plan of improvements of the path propagation. One agent studied the efficiency of the code, one studied other operator bases and changes of frame,
 one searched the literature, and a fourth agent reviewed their conclusions. The purpose of the project is the test of path propagation. Therefore, a proposal that replaces it with another method (the state of `A` nucleons, tensor networks, Lanczos, Monte Carlo, an integral equation, or imaginary time) is rejected.
-This section is a proposal, and none of its decisions is settled.
+This section was written as a proposal. Its decisions were settled later ("Decisions of 2026-12-25").
 
 **Files.** The four reports are in `reports/path_propagation/` (`review.md`, `efficiency.md`, `bases.md`, and `literature.md`). The review contains a verdict for every proposal, the corrections of the reports, and the complete plan. The scripts and logs of the agents are in `reports/path_propagation/scripts/`. They are
 not part of the package, they have no tests in `tests/`, and they contain the paths of the cloud session in which they were run. Therefore, the numbers of this section are preliminary measurements and not results of a stage. Each of them has to be repeated with code in the package before it is used.
@@ -1820,12 +1820,12 @@ The statement for a rotated frame is an argument, and the number of monomials ab
 - Products of pairs in a cumulant form (agent for the bases). For four pairs at `epsilon = 1 MeV` the error is 0.23 to 1.6, compared with 2 to 76 for the rank 4. It is less accurate than the rank 4 for `epsilon >= 4 MeV`, and the next order is less accurate. The norm of the exact connected part of three pairs is 0.3 of that of the state
   at `0.25 MeV^-1` and 0.6 at `1 MeV^-1`, so that an expansion in connected parts is not expected to be accurate at these times.
 
-**Decisions for Anthony (open).** The items of the plan depend on them as listed.
+**Decisions for Anthony (all decided by 2026-12-25).** The items of the plan depend on them as listed.
 
 - D1. Whether a truncation rule that uses the vacuum (the cap on `u`) is admitted in the study of the Majorana propagation as a labelled variant. `CLAUDE.md` defines the method "without any vacuum-aware pruning". The cap was measured in Stage 14 as a labelled variant. Decided by Anthony on 2026-12-25: vacuum-aware pruning is allowed, and the cap `u <= A` at the end of a step is part of the method. `CLAUDE.md` was changed accordingly.
 - D2. Whether a fast engine for Majorana monomials is added to the repository as a stage. "Results of Stage 5" states that the dictionary engine is sufficient to document the failure. Anthony started items 1 and 3 on 2026-12-24 (Stage 14).
-- D3. Whether the operators with `c^dag` (products of separately evolved operators) are continued. Their result at the settled `epsilon` is negative.
-- D4. Operators that contain the wavefunction of the deuteron (the proposal of "Exact reference for two deuterons"). No item of the plan depends on it.
+- D3. Whether the operators with `c^dag` (products of separately evolved operators) are continued. Their result at the settled `epsilon` is negative. Decided on 2026-12-25: they are continued.
+- D4. Operators that contain the wavefunction of the deuteron (the proposal of "Exact reference for two deuterons"). No item of the plan depends on it. Decided on 2026-12-25: they are used.
 
 **Plan.** Each item has a criterion that is fixed before the calculation. The items are listed in the order of the work, and the total is about 8 to 10 working days without item 6.
 
@@ -1943,7 +1943,7 @@ The number of rows and the error decrease with the coupling, as the published bo
 - At the settled size the cutoff after every factor and the cutoff at the end of a step without the inner cutoff exceed the limit of 2e6 rows within the first step, so that these two rules have no result there.
 - The dependence on `dt`, the channel 1S0, and the fourth-order product were not measured.
 
-**Consequence for the open decisions of Stage 3 (proposal, not decided).** The position of the truncation is the rotation, since the other positions require an equal number of rows at equal error and a larger number of rows within a factor or a step. No value of `delta` and `k_max` gives an accurate correlator at the settled size, and `k_max` is not used.
+**Consequence for the open decisions of Stage 3 (accepted on 2026-12-25).** The position of the truncation is the rotation, since the other positions require an equal number of rows at equal error and a larger number of rows within a factor or a step. No value of `delta` and `k_max` gives an accurate correlator at the settled size, and `k_max` is not used.
 According to the plan, no further work on the engine for Majorana monomials is proposed. Items 4 (the truncation record for the vacuum sector) and 5 (the extension of the correlators in time) are in "Results of Stage 15".
 
 ## Stage 15. Truncation record for the vacuum sector and extension of the correlators in time (2026-12-25)
@@ -1993,7 +1993,7 @@ The table gives the fraction of the entries for which a record is within a facto
 - For the cutoffs after a factor or at the end of a step without an inner cutoff (348 entries), the sum of the norms is above the error in every case, with a median ratio of 2.6 and a largest ratio of 54.
 - The fraction for times of `0.5 MeV^-1` and later is 76 percent, and for the couplings multiplied by 0.1 and 0.01 it is 77 and 68 percent. The entries of one run at different times are correlated. The mean of the fractions of the single runs is 87 percent.
 - The Hilbert-Schmidt weight does not indicate the error, as was found in Stage 3.
-- The record does not reduce the number of rows. It provides the truncation error that hard rule 2 requires at sizes without an exact reference. It was not tested at `l_max = 1` or for the channel 1S0.
+- The record does not reduce the number of rows. It provides the truncation error that hard rule 2 requires at sizes without an exact reference. The test at `l_max = 1` and for the channel 1S0 is described below.
 
 ### Item 5. Extension of exact correlators in time
 
@@ -2048,7 +2048,35 @@ extension. At `2 MeV^-1` it is within 0.2 fm only for one of the two lattices. A
 
 **Limits.** The added errors are independent in time. The errors of a truncated propagation are correlated and increase with time, and they were not tested. The dependence on `epsilon`, on the width of the filter, and on the grid was not measured.
 
-**Consequence (proposal, not decided).** The record `direct` can be reported with Majorana propagations that have no exact reference, with the cutoff `delta` and without the cap `u <= 2` within a step. The extension in time does not change the conclusion of Stage 14. Items 2 and 6 depend on the decision D3.
+**Consequence (accepted on 2026-12-25).** The record `direct` can be reported with Majorana propagations that have no exact reference, with the cutoff `delta` and without the cap `u <= 2` within a step. The extension in time does not change the conclusion of Stage 14. Items 2 and 6 depend on the decision D3.
+
+### Check of the record for 1S0 and at `l_max = 1` (2026-12-25)
+
+The record was accepted under the condition of this check. The cutoff is applied after every rotation with `delta` from `1e-3` to `1e-6`, with and without the cap `u <= 2` at the end of a step. Each of the 56 runs has a limit of 30 s, and the criterion is that of item 4. The code is the part `check` of `scripts/measure_lost.py`, and the
+results are in `data/stage15_lost_check.csv`.
+
+| channel | `l_max` | `N_r` | entries | within a factor of 3 | median of record/error |
+|---|---|---|---|---|---|
+| 1S0 | 0 | 2 | 112 | 0.79 | 0.52 |
+| 1S0 | 0 | 3 | 94 | 0.87 | 0.77 |
+| 1S0 | 0 | 5 | 91 | 0.90 | 0.79 |
+| 1S0 | 1 | 1 | 57 | 1.00 | 1.2 |
+| 3S1 | 1 | 1 | 60 | 1.00 | 1.1 |
+| 1S0 | 1 | 5 | 44 | 0.91 | 1.3 |
+| 3S1 | 1 | 5 | 46 | 1.00 | 1.4 |
+| all | | | 504 | 0.90 | 1.0 |
+
+- The criterion of 80 percent is met for all entries. The fraction for 1S0 at 8 modes is 79 percent.
+- Only 504 of the 784 entries were reached. The missing entries are the later times of the runs with a small `delta`. At the settled size the runs with `delta = 1e-4` ended after 16 to 20 steps, those with `1e-5` after 2 to 4 steps, and those with `1e-6` did not complete a step. More than half of all entries have an error above 0.1.
+- At `l_max = 1` the record is larger than the error in most entries, in contrast to `l_max = 0`. The square root of the removed Hilbert-Schmidt weight is within a factor of 3 for 26 percent of the entries.
+
+## Decisions of 2026-12-25 (Anthony)
+
+- D1. Vacuum-aware pruning is allowed, and the cap `u <= A` at the end of a step is part of the method and the default.
+- D3. The operators with `c^dag` are continued. The next steps are item 2 (rank cutoff at the creation of a product and stored term tables) and then item 6 (number of coupled coefficients) with the criteria of the plan.
+- D4. Operators that contain the wavefunction of the deuteron are used for two deuterons. The first step is their implementation in the exact reference (`rlm3d/dd_estimator.py`), where the spread of the scattering length is compared with that of the pairs at a point.
+- Position and parameters of the truncation (Stage 3). The cutoff is applied after every rotation, and `k_max` is not used. No `delta` is fixed for the settled size, since no value that was tested gives an accurate correlator.
+- Truncation record. The record `direct` is reported with every Majorana propagation without an exact reference.
 
 ## After the milestone (not planned in detail)
 
