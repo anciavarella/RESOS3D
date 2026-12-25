@@ -2447,6 +2447,44 @@ This expansion is therefore not accurate for a larger number of pairs at these d
 
 **Consequence.** The state of `A` nucleons is not required for the correlator over the full time, and the number of amplitudes is that of a state of about `A/2` nucleons. This number still increases exponentially with `A`. The truncation of the operators at `l_max = 1` limits the time, and not the evaluation of the product. The next steps for larger systems are a faster evolution with the weight 5 without the terms of the weight 7, which are now computed before the contraction, and the measurement of the error relative to the interaction in all tests.
 
+## Faster evolution with the weight 5 and comparison at the same radius (exploratory, 2026-12-25)
+
+Anthony asked for a faster evolution with the weight 5. In `rlm3d/separate_field.py` the terms above the largest rank `R` were computed as tensors of the rank `R + 1` before they were contracted with the density.
+
+**Method.** The contraction with `rho` is distributed over the two-body interaction `V` and the operator `X`. With the eigenvectors `u` of `rho`, the eigenvalues `n`, and `a = sum_l u_l c_l`, the contraction of the terms `z` of the rank `R + 1` in `i [H, X]` is
+
+`C z = i ([F, X] + [V, C X]) - i sum_u n ([[a, V], {X, a^dag}] + [[V, a^dag], {a, X}])`,
+
+where `F` is the mean field and only the terms with one contraction are taken in each commutator (`contracted_top`). The number of eigenvectors is at most the number of the preceding nucleons for the field `separate`. No tensor with a rank above `R` is computed. The products of operators with one or two contractions are computed by a Numba kernel
+(`rlm3d/contractions.py`), which adds the results to an array with one entry for each pair of sets that is allowed by the conserved quantum numbers. These numbers are obtained from the terms of the Hamiltonian. The result agrees with the explicit tensors within a relative difference of 1e-10 for the ranks 1 to 3, random coefficients, and a random density.
+
+**Cost.** The time for one step with 4 nucleons in 32 modes is 1.0 s in place of 6.9 s on one core. With 48 modes it is about 5 s, and the first step, in which few coefficients are different from zero, requires less than 2 s in place of 31 s. The sectors are required only up to `R` nucleons. The option `--threads` treats several operators at the same time, and it reduces the time only by about 25 percent for 4 nucleons.
+
+**Comparison at the same radius.** In the previous section the time with a small error decreased from 4 to 8 nucleons at `l_max = 1`, but the larger sources contained pairs at a smaller radius. Here all pairs are at the same radius, on opposite sides of the origin and with the spin up and down. The times are in MeV^-1 for the evolution over the full time with the field `separate`, and "interaction" is the largest contribution of the interaction between the pairs.
+
+| radius, modes | `A` | weight | error below 0.01 | 10 percent of the interaction | interaction | evolution (s) |
+|---|---|---|---|---|---|---|
+| 4 fm, 32 | 4 | 3 | 0.115 | 0.13 | 0.30 | 10 |
+| 4 fm, 32 | 6 | 3 | 0.075 | 0.12 | 0.81 | 25 |
+| 4 fm, 32 | 8 | 3 | 0.065 | 0.12 | 1.18 | 41 |
+| 4 fm, 32 | 4 | 5 | 0.175 | 0.21 | 0.30 | 59 |
+| 4 fm, 32 | 6 | 5 | 0.105 | 0.165 | 0.81 | 174 |
+| 4 fm, 32 | 8 | 5 | 0.095 | 0.195 | 1.18 | 315 |
+| 6 fm, 48 | 4 | 3 | 0.15 | 0.31 | 0.31 | 11 |
+| 6 fm, 48 | 6 | 3 | 0.11 | 0.41 | 0.51 | 26 |
+| 6 fm, 48 | 4 | 5 | 0.28 | 0.36 | 0.31 | 290 |
+| 6 fm, 48 | 6 | 5 | 0.21 | 0.36 | 0.51 | 845 |
+
+- At the same radius, the time with an error below 10 percent of the interaction does not decrease systematically with `A`. The decrease in the previous section is a result of the pairs at 2 fm. With pairs at 2 and 4 fm, the times with the weight 5 are 0.095 MeV^-1 for 6 nucleons and 0.065 MeV^-1 for 8 nucleons.
+- The time with an absolute error below 0.01 decreases with `A`, since the contribution of the interaction increases by a factor of 4 from 4 to 8 nucleons at 4 fm.
+- The weight 5 increases the time by a factor of 1.4 to 1.6 relative to the weight 3 at 4 fm. At 6 fm the increase of the time with the measure of 10 percent is small, and that with the error of 0.01 is a factor of 1.9.
+- For 8 nucleons and the weight 5, the time step 0.01 gives the same times as 0.005 MeV^-1 within 0.005 MeV^-1. The runs with 48 modes use the time step 0.01 MeV^-1.
+- The expansion in the connected parts of up to 2 pairs fails for 6 and 8 nucleons at the same radius (error below 0.01 only up to 0.01 MeV^-1).
+
+**Relation to other methods.** The contraction with a density corresponds to the normal ordering relative to a reference state in the in-medium similarity renormalization group (arXiv:1612.08315), which transforms the Hamiltonian and not the operators of the nucleons. The common exponent of an earlier section is the time-dependent coupled cluster method (arXiv:1205.4002). In the time-dependent density matrix theory the density matrices are evolved, which do not directly give the amplitude `<0| O(t) O^dag |0>`. This comparison is based on abstracts and is not a complete search of the literature.
+
+**Consequence.** With the energy of a pair fixed, the truncation error relative to the interaction does not increase systematically with the number of nucleons in the tested range. The largest time at `l_max = 1` is 0.36 to 0.41 MeV^-1 for pairs at 6 fm, compared with `T = 1 MeV^-1` for `epsilon = 4 MeV`.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted

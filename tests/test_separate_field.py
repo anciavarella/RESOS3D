@@ -3,6 +3,7 @@ from itertools import combinations
 
 import numpy as np
 import pytest
+import scipy.sparse as sp
 from scipy.linalg import expm
 
 from rlm3d.basis import Params
@@ -179,3 +180,39 @@ def test_cutoff_during_the_evolution():
     assert [i for i, _ in counts] == [*range(9)]*3 and counts[8][1] < counts[17][1] < counts[26][1]
     with pytest.raises(ValueError):
         evolve(Sectors(hamiltonian_terms(p), p.n_modes, 4), modes, (1,)*4, 2, "state", 0.0025, 1, delta=0.1)
+
+
+@pytest.mark.parametrize("l_max, n_r, rank", [(0, 3, 1), (0, 3, 2), (0, 3, 3), (1, 1, 1), (1, 1, 2), (1, 1, 3)])
+def test_fast_derivative(l_max, n_r, rank):
+    """The contraction of the removed terms against the explicit tensors, for random coefficients and a random density."""
+    from rlm3d.separate_field import fast_derivative
+    p = Params(a=2.0, n_r=n_r, l_max=l_max, omega=4.0, c_s=-825.0, c_t=-75.0, n_nucleons=5)
+    S, rng = SparseSectors(hamiltonian_terms(p), p.n_modes, rank + 1), np.random.default_rng(rank)
+    x = {}
+    for r in range(1, rank + 1):
+        i, j = rng.integers(S.dim[r - 1], size=30), rng.integers(S.dim[r], size=30)
+        x[r] = sp.csr_matrix((rng.normal(size=30) + 1j*rng.normal(size=30), (i, j)), shape=(S.dim[r - 1], S.dim[r]))
+    a = rng.normal(size=(p.n_modes, 3)) + 1j*rng.normal(size=(p.n_modes, 3))
+    a[rng.random(size=len(a)) < 0.5] = 0
+    rho = a @ a.conj().T/20
+    small = SparseSectors(hamiltonian_terms(p), p.n_modes, max(rank, 2))       # the next rank is not available
+    ref, got = derivative(S, 1, x, rank, rank + 1, rho), fast_derivative(small, x, rank, rho)
+    vacuum, deleted = derivative(S, 1, x, rank, rank, None), fast_derivative(small, x, rank)
+    for r in ref:
+        assert abs(ref[r] - got[r]).max() < 1e-10*abs(ref[r]).max()
+        assert abs(vacuum[r] - deleted[r]).max() < 1e-10*abs(vacuum[r]).max()
+        assert abs(ref[r] - vacuum[r]).max() > 1e-8*abs(ref[r]).max()
+
+
+def test_threads_and_charges():
+    """Threads do not change the result, and the quantum numbers from the terms are those of prop_numba.py."""
+    from rlm3d.prop_numba import quantum_number_codes
+    p = Params(a=2.0, n_r=2, l_max=1, omega=4.0, c_s=-825.0, c_t=-75.0, n_nucleons=3)
+    S, got = SparseSectors(hamiltonian_terms(p), p.n_modes, 2), []
+    for threads in (1, 3):
+        last = {}
+        evolve(S, (0, 1, 3), (1,)*3, 2, "separate", 0.0025, 4, after_step=lambda i, y: last.update({i: y}), states=False, threads=threads)
+        got.append(last[4])
+    assert all(abs(a[r] - b[r]).max() == 0 for a, b in zip(*got) for r in a)
+    a, b = S.space.mode_charge, quantum_number_codes(p)
+    assert np.array_equal(a[:, None] == a[None, :], b[:, None] == b[None, :])

@@ -1,6 +1,6 @@
 """Correlator of A nucleons from separately evolved operators c(t) without the state of A nucleons, compared with the exact evolution in the sector of the source.
 
-    python scripts/measure_operator_product.py N_R WEIGHT ORBITAL ... [--l-max L] [--field F] [--t-max T] [--dt DT] [--every K] [--no-reference] [--scale S]
+    python scripts/measure_operator_product.py N_R WEIGHT ORBITAL ... [--l-max L] [--field F] [--t-max T] [--dt DT] [--every K] [--no-reference] [--scale S] [--threads N]
 
 The orbitals are those of scripts/measure_separated.py, and consecutive orbitals form pairs. The operators are evolved with rlm3d/separate_field.py without the state of the nucleons
 (fields vacuum and separate), and the product is evaluated with rlm3d/operator_product.py every K steps. It is compared with the exact correlator and with that of pairs which evolve separately. The
@@ -46,6 +46,7 @@ if __name__ == "__main__":
     ap.add_argument("--dt", type=float, default=0.01)
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--threads", type=int, default=1, help="number of operators that are evolved at the same time")
     ap.add_argument("--no-reference", action="store_true")
     args = ap.parse_args()
     A, R = len(args.orbitals), (args.weight + 1)//2
@@ -57,7 +58,7 @@ if __name__ == "__main__":
         sys.exit()
     p = Params(a=2.0, n_r=args.n_r, l_max=args.l_max, omega=4.0, c_s=-825.0*args.scale, c_t=-75.0*args.scale, n_nucleons=A)
     orbitals, terms = [parse(p, x) for x in args.orbitals], hamiltonian_terms(p)
-    S = SparseSectors(terms, p.n_modes, max(R + (args.field != "vacuum"), 2))
+    S = SparseSectors(terms, p.n_modes, max(R, 2))
     n, groups, sizes = round(args.t_max/args.dt), range(A//2), []
     t = args.dt*args.every*np.arange(n//args.every + 1)
     seconds, source = dict(evolution=0.0, product=0.0, reference=0.0), None
@@ -81,7 +82,7 @@ if __name__ == "__main__":
         last = time.time()
 
     parts = {}
-    evolve(S, orbitals, (1,)*A, R, args.field, args.dt, n, after_step=after, states=False)
+    evolve(S, orbitals, (1,)*A, R, args.field, args.dt, n, after_step=after, states=False, threads=args.threads)
     c, expansion = np.array(c), {k: np.array(v) for k, v in expansion.items()}
     # pairs that evolve separately, for which the rank 2 is exact. Their operators c^dag must not act on the other pairs
     y_pairs = []
