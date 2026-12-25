@@ -139,6 +139,9 @@ exchange and systems with more nucleons follow after this milestone.
    when Anthony asks. The one standing exception is a cloud session that works on a stage of
    `PLAN.md`. It may commit to and push its own branch `stage-N-<name>`. It does not open a pull
    request, does not merge, and does not push to `main`.
+4. **Every git branch that a session creates has a name that describes the work done in it** (for
+   example `separated-nucleon-test`). Generated names without a relation to the work are not used
+   (Anthony, 2026-12-25).
 
 ## Environment
 
