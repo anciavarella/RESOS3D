@@ -293,7 +293,9 @@ class TwoDeuterons:
         that of the deuteron and H_0 is the kinetic energy of the two nucleons. This is the wavefunction of the deuteron, since F, the coupling times the amplitude at one point, is a plane wave.
         Therefore, the coupling does not appear in this state. P^2/(4 m) is diagonal in the
         eigenstates of the radial lattice for the mass 2 m and the angular momentum K. The penalty is not included. With kinetic=False the energy
-        does not depend on P. With normalize=True every one of these states of the pair has the norm one, since the norm depends on K for a finite l_max.
+        does not depend on P. With normalize=True these states of the pair are made orthonormal for each K with the inverse
+        square root of their overlap matrix. For a finite l_max and near the wall states with different P are not orthogonal, and without this step the norm of the sources depends on the
+        distance of the pairs. The factor sqrt(4 pi a) gives the measure of the position of the pair, so that Z in dd_estimator.py is one for a deuteron without lattice errors.
         """
         p, N, l_max, r = self.p, self.p.n_r, self.p.l_max, self.r
         energy = E_DEUTERON if energy is None else energy
@@ -312,7 +314,10 @@ class TwoDeuterons:
                     x /= energy + (e if kinetic else 0*e) - ea[:, None, None] - eb[None, :, None]
                     out[K, a, b] = self.g[a, b, K]*x
             if normalize:
-                out[K] /= np.sqrt(np.sum(out[K]**2, axis=(0, 1, 2, 3)))
+                x = out[K].reshape(-1, N)
+                s = np.linalg.norm(x, axis=0)
+                e, u = np.linalg.eigh((x/s).T @ (x/s))
+                out[K] = np.sqrt(4*np.pi*p.a)*(x/s @ (u/np.sqrt(e)) @ u.T).reshape(out[K].shape)
             for a, b in np.argwhere(np.any(out[K], axis=(2, 3, 4))):
                 out[K, a, b] = np.einsum('ni,mj,ijq,sq->nms', one[a][1], one[b][1], out[K, a, b], w*r[:, None], optimize=True)
         return out

@@ -56,26 +56,19 @@ def pair_hamiltonian(p, T, K):
 
 
 @pytest.mark.parametrize("K", [0, 1, 2])
-def test_pair_state_contains_the_bound_states(K):
-    """The state with the lowest momentum of the pair consists of states of the deuteron, in contrast to the pair at a point.
-
-    The overlap with the lowest eigenstate alone is smaller, since the wall and l_max mix the momenta of the deuteron."""
+def test_pair_states_contain_the_bound_states(K):
+    """The states of the pair are orthonormal, and the lowest energies in their space are those of the deuteron, in contrast to the pairs at a point."""
     p, T = setup(10, 6)
     labels, H = pair_hamiltonian(p, T, K)
-    e, u = np.linalg.eigh(H)
-    kin = HBARC**2/(4*p.m_n)
-    hop = (2*np.eye(p.n_r) - np.eye(p.n_r, k=1) - np.eye(p.n_r, k=-1))/p.a**2
-    f = np.linalg.eigh(kin*(hop + np.diag(K*(K + 1)/T.r**2)))[1][:, 0]/T.r
-    pairs = T.deuterons()
-
-    def bound(x):
-        x = np.concatenate(x)
-        return np.sum((x @ u[:, e < 0])**2)/(x @ x)
-    state = [(pairs[K, a, b] @ f).ravel() for a, b in labels]
-    # the lowest states for K = 0 have a difference of 0.5 MeV and are mixed by l_max
-    assert abs(np.concatenate(state) @ u[:, 0])/np.linalg.norm(np.concatenate(state)) > (0.9 if K == 0 else 0.99)
-    assert bound(state) > 0.99
-    assert bound([(T.g[a, b, K]*np.diag(T.c[K]*f)).ravel() for a, b in labels]) < 0.6
+    exact = np.linalg.eigvalsh(H)[:2]
+    pairs, N = T.deuterons(), p.n_r
+    X = np.concatenate([pairs[K, a, b].reshape(-1, N) for a, b in labels])/(np.sqrt(4*np.pi)*p.a*T.r)
+    assert np.allclose(X.T @ X, np.eye(N)/p.a, atol=1e-12)
+    assert exact[1] < 0
+    assert np.allclose(np.linalg.eigvalsh(X.T @ H @ X*p.a)[:2], exact, atol=0.05)
+    P = np.concatenate([T.g[a, b, K]*np.eye(N*N)[:, ::N + 1] for a, b in labels])
+    P /= np.linalg.norm(P, axis=0)
+    assert np.linalg.eigvalsh(P.T @ H @ P)[0] > 0
 
 
 def test_recursion_agrees_with_the_matrix():
@@ -90,3 +83,13 @@ def test_recursion_agrees_with_the_matrix():
     exact = v @ np.linalg.solve((1 + 3j)*np.eye(T.dim) - H.T, np.array([T.project(x) for x in v]).T)
     rec = [(out["full_norm"][i], out["full_alpha"][i], out["full_beta"][i], out["full_left"][i]) for i in range(2)]
     assert np.allclose(np.array([resolvent(c, 1 + 3j) for c in rec]).T, exact, rtol=1e-8)
+
+
+def test_norm_of_the_sources():
+    """The norm of the state without the exchange of nucleons is the norm of the function of the distance if the wall is far away."""
+    p, T = setup(8, 5)
+    b2 = HBARC**2/(4*p.m_n*p.omega)
+    rho = np.linspace(0, 40, 4001)
+    F = T.multipoles(lambda x, y, z: (np.pi*b2)**-0.75*np.exp(-(x**2 + y**2 + 2*x*y*z)/(8*b2) - (x**2 + y**2 - 2*x*y*z)/50))
+    v = T.deuteron_source(F, T.deuterons())
+    assert v @ v == pytest.approx(4*np.pi*np.sum(rho**2*np.exp(-rho**2/25))*0.01, rel=0.02)
