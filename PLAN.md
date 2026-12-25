@@ -2140,8 +2140,10 @@ of the distance, the LSZ reduction, the momenta, and the fits are those of "Exac
 - Two earlier forms of the operators were discarded, and their data are not in the repository. In the first the coupling was contained twice. In the second the states with different `P` were normalized but not orthogonal, and the norm of the sources changed from 1.95 to 1.2 of the expected value between 0 and 20 fm. With the second form and a wall at 12 fm the norm decreased for distances above 15 fm, since
   the nucleons of the deuteron reach the wall.
 
-**Consequence (proposal, not decided).** The operators are not the main cause of the spread. The next step would be a smaller error of the kinetic energy, i.e. a smaller `a` or a larger `l_max` at the wall, or the use of `s` in the LSZ reduction with a criterion that is fixed before the calculation at another size. The exact reference remains unsuitable for a
+**Consequence.** The operators are not the main cause of the spread. An improvement would require a smaller error of the kinetic energy, i.e. a smaller `a` or a larger `l_max` at the wall, or the use of `s` in the LSZ reduction with a criterion that is fixed before the calculation at another size. The exact reference remains unsuitable for a
 precise scattering length. Its correlators are not affected and can be used to test the propagation.
+
+**Decision of Anthony (2026-12-25).** The work on the scattering length of two deuterons in the exact reference ends here. The exact correlators are kept as the reference for the propagation.
 
 ## After the milestone (not planned in detail)
 
