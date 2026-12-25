@@ -211,15 +211,19 @@ def remove_small(x, delta):
     return out
 
 
-def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1, delta=0.0, after_step=None):
+def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1, delta=0.0, after_step=None, states=True):
     """Amplitudes of <0| c_{modes[0]}(t) c_{modes[1]}(t) ... at the times k every dt, as an array (time, state).
 
     groups contains the sizes of the clusters from left to right, and rank is the largest rank R. If a run diverges, the
     remaining amplitudes are NaN.
     An entry of modes can also be a dictionary {mode: amplitude}, which stands for the operator of an orbital. This requires groups of one operator.
     With delta > 0, the coefficients with a magnitude below delta are removed after every step, which requires SparseSectors.
-    after_step(i, y) is called with the tensors of all clusters after the step i.
+    after_step(i, y) is called with the tensors of all clusters after the step i, and at the start with i = 0.
+    With states=False, the state of the nucleons is not computed, and the function returns None. The sectors are then required only up to the rank R (field vacuum) or R + 1 (field
+    separate, two-body interactions), and the correlator follows from rlm3d/operator_product.py.
     """
+    if not states and field == "state":
+        raise ValueError("the field state requires the state of the nucleons")
     if delta and not sectors.sparse:
         raise ValueError("the cutoff delta requires SparseSectors")
     if any(isinstance(m, dict) for m in modes) and set(groups) != {1}:
@@ -255,9 +259,11 @@ def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1, delta=0.0,
     def add(y, h, d):
         return [{r: a[r] + h*b[r] for r in a} for a, b in zip(y, d)]
 
-    out = np.full((n_steps//every + 1, sectors.dim[len(modes)]), np.nan, complex)
+    out = np.full((n_steps//every + 1, sectors.dim[len(modes)]), np.nan, complex) if states else None
+    if after_step is not None:
+        after_step(0, y)
     for i in range(n_steps + 1):
-        if i % every == 0:
+        if states and i % every == 0:
             out[i//every] = bras(y)[-1]
             if not np.isfinite(out[i//every]).all():
                 break

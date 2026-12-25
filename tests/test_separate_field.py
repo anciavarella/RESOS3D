@@ -176,6 +176,6 @@ def test_cutoff_during_the_evolution():
         psi = evolve(S, modes, (1,)*4, 2, "state", 0.0025, 8, delta=delta, after_step=lambda i, y: counts.append((i, sum(v.nnz for x in y for v in x.values()))))
         errors.append(abs(psi - ref).max())
     assert errors[0] > errors[1] > errors[2] and errors[2] < 1e-6
-    assert [i for i, _ in counts] == [*range(1, 9)]*3 and counts[7][1] < counts[15][1] < counts[23][1]
+    assert [i for i, _ in counts] == [*range(9)]*3 and counts[8][1] < counts[17][1] < counts[26][1]
     with pytest.raises(ValueError):
         evolve(Sectors(hamiltonian_terms(p), p.n_modes, 4), modes, (1,)*4, 2, "state", 0.0025, 1, delta=0.1)

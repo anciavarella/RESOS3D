@@ -2413,6 +2413,40 @@ The cutoff removes coefficients that are created in one step with a magnitude pr
 
 **Consequence.** Separated nucleons reduce the weight that is required, and the weight 5 with a field is sufficient for `l_max = 0` at the tested sizes. The case `l_max = 0` contains only spherical shells and is not a physical scattering problem. At `l_max = 1` the time is still too short. The product of the operators was evaluated with the state of `A` nucleons in all runs, and the evaluation without it is open.
 
+## Product of separately evolved operators without the state of `A` nucleons (exploratory, 2026-12-25)
+
+Anthony asked for the evaluation of the correlator without the state of `A` nucleons. The code is `rlm3d/operator_product.py`, `tests/test_operator_product.py`, and `scripts/measure_operator_product.py`, and the results are in `data/explore_operator_product.csv` and `data/explore_operator_product_*.npz`.
+
+**Method.** The operators `c_1(t) ... c_j(t)` are applied to `<0|`, and `c_A(t) ... c_(j+1)(t)` are applied to the source `O^dag |0>`. Both results contain `j` nucleons, and the correlator is their overlap. This is exact for the given operators and agrees with the evaluation with the state of `A` nucleons within 1e-12 for all `j`. With `j = A/2` the final bra and ket have the size of a state of `A/2` nucleons. The ket contains few modes outside the source after few operators, since each operator with the weight `2 R - 1` adds at most `R - 1` nucleons in other modes.
+The operators are evolved with the field `separate`, which requires only the sectors with up to `R + 1` nucleons. The correlator from the squares of the amplitudes contains `2 A` operators and cannot be evaluated in this way. The exact reference is obtained in the sector of the source (`sector_hamiltonian`).
+
+**Results.** The pairs have the spin up and down alternately, for `l_max = 0` at different radii and for `l_max = 1` on opposite sides of the origin and at the first two radii. "states" is the size of the sector of the source, and "largest" is the largest number of amplitudes in the product. The times are in MeV^-1 and for the evolution over the full time.
+
+| `l_max`, modes | `A` | weight | states | largest | error below 0.01 | 10 percent of the interaction between the pairs |
+|---|---|---|---|---|---|---|
+| 0, 24 | 4 | 3 | 1746 | 36 | 0.27 | 0.13 |
+| 0, 24 | 6 | 3 | 11700 | 446 | 0.33 | 0.27 |
+| 0, 24 | 8 | 3 | 79875 | 2690 | 0.79 | 0.33 |
+| 0, 24 | 12 | 3 | 263844 | 52668 | 0.60 | 0.35 |
+| 0, 24 | 4 | 5 | 1746 | 131 | 0.45 | 0.24 |
+| 0, 24 | 6 | 5 | 11700 | 1746 | 0.82 | 0.44 |
+| 0, 24 | 8 | 5 | 79875 | 7892 | 1.0, end | 0.36 |
+| 0, 24 | 12 | 5 | 263844 | 109773 | 0.60 | 0.35 |
+| 1, 32 | 4 | 3 | 1580 | 42 | 0.115 | 0.13 |
+| 1, 32 | 6 | 3 | 18048 | 324 | 0.075 | 0.07 |
+| 1, 32 | 8 | 3 | 220254 | 1580 | 0.03 | 0.035 |
+| 1, 48 | 8 | 3 | | 8154 | no reference | |
+
+- The product requires at most 10 seconds for all times of a run with 8 nucleons or less and at most 270 seconds for 12 nucleons. The evolution of the operators is the largest part of the cost. It requires about 12 seconds for one step with 80 modes, 8 nucleons, and the weight 3.
+- The absolute error is not a sufficient measure for more nucleons. The magnitude of the correlator is between 0.0002 and 0.05 for `A` = 6 to 12 at `t >= 0.2 MeV^-1` and `l_max = 0`, so that an error of 0.01 can be as large as the correlator. The comparison with the interaction between the pairs is the relevant one.
+- With this measure, the time is 0.24 to 0.44 MeV^-1 for `l_max = 0` with the weight 5, and it does not decrease systematically with `A`. This is shorter than for the pairs with equal spin of the previous section, where the error is below 10 percent up to 1 MeV^-1. The interaction between neutrons and protons of different pairs in all spin states is present here.
+- For `l_max = 1` the time decreases from 0.13 to 0.035 MeV^-1 between 4 and 8 nucleons. The sources with 6 and 8 nucleons contain pairs at 2 fm, where the energy of a pair is 4 times larger than at 4 fm, so that this comparison contains both the number of nucleons and the energy.
+
+**Connected parts of the pairs.** The correlator was also expanded in the connected parts of the pairs with the same operators, which requires only products for up to 1 or 2 pairs. With up to 2 pairs the error is below 0.01 up to 0.34 (0.80) MeV^-1 for `A = 6`, 0.44 (0.78) MeV^-1 for `A = 8`, and 0.35 (0.30) MeV^-1 for `A = 12` at `l_max = 0` with the weight 3 (5). For `A = 12` the error after 0.4 MeV^-1 is as large as the correlator. For `l_max = 1` the times are 0.055 MeV^-1 for `A = 6` and 0.025 MeV^-1 for `A = 8`.
+This expansion is therefore not accurate for a larger number of pairs at these distances.
+
+**Consequence.** The state of `A` nucleons is not required for the correlator over the full time, and the number of amplitudes is that of a state of about `A/2` nucleons. This number still increases exponentially with `A`. The truncation of the operators at `l_max = 1` limits the time, and not the evaluation of the product. The next steps for larger systems are a faster evolution with the weight 5 without the terms of the weight 7, which are now computed before the contraction, and the measurement of the error relative to the interaction in all tests.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
