@@ -2151,7 +2151,7 @@ precise scattering length. Its correlators are not affected and can be used to t
 
 ## Note on the Majorana propagation (2026-12-25)
 
-`writeup/majorana_note.tex` contains the results of Stages 3, 11, 14, and 15 on the Majorana propagation, with figures from `scripts/plot_majorana.py`. No new propagation was performed for it. The exact cap at the end of a step alone was not scanned at 12 and 20 modes, and the note states this.
+`writeup/majorana_note.tex` contains the results of Stages 3, 11, 14, and 15 on the Majorana propagation, with figures from `scripts/plot_majorana.py`. No new propagation was performed for it. The exact cap at the end of a step alone was not scanned at 12 and 20 modes, and the note states this. The results of "Replacement of removed monomials by a mean field" (next section) were added to the note as Section V.
 
 ## Replacement of removed monomials by a mean field (exploratory, 2026-12-25)
 

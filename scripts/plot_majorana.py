@@ -1,4 +1,5 @@
-"""Figures of the note on the Majorana propagation from data/stage14_error.csv and data/stage15_lost.csv. Existing figures are kept.
+"""Figures of the note on the Majorana propagation from data/stage14_error.csv, data/stage15_lost.csv, and
+data/explore_mean_field.csv. Existing figures are kept.
 
     python scripts/plot_majorana.py [--out DIR] [--png]
 """
@@ -77,13 +78,44 @@ def truncation_record():
     return fig
 
 
+def mean_field():
+    fig, (left, right) = plt.subplots(1, 2, figsize=aps.figsize(2))
+    data = [r for r in load("explore_mean_field.csv", channel="3S1") if r["max_err"] and float(r["t"]) == 1]
+    fixed = [r for r in data if r["l_max"] == "0" and r["dt"] == "0.005"]
+    series = [("Removal", ("delete_uf", "k2_delete", "k4_delete", "k6_delete")), ("Mean field", ("mean_uf", "k4_mean", "k6_mean", "k8_mean")),
+              (r"Mean field, $k_{max}=2$", ("k2_mean",)), (r"Local, $\hat{Z}_j$", ("paired_mean",)), (r"Local, $\hat{Z}_j$ and $\hat{\gamma}_{2j+1}$", ("all",))]
+    for (color, marker), (label, rules) in zip(aps.style_cycle(5), series):
+        rows = [r for r in fixed if r["rule"] in rules]
+        left.plot(column(rows, "mean_rows")/column(rows, "pair_states"), column(rows, "max_err"), color=color, marker=marker,
+                  ls="none", label=label)
+    left.axhline(0.01, color="grey", ls="--", lw=0.8)
+    left.set_xlabel("Monomials per Amplitude")
+    left.set_xscale("log")
+    for (color, marker), (rule, label) in zip(aps.style_cycle(4), (
+            ("k2_mean", r"$k_{max}=2$"), ("k2_rotated", r"$k_{max}=2$, corrected"),
+            ("k4_mean", r"$k_{max}=4$"), ("k4_rotated", r"$k_{max}=4$, corrected"))):
+        rows = sorted((r for r in data if r["l_max"] == "1" and r["n_r"] == "1" and r["rule"] == rule and r["delta"] == "1e-06"),
+                      key=lambda r: float(r["dt"]))
+        right.plot(column(rows, "dt"), column(rows, "max_err"), color=color, marker=marker, ls="--", label=label)
+    right.set_xlabel("dt")
+    right.set_xlim(0, None)
+    right.set_ylim(0, None)
+    left.set_yscale("log")
+    for ax in (left, right):
+        ax.set_ylabel("Error")
+        ax.legend(fontsize=8)
+    fig.subplots_adjust(wspace=0.25)
+    return fig
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--out", type=Path, default=ROOT/"figures")
     ap.add_argument("--png", action="store_true")
     args = ap.parse_args()
     aps.use_style()
-    for name, draw in (("majorana_error_rows_a2_om4", error_and_rows), ("majorana_truncation_record_l0", truncation_record)):
+    for name, draw in (("majorana_error_rows_a2_om4", error_and_rows), ("majorana_truncation_record_l0", truncation_record),
+                       ("majorana_mean_field_a2_om4", mean_field)):
         path = args.out/(name + (".png" if args.png else ".pdf"))
         if path.exists():
             print(path, "exists")

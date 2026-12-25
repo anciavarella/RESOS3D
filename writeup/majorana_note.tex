@@ -36,7 +36,9 @@ the step it reduces the number of monomials, but about $2.9\times10^4$ monomials
 exact evolution uses $9$ amplitudes. With $80$ modes the error is of order one at $0.1$ MeV$^{-1}$, while
 scattering observables require times of $3$ to $4$ MeV$^{-1}$ with an error of about $10^{-3}$. It is also shown
 that the removed vacuum amplitudes estimate the truncation error within a factor of $3$ in about $90$
-percent of the cases.
+percent of the cases. If the removed monomials are replaced by shorter monomials with the mean field of the vacuum, the error decreases
+by a factor of $60$ to $5,000$ at $l_{max}=0$ for the same cutoff. However, the replacement of all monomials gives the exact evolution of the pair, and
+no replacement with a controlled error requires fewer coefficients than this evolution.
 \end{abstract}
 
 \maketitle
@@ -158,8 +160,8 @@ exact evolution of the pair & $4$ & $9$ & $25$ \\
 \end{ruledtabular}
 \end{table}
 
-The exact cap at the end of a step without a cap within the step was not scanned at $12$ and $20$ modes, and its number
-of monomials is not known. For the same cutoff $\delta_c$, runs with and without this cap were compared at $8$ to $80$
+The exact cap at the end of a step without a cap within the step was measured at $12$ modes only for $\delta_c=10^{-3}$ and $10^{-4}$, where
+the errors are $1.5$ and $1.7$. Its number of monomials for an error of $0.01$ at $12$ and $20$ modes is not known. For the same cutoff $\delta_c$, runs with and without this cap were compared at $8$ to $80$
 modes. The ratio of their errors has a median of $1.0$ and is between $0.65$ and $2.3$ in $246$ entries, which
 are values at different times and sizes.
 
@@ -223,6 +225,101 @@ cap $u\leq2$ within a step.}
 \label{fig:record}
 \end{figure}
 
+\section{Replacement of Removed Monomials by a Mean Field}
+\label{sec:meanfield}
+\subsection{Replacement rules}
+In the previous sections the monomials that are selected by $\delta_c$ or $k_{max}$ are removed. In this section they are replaced by
+shorter monomials. A mode $j$ on which a monomial has both Majorana operators contributes the operator
+$\hat{Z}_j = 1-2\hat{c}^\dagger_j\hat{c}_j$. On the vacuum,
+\begin{align}
+& \bra{0}\hat{Z}_j = \bra{0} \ \ \ , \nonumber \\
+& \bra{0}\hat{\gamma}_{2j+1} = -i\bra{0}\hat{\gamma}_{2j} \ \ \ .
+\label{eq:vacuum_field}
+\end{align}
+Therefore, the mean field of the vacuum replaces $\hat{Z}_j$ by $1$, which decreases the length of the monomial by two. The
+removal of the monomial corresponds to $\hat{Z}_j\to0$.
+
+Between two factors of the Trotter step both replacements in Eq.~\eqref{eq:vacuum_field} are exact for the vacuum correlators, since every factor
+leaves the vacuum invariant. Within a factor, let $\hat{V}=\prod_k e^{-i\theta_k\hat{\Gamma}_k}$ be the product of the rotations that are not yet applied. The
+replacements are exact for the mode $j$ if no $\hat{\Gamma}_k$ has exactly one Majorana operator on this mode. For a product
+$\hat{S}$ of operators $\hat{Z}_j$ on arbitrary modes,
+\begin{equation}
+\bra{0}\hat{V}^\dagger\,\hat{S} = \bra{0}\hat{V}^\dagger\prod_{k:\{\hat{\Gamma}_k,\hat{S}\}=0}e^{-2i\theta_k\hat{\Gamma}_k} \ \ \ ,
+\label{eq:rotated}
+\end{equation}
+since the rotations of a factor commute. The replacement $\hat{S}\to1$ within a factor neglects the exponentials in this equation, which gives an error of first order in the
+angles. The following rules were tested.
+
+\begin{itemize}
+\item Mean field. If a monomial is selected by $\delta_c$ or $k_{max}$ after a rotation, all of its operators $\hat{Z}_j$ are replaced by $1$, and its coefficient is added to that of
+the shorter monomial. A selected monomial without $\hat{Z}_j$ is removed.
+\item Corrected mean field. The exponentials in Eq.~\eqref{eq:rotated} are included to first order in $\sin2\theta_k$.
+\item Local replacement. After every rotation, $\hat{Z}_j$ is replaced in every monomial that the rotation has changed and on every mode where this is exact, independent of $\delta_c$ and
+$k_{max}$. In a second form, $\hat{\gamma}_{2j+1}$ is also replaced wherever this is exact.
+\end{itemize}
+
+The monomials with $u>A$ are removed at the end of every factor, which is exact due to Eq.~\eqref{eq:removed}. Without a cutoff, both forms of the local
+replacement agree with the exact evolution to $10^{-11}$ for both channels at $8$ and $16$ modes, and with the propagation without truncation for three nucleons at $8$ modes. The code agrees with a second implementation that uses a dictionary to $10^{-12}$.
+
+\subsection{Results}
+Table~\ref{tab:meanfield} shows the results at $l_{max}=0$. For the same cutoff, the mean field decreases the error by a factor of $60$ to $5,000$. The
+maximum length $k_{max}=4$ gives errors of order one if the monomials are removed, and errors below $10^{-3}$ with the mean
+field at the same number of monomials. At $20$ modes this error is $7\times10^{-4}$, while no rule in Section~\ref{sec:rules} reaches $0.01$. For $^1S_0$
+with $\delta_c=10^{-4}$ the error decreases from $1.4$ to $0.002$ at $8$ modes and from $2.2$ to $0.003$ at $12$ modes.
+
+\begin{table}
+\caption{Largest error up to $t=1$ MeV$^{-1}$ at $l_{max}=0$, with the mean number of monomials at the ends of the steps in parentheses. The cutoff is
+$\delta_c=10^{-4}$ for the rules without $k_{max}$ and $\delta_c=10^{-5}$ for the rules with $k_{max}$ and for the local replacements. In the first local replacement the monomials that are
+selected by $\delta_c$ are replaced by the mean field, and in the second they are removed.}
+\label{tab:meanfield}
+\begin{ruledtabular}
+\begin{tabular}{lccc}
+rule & $8$ modes & $12$ modes & $20$ modes \\
+\hline
+$\delta_c$, removal & $0.87$ ($820$) & $1.8$ ($1.6\times10^3$) & $0.91$ ($2.1\times10^3$) \\
+$\delta_c$, mean field & $0.0014$ ($820$) & $0.0013$ ($3.0\times10^3$) & $0.014$ ($3.4\times10^3$) \\
+$k_{max}=4$, removal & $2.0$ ($110$) & $1.6$ ($390$) & $1.8$ ($1.5\times10^3$) \\
+$k_{max}=4$, mean field & $0.0009$ ($110$) & $0.0003$ ($390$) & $0.0007$ ($1.5\times10^3$) \\
+$k_{max}=2$, mean field & $0.0012$ ($16$) & $0.0008$ ($36$) & $0.0006$ ($99$) \\
+local, $\hat{Z}_j$ & $5\times10^{-7}$ ($16$) & $9\times10^{-7}$ ($36$) & $2\times10^{-4}$ ($99$) \\
+local, $\hat{Z}_j$ and $\hat{\gamma}_{2j+1}$ & $3\times10^{-4}$ ($4$) & $2\times10^{-4}$ ($9$) & $2\times10^{-4}$ ($25$) \\
+\hline
+exact evolution of the pair & ($4$) & ($9$) & ($25$) \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+At $l_{max}=1$ the error of the mean field is larger. At $16$ modes ($N_r=1$) with $k_{max}=4$ it is $0.11$ at $t=1$ MeV$^{-1}$, compared with $3.0$ for the removal. The right panel of
+Fig.~\ref{fig:meanfield} shows that this error is linear in $dt$, as expected for the replacements within a factor. The correction decreases it by $20$ to $40$ percent. The local replacement of $\hat{Z}_j$, which
+is not applied where it is not exact, has an error of $7\times10^{-6}$ for $\delta_c=10^{-5}$ without the mean field. At $80$ modes and $t=0.1$ MeV$^{-1}$, the mean field with $\delta_c=10^{-4}$ has an error of $0.0099$ with $1.7\times10^3$ monomials,
+compared with $0.78$ with $2.6\times10^3$ monomials for the removal. These two runs ended at $0.145$ and $0.13$ MeV$^{-1}$ at the limit of the run time.
+
+Two variations did not improve the results. A mean field with a nonzero occupation $f$ of every mode, i.e. $\hat{Z}_j\to1-2f$, is less accurate than the vacuum for all values between $f=0.001$ and
+$0.4$. At $12$ modes with $\delta_c=10^{-4}$ the error is $0.012$, $0.094$, and $0.54$ for $f=0.001$, $0.01$, and $0.05$. The first order in the fluctuations $\hat{Z}_j-1$ has no consistent advantage over the mean field.
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{majorana_mean_field_a2_om4.pdf}
+\caption{The left panel shows the largest error of the correlator up to $t=1$ MeV$^{-1}$ at $l_{max}=0$ for $8$, $12$, and $20$ modes and all cutoffs that were tested, as a function of the mean number of
+monomials at the ends of the steps divided by the number of pair amplitudes that the source reaches. The circles and triangles contain the runs with only $\delta_c$ and those with $k_{max}$, and the runs with the mean field and $k_{max}=2$ are shown separately. The dashed line is an
+error of $0.01$. The right panel shows the error of the mean field up to $t=1$ MeV$^{-1}$ at $16$ modes ($l_{max}=1$, $N_r=1$) with $\delta_c=10^{-6}$ as a function of the time step $dt$ in MeV$^{-1}$. The label ``corrected''
+denotes the corrected mean field.}
+\label{fig:meanfield}
+\end{figure}
+
+\subsection{Relation to the evolution of the pair}
+The accuracy of these rules follows from Eq.~\eqref{eq:vacuum_field}. The $2^N$ monomials that contribute to one amplitude $\bra{0}\hat{O}(t)\hat{c}^\dagger_a\hat{c}^\dagger_b\ket{0}$ consist of $2^{N-2}$ products of operators $\hat{Z}_j$ for each of the $2^2$ choices of the
+unpaired operators. All products of $\hat{Z}_j$ act on $\bra{0}$ as the identity. If they are replaced in every monomial, $4$ monomials remain for each amplitude, and one remains after the
+replacement of $\hat{\gamma}_{2j+1}$. These are the numbers of monomials of the local replacements in Table~\ref{tab:meanfield}. The second form is the evolution of the state $\bra{0}\hat{O}$ in the notation of
+Majorana operators, and it is equal to the restriction to $A$ modes in the basis $\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$. The mean field with $k_{max}=2$ replaces all $\hat{Z}_j$ as well.
+
+The other rules are between the removal and this evolution. The left panel of Fig.~\ref{fig:meanfield} shows that the errors do not decrease systematically with the number of monomials, and that the most accurate results for a given number of
+monomials are obtained if the most monomials are replaced. For $k_{max}=4$ the number of monomials for each amplitude increases from $28$ to $43$ and $60$ for $8$, $12$, and $20$ modes. No rule with a controlled error has fewer coefficients than the evolution
+of the pair.
+
+The truncation record of Section~\ref{sec:record} cannot be used for the mean field. The amplitudes $\bra{0}\delta\hat{O}\ket{ab}$ of a replacement vanish due to Eq.~\eqref{eq:vacuum_field}, so that the error from the
+replacements within a factor does not enter the record. In most runs with errors between $0.001$ and $0.2$ the record is below $10^{-5}$.
+
 \section{Time Required for Scattering Observables}
 \label{sec:time}
 The time that a propagation has to reach was determined with exact correlators. Normal random errors with a size of $10^{-3}$ of
@@ -245,13 +342,18 @@ the exact evolution of the pair. The number of monomials for a fixed error incre
 $20$ and $80$ modes beyond short times. The caps that use the vacuum reduce this number by a factor of about $7$ at $8$ modes, and the cap at the end of
 a step is exact. However, the ratio to the number of pair amplitudes still increases from $250$ to $3,300$ between $8$ and $12$ modes.
 
+The replacement of the removed monomials by the mean field of the vacuum removes most of this error. This is possible since the operators $\hat{Z}_j$ do not change the
+vacuum correlator, and the monomials that contain them can be added to shorter monomials. If this is done for all monomials, the propagation is the evolution of the state of $A$ nucleons, which has the smallest cost and is exact without a cutoff. Therefore, the mean field
+explains the failure of the truncation by removal, but it does not provide a method with a lower cost than the evolution of the state. For a correlator in a state other than the vacuum, $\hat{Z}_j$ is not equal to a number, and the
+mean field of this state would be an approximation. This case was not studied.
+
 These conclusions have several limitations. They apply to vacuum correlators, where the exact evolution
 of $\bra{0}\hat{O}$ in the space of $A$ nucleons is available, and a correlator in a state with a
-finite density was not studied. The largest sizes were limited by the run time and by $2\times10^6$ stored monomials. The truncation rules were scanned only for
-$^3S_1$ and one time step. One pion exchange was not included in the Majorana propagation. In the operator basis
+finite density was not studied. The largest sizes were limited by the run time and by $2\times10^6$ stored monomials. The truncation rules by removal were scanned only for
+$^3S_1$ and one time step. The approximate replacements were not tested for three nucleons. One pion exchange was not included in the Majorana propagation. In the operator basis
 $\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$ the restriction to $A$ modes is exact, and
 the correlators of the other notes in this repository were computed in this basis or with exact references. The remaining open measurement for the
-Majorana propagation is the number of monomials with the exact cap alone at $12$ and $20$ modes.
+Majorana propagation by removal is the number of monomials for an error of $0.01$ with the exact cap alone at $12$ and $20$ modes.
 
 \bibliographystyle{apsrev4-2}
 \bibliography{hamiltonian_basis_note}
