@@ -309,7 +309,7 @@ These points follow from the goals above and constrain any implementation.
   reference is the error measure. The branch coefficient is `sin 2 theta ~ dt/(m a^2)`, so `delta`
   and `dt` are scanned together.
 - Vacuum-aware pruning (2026-12-25, `PLAN.md`, "Results of Stage 15", decision D1). Truncation rules of the Majorana propagation may use the vacuum. The cap `u <= A` at the end of a Trotter step is part
-  of the method, where `u` is the number of modes that carry one of their two Majorana operators and `A` is the number of nucleons (`u_step` in `rlm3d/prop_rows.py`). It is exact for the vacuum correlators, since every factor
+  of the method, where `u` is the number of modes that carry one of their two Majorana operators and `A` is the number of nucleons (`u_step` in `rlm3d/prop_rows.py`). It is applied by default, and `u_step=None` (`--u-step none` in `scripts/measure_rows.py`) switches it off. It is exact for the vacuum correlators, since every factor
   conserves the number of nucleons. A cap on `u` within a step (`u_max`) is not exact, and its error is reported like that of the other truncations. The dictionary engine `rlm3d/prop_dict.py` contains no pruning that uses the vacuum and remains the reference.
 
 - Language (2026-12-22). The code is custom Python, with Numba kernels for the fast engine. No

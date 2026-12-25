@@ -17,7 +17,8 @@ delta_inner    second cutoff of the coefficient after every rotation, for the po
 u_max          cap on the number u of modes that carry one of their two Majorana operators. A new monomial with
                u > u_max is not stored. Only the monomials with u = A contribute to the vacuum correlator of A
                nucleons. Therefore, this rule uses the vacuum, in contrast to the other rules.
-u_step         the same cap applied to all rows at the end of a step.
+u_step         the same cap applied to all rows at the end of a step. The default is u_step = A, which is exact for the
+               vacuum correlators (see below). None switches it off, as in prop_dict.py, which has no such rule.
 
 No rule is applied to the readout.
 
@@ -41,6 +42,7 @@ from .records import PropagationStopped, RowBudgetExceeded, TimeBudgetExceeded, 
 
 CUTS = ("rotation", "factor", "step")
 NO_CAP = 1 << 40
+NUCLEONS = "A"                  # value of u_step for the number of nucleons of the source
 EVEN = 0x5555555555555555       # the first index of every mode within one word
 VISIT_BUDGET = 20000000         # row visits after which the kernel returns, so that the time is tested
 
@@ -533,7 +535,7 @@ class Rows:
 
 
 def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows=None, max_seconds=None,
-              cut="factor", sinks=None, after_step=None, delta_inner=0.0, u_max=None, u_step=None, lost=None):
+              cut="factor", sinks=None, after_step=None, delta_inner=0.0, u_max=None, u_step=NUCLEONS, lost=None):
     """Correlators <0| O(t) O'^dag |0> for t = 0, dt, ..., n_steps dt, and the truncation record.
 
     The arguments and the result are those of prop_dict.propagate, with the following differences.
@@ -541,7 +543,9 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows
     cut          "step" is a third position, which applies delta and k_max at the end of every step
     delta_inner  cutoff after every rotation for the positions "factor" and "step". It is at most delta
     u_max        a new monomial with more than u_max modes with one Majorana operator is not stored
-    u_step       the monomials with more than u_step such modes are removed at the end of every step
+    u_step       the monomials with more than u_step such modes are removed at the end of every step. The default is
+                 the number of nucleons, which does not change the correlators if no other rule is used. None
+                 switches the cap off, which is required for a comparison with prop_dict.propagate
     lost         list of the states (m_1, m_2, ...) for which the vacuum amplitudes of the removed monomials are
                  recorded. record.lost has one row per step and one column per state
     after_step   function after_step(steps, rows, record), where rows is the object Rows
@@ -561,6 +565,8 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, max_rows
     rot = Rotations(factors, n_modes)
     op = Rows(initial_operator(source), rot.W)
     table = SinkTable(sinks or [source], n_modes, rot.W)
+    if u_step == NUCLEONS:
+        u_step = table.n_nucleons
     record = RowRecord()
     gone = LostAmplitudes(lost or [], n_modes, rot.W)
     lost_steps = []

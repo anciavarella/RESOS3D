@@ -7,7 +7,9 @@
     python scripts/measure_rows.py ratio                       rows for an error of 0.01, from the results file
 
 The options of a rule are --cut, --delta, --delta-inner, --k-max, --u-max, and --u-step (prop_rows.py). The
-names of the rules of a scan are listed in RULES. Further options are --dt, --steps, --channel, --scale (factor
+cap --u-step is 2 = A by default, and --u-step none switches it off, as in the runs of Stage 14 without this cap.
+The part speed switches it off, since the dictionary engine has no such rule. The names of the rules of a scan are
+listed in RULES, and they use the value of --u-step unless they set it. Further options are --dt, --steps, --channel, --scale (factor
 that multiplies the tuned couplings), --seconds, and --max-rows. All runs use a = 2 fm, omega = 4 MeV, and a
 source with C(0) = 1, as measure_dict.py. The errors are those of the correlator against the exact evolution of
 the pair with the same Trotter circuit. The results are appended to data/stage14_error.csv and
@@ -132,7 +134,7 @@ def measure_error(args, case, r, out):
 def measure_speed(args):
     """Time of the two engines at equal truncation. The kernels are compiled before the measurement."""
     out = ResultsFile(ROOT/"data/stage14_speed.csv", KEYS + ["steps"])
-    r = rule(args)
+    r = rule(args) | dict(u_step=None)
     if out.has(item(args, r) | dict(steps=args.steps)):
         return
     case = Case(args)
@@ -204,7 +206,7 @@ if __name__ == "__main__":
     ap.add_argument("--delta-inner", type=float, default=0.0)
     ap.add_argument("--k-max", type=int)
     ap.add_argument("--u-max", type=int)
-    ap.add_argument("--u-step", type=int)
+    ap.add_argument("--u-step", type=lambda x: None if x == "none" else int(x), default=2)
     ap.add_argument("--rules", nargs="+", choices=list(RULES), default=["rotation"])
     ap.add_argument("--deltas", type=float, nargs="+", default=[1e-4])
     ap.add_argument("--dt", type=float, default=0.005)
@@ -229,5 +231,5 @@ if __name__ == "__main__":
         else:
             for name in args.rules:
                 for d in args.deltas:
-                    r = dict(cut="rotation", delta=d, delta_inner=0.0, k_max=None, u_max=None, u_step=None) | RULES[name](d)
+                    r = dict(cut="rotation", delta=d, delta_inner=0.0, k_max=None, u_max=None, u_step=args.u_step) | RULES[name](d)
                     measure_error(args, case, r, results)

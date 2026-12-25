@@ -47,7 +47,7 @@ def test_agreement_with_dictionary_engine(l_max, n_r, delta, k_max, steps, cut):
     f = compile_step(trotter_step(p, 0.005))
     kw = dict(delta=delta, k_max=k_max, cut=cut)
     ref, rec_d, op_d = last_operator(propagate_dict, f, source, p, steps, **kw)
-    out, rec, op = last_operator(propagate, f, source, p, steps, **kw)
+    out, rec, op = last_operator(propagate, f, source, p, steps, u_step=None, **kw)
     assert np.abs(out - ref).max() < 1e-12
     assert_same_operator(op, op_d)
     for name in ("final_rows", "peak_rows", "n_delta", "n_length"):
@@ -61,7 +61,7 @@ def test_agreement_with_dictionary_engine(l_max, n_r, delta, k_max, steps, cut):
 def test_exact_without_truncation(name):
     """Without truncation the correlator is that of the exact Trotter evolution of the pair."""
     p, source, B, v = setup(name, 0, 2)
-    out, rec = propagate(compile_step(trotter_step(p, 0.02)), source, p.n_modes, 5)
+    out, rec = propagate(compile_step(trotter_step(p, 0.02)), source, p.n_modes, 5, u_step=None)
     assert np.abs(out[:, 0] - B.trotter_correlator(v, v, 0.02, 5)[:, 0]).max() < 1e-11
     assert rec.peak_rows == rec.final_rows == 8192
     assert rec.n_delta == rec.n_length == rec.n_unpaired == 0
@@ -73,7 +73,7 @@ def test_several_sinks():
     other = {modes: rng.normal() for modes in source}
     f = compile_step(trotter_step(p, 0.02))
     ref, _ = propagate_dict(f, source, p.n_modes, 3, sinks=[source, other], delta=1e-6)
-    out, _ = propagate(f, source, p.n_modes, 3, sinks=[source, other], delta=1e-6)
+    out, _ = propagate(f, source, p.n_modes, 3, sinks=[source, other], delta=1e-6, u_step=None)
     assert out.shape == (4, 2) and np.abs(out - ref).max() < 1e-12
     assert abs(out[3, 1] - out[3, 0]) > 1e-3
 
@@ -90,7 +90,7 @@ def test_cap_on_unpaired_modes(u_max, delta):
             removed.append(abs(op.pop(A)))
 
     ref, _, op_d = last_operator(propagate_dict, f, source, p, 8, delta=delta, cut="rotation", monitor=monitor)
-    out, rec, op = last_operator(propagate, f, source, p, 8, delta=delta, cut="rotation", u_max=u_max)
+    out, rec, op = last_operator(propagate, f, source, p, 8, delta=delta, cut="rotation", u_max=u_max, u_step=None)
     assert np.abs(out - ref).max() < 1e-12
     assert_same_operator(op, op_d)
     assert max(map(unpaired, op)) <= u_max
@@ -99,10 +99,10 @@ def test_cap_on_unpaired_modes(u_max, delta):
     if delta == 0:
         assert rec.n_unpaired == len(removed)
         assert rec.weight_unpaired == pytest.approx(sum(x*x for x in removed), rel=1e-9)
-    free, _ = propagate(f, source, p.n_modes, 8, delta=delta, cut="rotation")
+    free, _ = propagate(f, source, p.n_modes, 8, delta=delta, cut="rotation", u_step=None)
     exact = B.trotter_correlator(v, v, 0.01, 8)[:, 0]
     assert 1e-6 < np.abs(out[:, 0] - exact).max() < 0.1
-    large, rec_large = propagate(f, source, p.n_modes, 8, delta=delta, cut="rotation", u_max=p.n_modes)
+    large, rec_large = propagate(f, source, p.n_modes, 8, delta=delta, cut="rotation", u_max=p.n_modes, u_step=None)
     assert np.abs(large - free).max() < 1e-14 and rec_large.n_unpaired == 0
 
 
@@ -210,7 +210,7 @@ def test_lost_amplitudes_give_the_error(l_max, n_r, steps, kw):
     At the position "factor" the evolution during the rest of the step is not included in evolved, so that the
     agreement is approximate. The bound does not depend on this evolution and holds for both positions.
     """
-    err, lost, ket = lost_run(l_max, n_r, steps, **kw)
+    err, lost, ket = lost_run(l_max, n_r, steps, **dict(u_step=None) | kw)
     assert lost.shape == (steps, ket.shape[1]) and np.abs(err).max() > 1e-6
     evolved = np.array([sum(lost[s - 1] @ ket[n - s] for s in range(1, n + 1)) for n in range(steps + 1)])
     bound = np.concatenate([[0], np.cumsum(np.linalg.norm(lost, axis=1))])
@@ -227,13 +227,36 @@ def test_cap_at_the_end_of_a_step_is_exact():
     assert np.abs(err).max() < 1e-11 and np.abs(lost).max() == 0
 
 
+@pytest.mark.parametrize("name", CHANNELS)
+def test_default_cap(name):
+    """The default is the cap at the number of nucleons, and it is exact without another truncation."""
+    p, source, B, v = setup(name, 0, 2)
+    f = compile_step(trotter_step(p, 0.02))
+    out, rec, op = last_operator(propagate, f, source, p, 10)
+    assert np.abs(out[:, 0] - B.trotter_correlator(v, v, 0.02, 10)[:, 0]).max() < 1e-11
+    assert rec.n_unpaired > 0 and max(map(unpaired, op)) == 2 and rec.final_rows < 8192
+    explicit, _ = propagate(f, source, p.n_modes, 10, u_step=2)
+    assert np.array_equal(out, explicit)
+
+
+def test_default_cap_for_three_nucleons():
+    """The cap follows the number of nucleons of the source."""
+    p, _, _, _ = setup("3S1", 0, 2)
+    f = compile_step(trotter_step(p, 0.02))
+    source = {(0, 1, 2): 0.6, (0, 1, 6): 0.8}
+    free, _ = propagate(f, source, p.n_modes, 5, u_step=None)
+    out, _, op = last_operator(propagate, f, source, p, 5)
+    assert np.abs(out - free).max() < 1e-11 and abs(out[5, 0] - out[0, 0]) > 1e-3
+    assert max(map(unpaired, op)) == 3
+
+
 def test_lost_amplitudes_after_every_rotation():
     """The amplitudes of the rotation cutoff against the dictionary engine with the same rule."""
     p, source, B, _ = setup("3S1", 0, 2)
     f = compile_step(trotter_step(p, 0.005))
     states = [(int(a), int(b)) for a, b in zip(B.a, B.b)]
     for kw in (dict(delta=1e-3), dict(delta=1e-3, k_max=4), dict(delta=1e-4, u_max=2)):
-        _, rec = propagate(f, source, p.n_modes, 5, cut="rotation", lost=states, **kw)
+        _, rec = propagate(f, source, p.n_modes, 5, cut="rotation", lost=states, u_step=None, **kw)
         op, ref = initial_operator(source), []
         reads = [Readout({s: 1.0}, p.n_modes) for s in states]
         for k in range(5):

@@ -1967,7 +1967,7 @@ The amplitudes for each pair were added to the plan, since they give the followi
 
 For a removal after a rotation the statements are approximate, since a single rotation does not conserve the number of nucleons. The part of the error that the recorded amplitudes do not contain has a median of 6.5 percent of the error over all entries.
 
-**Exact cap.** It follows that the removal of all monomials with `u > A` at the end of a step does not change the correlator at any later time. Without another cutoff the error of this rule is below `1e-11` at 8 modes. The cap within a step is not exact. The cap at the end of a step uses the vacuum, and it was admitted on 2026-12-25 (D1).
+**Exact cap.** It follows that the removal of all monomials with `u > A` at the end of a step does not change the correlator at any later time. Without another cutoff the error of this rule is below `1e-11` at 8 modes. The cap within a step is not exact. The cap at the end of a step uses the vacuum, and it was admitted on 2026-12-25 (D1). It is the default of `propagate` and of `scripts/measure_rows.py` since then. The runs of Stage 14 without this cap are reproduced with `u_step=None` and `--u-step none`.
 
 **Comparison with the error.** The runs of Stage 14 at `l_max = 0` were repeated with a limit of 60 s for each run. 2754 of the 2951 entries (size, rule, and time) were reached. The 197 missing entries are the later times of 55 expensive runs at 12 and 20 modes. The correlators agree with the file of Stage 14 to its eight decimals.
 The table gives the fraction of the entries for which a record is within a factor of 3 of the largest error up to `t`, and the median of the ratio of the record to the error. `hs` is the square root of the removed Hilbert-Schmidt weight.
