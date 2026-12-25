@@ -67,6 +67,7 @@ Each session updates the line of its stage on its branch.
   Stages 10 and 12 (section "Correction of the three-body tuning").
 - Stage 14 (fast engine for Majorana monomials and scan of the truncation rules). Code, tests, and measurements completed on 2026-12-24 on the branch `claude/clever-keller-5ypnbt` (section "Results of Stage 14").
   The criterion of the scan is not met. The decision on the cap on `u` (D1) is open.
+- Stage 15 (truncation record for the vacuum sector and extension of the correlators in time). Code, tests, and measurements completed on 2026-12-25 on the branch `claude/clever-keller-5ypnbt`. The criterion of item 4 is met, and that of item 5 is not met (section "Results of Stage 15").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -138,6 +139,7 @@ rlm3d/
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
   prop_numba.py   fast engine in the basis {1, c, c^dag, n} (Stage 4)
   prop_rows.py    fast engine in the Majorana basis with further truncation rules (Stage 14)
+  extension.py    extension of correlators in time (Stage 15)
   io.py           data file names, results files that are written after every finished item
 tests/            pytest, one file per module
 scripts/          one script per scan or figure
@@ -1942,7 +1944,111 @@ The number of rows and the error decrease with the coupling, as the published bo
 - The dependence on `dt`, the channel 1S0, and the fourth-order product were not measured.
 
 **Consequence for the open decisions of Stage 3 (proposal, not decided).** The position of the truncation is the rotation, since the other positions require an equal number of rows at equal error and a larger number of rows within a factor or a step. No value of `delta` and `k_max` gives an accurate correlator at the settled size, and `k_max` is not used.
-According to the plan, no further work on the engine for Majorana monomials is proposed. Items 4 (the truncation record for the vacuum sector) and 5 (the extension of the correlators in time) are not started.
+According to the plan, no further work on the engine for Majorana monomials is proposed. Items 4 (the truncation record for the vacuum sector) and 5 (the extension of the correlators in time) are in "Results of Stage 15".
+
+## Stage 15. Truncation record for the vacuum sector and extension of the correlators in time (2026-12-25)
+
+Items 4 and 5 of the plan above, on the branch `claude/clever-keller-5ypnbt`.
+
+- Item 4. The argument `lost` of `propagate` in `rlm3d/prop_rows.py`, with tests in `tests/test_prop_rows.py`, `scripts/measure_lost.py`, and `data/stage15_lost.csv`.
+- Item 5. `rlm3d/extension.py` with `tests/test_extension.py`, `scripts/extend_correlators.py`, `data/stage15_spectrum_nn.npz` (the exact two-nucleon spectra), `data/stage15_extend_nn.csv`, and `data/stage15_extend_nd.csv`.
+
+## Results of Stage 15
+
+### Item 4. Truncation record for the vacuum sector
+
+**Definition.** For every removed monomial with `u = A` the engine adds its coefficient times `<0| Gamma |pair>` to one number for each state of the pair. The result is a vector `a_s` for each Trotter step `s`. The record of the plan is `|sum_s a_s . v|`, where `v` is the source. It is called `direct` below.
+The amplitudes for each pair were added to the plan, since they give the following identity. The record does not change the truncation, and the correlators are equal with and without it.
+
+**Identity.** Every factor maps the vacuum to itself and conserves the number of nucleons. Therefore, an operator `dO` that is removed between two factors changes the later correlators only by `<0| dO |pair>`, which vanishes for `u` different from `A`. Two statements follow for a cutoff at the end of a step.
+
+- The error is `sum_s a_s . U^(t-s) v` with the exact Trotter step `U` of the pair. The two sides agree to `6e-14` for all 130 entries with this rule. The evaluation requires the exact evolution of the pair, so that it is a check and not a practical estimate.
+- The sum of the norms `|a_s|` is an upper bound of the error. It requires no evolution, and it also holds for a cutoff after every factor.
+
+For a removal after a rotation the statements are approximate, since a single rotation does not conserve the number of nucleons. The part of the error that the recorded amplitudes do not contain has a median of 6.5 percent of the error over all entries.
+
+**Exact cap.** It follows that the removal of all monomials with `u > A` at the end of a step does not change the correlator at any later time. Without another cutoff the error of this rule is below `1e-11` at 8 modes. The cap within a step is not exact. The cap at the end of a step still uses the vacuum, so that the decision D1 remains open.
+
+**Comparison with the error.** The runs of Stage 14 at `l_max = 0` were repeated with a limit of 60 s for each run. 2754 of the 2951 entries (size, rule, and time) were reached. The 197 missing entries are the later times of 55 expensive runs at 12 and 20 modes. The correlators agree with the file of Stage 14 to its eight decimals.
+The table gives the fraction of the entries for which a record is within a factor of 3 of the largest error up to `t`, and the median of the ratio of the record to the error. `hs` is the square root of the removed Hilbert-Schmidt weight.
+
+| entries | number | `direct` | `sum_s abs(a_s)` | `hs` |
+|---|---|---|---|---|
+| all | 2754 | 0.86 (0.71) | 0.49 (2.9) | 0.34 (0.34) |
+| 8 modes | 1232 | 0.88 (0.66) | 0.67 (2.3) | 0.29 (0.27) |
+| 12 modes | 1052 | 0.83 (0.74) | 0.36 (3.5) | 0.39 (0.41) |
+| 20 modes | 470 | 0.90 (0.83) | 0.32 (4.0) | 0.38 (0.37) |
+| error below 0.001 | 655 | 0.93 (0.86) | 0.36 (3.8) | 0.53 (1.1) |
+| error 0.001 to 0.01 | 612 | 0.89 (0.72) | 0.49 (2.9) | 0.49 (0.58) |
+| error 0.01 to 0.1 | 600 | 0.75 (0.51) | 0.59 (2.6) | 0.37 (0.33) |
+| error above 0.1 | 887 | 0.87 (0.68) | 0.53 (2.9) | 0.09 (0.12) |
+| rules without a cap on `u` | 1562 | 0.92 | | 0.32 |
+| `u <= 4` within a step and `u <= 2` at its end | 376 | 0.89 (0.68) | 0.51 (2.9) | 0.35 (1.2) |
+| `u <= 2` within a step (both rules) | 559 | 0.66 | | |
+
+**Criterion of item 4.** The criterion was a factor of 3 for 80 percent of the entries. The fraction is 86 percent, and it is 81 percent if every missing entry is counted as a failure. The criterion is met.
+
+- The record is smaller than the error in 75 percent of the entries, since the later evolution of the removed part is omitted. It is an estimate of the size of the error and not a bound.
+- With the cap `u <= 2` within a step the record is not reliable. The monomials with `u > 2` that this cap removes do not contribute to the record, and they return to `u = 2` within the same factor. The sum of the norms is below the error by up to a factor of 2000 in this case, and it is not a bound.
+- For the cutoffs after a factor or at the end of a step without an inner cutoff (348 entries), the sum of the norms is above the error in every case, with a median ratio of 2.6 and a largest ratio of 54.
+- The fraction for times of `0.5 MeV^-1` and later is 76 percent, and for the couplings multiplied by 0.1 and 0.01 it is 77 and 68 percent. The entries of one run at different times are correlated. The mean of the fractions of the single runs is 87 percent.
+- The Hilbert-Schmidt weight does not indicate the error, as was found in Stage 3.
+- The record does not reduce the number of rows. It provides the truncation error that hard rule 2 requires at sizes without an exact reference. It was not tested at `l_max = 1` or for the channel 1S0.
+
+### Item 5. Extension of exact correlators in time
+
+**Method.** The exact correlator is given for `t <= t_max` with errors that are normal random numbers, independent at every point of a grid (0.01 and `0.02 MeV^-1`), with a size relative to `C(0)`. It is extended to `10/epsilon`, and the estimators are applied. The reference is the same estimator with the exact correlator at all times.
+Two nucleons use `a = 1 fm`, `l_max = 16`, `omega = 4 MeV`, a wall at 24 fm, and `epsilon = 2 MeV`. The neutron and the deuteron use the saved Lanczos coefficients (`a = 2 fm` with a wall at 24 fm, and `a = 1.5 fm` with a wall at 18 fm) with `epsilon = 1 MeV` and the fit with one power of the energy. The disconnected correlator is exact at all times.
+
+- `zero`: the correlator vanishes after `t_max`.
+- `linear`: linear prediction with the same coefficients for all pairs of sources. The roots outside of the unit circle are moved onto it.
+- `entropy`: the extension with the largest entropy, from the block Toeplitz matrix of the given values.
+- `positive`: a fit with nonnegative weights on a grid of energies.
+
+All parameters are chosen from the given values, with the last quarter of them as the test of a fit to the others. ESPRIT was not used, since it failed in the review. The local sources have a large weight at energies up to `10^4 MeV`, which the grid does not resolve. Therefore, the correlator is averaged over times of up to
+0.075 (two nucleons) or `0.15 MeV^-1` before the extension, which does not change the low energies and uses only the times up to `t_max`. The error of this step alone is 0.4 and 1.1 percent of `p cot(delta)` (3S1 and 1S0) at `t_max = 1 MeV^-1`, 1.7 and 9 percent at `0.5 MeV^-1`, and at most 0.06 fm for the scattering length.
+
+**Two nucleons.** Largest relative deviation of `p cot(delta)` in percent for energies of 0 to 10 MeV, with errors of `1e-3` (median of 20 draws).
+
+| channel | `t_max` (MeV^-1) | `zero` | `linear` | `entropy` | `positive` |
+|---|---|---|---|---|---|
+| 3S1 | 0.5 | 63 | 5.2 | 30 | 132 |
+| | 1 | 21 | 2.5 | 6.9 | 52 |
+| | 2 | 6.5 | 3.3 | 3.4 | 4.8 |
+| | 3 | 0.9 | 0.9 | 0.8 | 0.9 |
+| 1S0 | 0.5 | 97 | 21 | 109 | 690 |
+| | 1 | 27 | 9.3 | 25 | 230 |
+| | 2 | 13 | 13 | 18 | 20 |
+| | 3 | 3.3 | 3.3 | 3.2 | 3.4 |
+
+**Quartet scattering length** in fm with errors of `1e-3`. The median and the interval with 68 percent of the draws are given (20 draws, and 10 for `t_max = 4 MeV^-1`). The references are 5.06 fm (`a = 2 fm`) and 5.05 fm (`a = 1.5 fm`).
+
+| `a` (fm) | `t_max` | `zero` | `linear` | `entropy` | `positive` | `linear`, connected |
+|---|---|---|---|---|---|---|
+| 2 | 0.5 | 5.57 | 4.99 (4.25 to 5.10) | 5.60 (5.52 to 5.64) | 5.16 (4.73 to 5.49) | 2.83 |
+| | 1 | 6.05 | 43 (-25 to 117) | 4.56 (4.39 to 5.05) | 4.69 (4.13 to 5.23) | 2.59 |
+| | 2 | 5.36 | 4.96 (3.19 to 5.51) | 4.99 (4.94 to 5.11) | 3.93 (3.33 to 4.53) | 3.64 |
+| | 4 | 4.76 | 4.72 (4.69 to 4.79) | 5.03 (5.01 to 5.07) | 4.90 (4.86 to 4.95) | 4.93 |
+| 1.5 | 0.5 | 5.98 | 4.98 (-5.1 to 6.2) | 5.14 (5.03 to 5.75) | 5.10 (4.75 to 5.57) | 0.43 |
+| | 1 | 7.01 | 14.9 (12.7 to 24.9) | 4.08 (3.96 to 4.41) | 4.55 (4.17 to 5.45) | 3.37 |
+| | 2 | 3.97 | 5.58 (4.21 to 5.70) | 4.57 (4.47 to 4.65) | 5.04 (4.46 to 5.71) | 4.37 |
+
+**Criterion of item 5.** The criterion was `p cot(delta)` within 3 percent and the scattering length within 0.2 fm for `t_max <= 1 MeV^-1` and errors of `1e-3`. It is not met, and the item is closed as the plan states.
+
+- For two nucleons only 3S1 is within 3 percent (`linear` at `t_max = 1 MeV^-1`). The deviation in 1S0 is 9 percent. In units of fm^-1 it is not larger (0.004 compared with 0.005 in 3S1), since `p cot(delta)` is small in 1S0.
+- For the quartet channel no method gives the scattering length at `t_max = 1 MeV^-1`. The largest entropy has a median deviation of 0.50 and 0.97 fm for the two lattices.
+- Some values at `t_max = 0.5 MeV^-1` are within 0.2 fm of the reference. This agreement is accidental, since the root mean square error of the amplitudes at the fixed momenta is 50 to 380 percent in these cases, and the results at `1 MeV^-1` are less accurate.
+- The failure is not caused by the added errors. Without them the deviations at `t_max = 1 MeV^-1` are 2.4 and 9.4 percent (`linear`) and 0.38 and 0.53 fm (`entropy`).
+- The fit with nonnegative weights reproduces the given values to `1e-4` without added errors and differs from the exact correlator by up to 0.4 of its value at `t = 0` shortly after them. Therefore, the values up to `t_max` and the positivity of the spectrum do not determine the later correlator.
+- The extension of the connected correlator is not more accurate than that of the full correlator.
+- With the largest entropy at least one of the draws at `t_max = 2 MeV^-1` gave an extension that grows without a bound, since the matrix was nearly singular. The medians and intervals do not depend on it.
+
+**Required time.** With errors of `1e-3`, `p cot(delta)` is obtained within about 3 percent for both channels at `t_max = 3 MeV^-1`, i.e. `6/epsilon`, also without an extension. The scattering length is within 0.05 fm (84 percent of the draws) at `t_max = 4 MeV^-1`, i.e. `4/epsilon`, with the largest entropy, compared with 0.3 fm without an
+extension. At `2 MeV^-1` it is within 0.2 fm only for one of the two lattices. A propagation therefore has to reach 3 to 4 MeV^-1 with an error of about `1e-3` of `C(0)`. The Majorana propagation at the settled size has an error of order one at `0.1 MeV^-1` (Stage 14), and the products of pairs with rank 4 are accurate up to about `0.5 MeV^-1`.
+
+**Limits.** The added errors are independent in time. The errors of a truncated propagation are correlated and increase with time, and they were not tested. The dependence on `epsilon`, on the width of the filter, and on the grid was not measured.
+
+**Consequence (proposal, not decided).** The record `direct` can be reported with Majorana propagations that have no exact reference, with the cutoff `delta` and without the cap `u <= 2` within a step. The extension in time does not change the conclusion of Stage 14. Items 2 and 6 depend on the decision D3.
 
 ## After the milestone (not planned in detail)
 
