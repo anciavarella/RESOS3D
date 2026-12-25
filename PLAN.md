@@ -2215,6 +2215,72 @@ at `N_r = 3` and larger than 130 at `N_r = 5`. These rules do not meet it.
 
 **Limits.** Only the correlator of two nucleons was compared. For three nucleons only the exact replacements were tested. Runs at 12 and 20 modes with `delta = 1e-5` and `mean` ended at the limit of the time before `T`. The rows are those at the ends of the steps, and the largest number within a step is up to 4 times larger for the rules with `delta` at `l_max = 0` and up to 11 times larger at 16 modes.
 
+## Mean field for separately evolved operators and for three nucleons (exploratory, 2026-12-25)
+
+Anthony reopened the work on separately evolved operators to test a mean field built from the other nucleons, with operators of a higher rank. The goal is to compute systems for which the state of `A` nucleons cannot be stored, and the
+small systems here only test the truncation. Therefore, the dependence of the error on `A` at a fixed rank is the quantity of interest, and not the number of coefficients at these sizes.
+
+**Three nucleons as one operator** (`scripts/measure_mean_field_triton.py`, `data/explore_mean_field_triton.csv`). The product `c c c` of the triton is evolved with the rules of the previous section. The error is relative to the exact Trotter evolution with the same `dt`.
+
+| modes | `l_max` | `T` (MeV^-1) | `dt` (MeV^-1) | states | `k_max = 3`, deletion | `k_max = 3`, `mean` | rows (`mean`) |
+|---|---|---|---|---|---|---|---|
+| 8 | 0 | 1 | 0.01 | 10 | 1.0 | 4e-4 | 140 |
+| 12 | 0 | 0.4 | 0.005 | 36 | 0.81 | 7e-5 | 492 |
+| 20 | 0 | 0.2 | 0.005 | 175 | 0.78 | 3e-5 | 2360 |
+| 16 | 1 | 0.2 | 0.005 | 28 | 1.7 | 0.24 | 620 |
+| 16 | 1 | 0.2 | 0.0025 | 28 | 1.8 | 0.13 | 620 |
+| 16 | 1 | 0.2 | 0.00125 | 28 | 1.8 | 0.067 | 620 |
+
+The error for `l_max = 1` is approximately linear in `dt`, as for two nucleons. The number of rows is 13 to 22 times the number of states.
+
+**Separately evolved operators** (`rlm3d/separate_field.py`, `tests/test_separate_field.py`, `scripts/measure_separate_field.py`, `data/explore_separate_field.csv`). Every `c_a(t)` is a sum of terms with `r` operators `c` and `r - 1` operators `c^dag`, and the terms with a rank `r` above
+`R` are removed. In the ordering relative to the density `rho` of the preceding nucleons, the removal is `exp(-C) P_R exp(C)`, where `C` contracts one pair of `c^dag` and `c` with `rho`. The contracted parts of the removed terms are therefore kept as terms of a lower rank. The field `vacuum` has `rho = 0` and deletes the terms.
+The field `state` uses the density of `<0| c_1(t) ... c_(j-1)(t)`, and `separate` uses the sum of the densities of `<0| c_i(t)`, which does not require the state of the preceding nucleons. The evolution is continuous in time.
+
+Tests. The coefficients without a field are those of the exact operator in the full Fock space, the ordering has the vanishing matrix elements that define it, and the correlators for `A` = 2, 3, and 4 are exact without removed terms (`1e-6`). The error at short times is proportional to `t` for `R = 1` without a field,
+and with the field `state` it increases at least as `t^3` for `R = 1`, `t^4` for `R = 2`, and `t^5` for `R = 3`.
+
+Half of the evolution time. For a real Hamiltonian and a real source, `<0| O(2t) O^dag |0>` is the sum of the squares of the amplitudes of `<0| O(t)`. Every operator is then evolved for half the time of the correlator. This is exact and is used in the following tables.
+
+Largest time of the correlator in MeV^-1 with an absolute error below 0.01, for `l_max = 0`, `a = 2 fm`, one nucleon in each operator, and the couplings of the script (not tuned). `C(0) = 1`. The values in parentheses are the largest times with an error below 5 percent of `|C(t)|`.
+
+| `A` | modes | states | `R = 1`, `state` | `R = 2`, `vacuum` | `R = 2`, `state` | `R = 3`, `vacuum` | `R = 3`, `state` | `R = 4`, `state` |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 12 | 220 | 0.025 (0.05) | 0 (0.025) | 0.125 (0.175) | exact | exact | exact |
+| 4 | 12 | 495 | 0.025 (0.05) | 0 (0) | 0.1 (0.15) | 0.025 (0.075) | 0.225 (0.35) | exact |
+| 6 | 12 | 924 | 0.025 (0.05) | 0 (0.025) | 0.15 (0.15) | 0.05 (0.05) | 0.35 (0.225) | 0.55 (0.55) |
+| 8 | 12 | 495 | 0.075 (0.05) | 0 (0.025) | 0.2 (0.175) | 0.05 (0.05) | 0.3 (0.25) | 0.525 (0.25) |
+| 6 | 16 | 8008 | 0.05 (0.05) | 0 (0.025) | 0.175 (0.15) | 0.05 (0.05) | 0.375 (0.325) | |
+| 8 | 16 | 12,870 | 0.075 (0.075) | 0 (0.025) | 0.3 (0.225) | 0.05 (0.075) | 0.375 (0.325) | |
+
+The times are multiples of 0.025, and the runs with 16 modes end at 0.4. For `A > 4` four nucleons are at one radius and the others at the next one, and `|C|` decreases to 0.03 to 0.2, so that the relative error is the stricter measure at `A = 8`.
+
+- With the field, the time for the absolute error increases with the rank and does not decrease between `A = 4` and `A = 8`. The time for the relative error has no systematic dependence on `A`. It increases with the rank except for `A = 8` with 12 modes, where it is 0.25 for `R = 3` and 4. Without the field it is at most 0.05 for `R = 2` and 3.
+- The field `separate` gives times that are mostly equal to or shorter than those of `state`, by up to about 30 percent.
+- Operators with two nucleons (`2+2` and `2+2+2`) with `R = 3` contain terms `c^dag c c c` and have similar times as single operators with `R = 2`, which contain fewer coefficients. They have no advantage here.
+
+**Limitation for `l_max = 1`.** With the same couplings the time for `R = 2` with an absolute error below 0.05 is 0.025 for `A = 3`. The contact interaction for `l_max = 0` is diagonal in the modes up to the exchange of spin, and the field contains most of its effect. For `l_max >= 1` it scatters pairs, and the time is proportional to the inverse of the energy of a pair at
+the first radius, `V = C_3S1 (l_max + 1)^2/(4 pi a r_1^2)`. The table contains the largest times with an absolute error below 0.05 for `A = 3`, `R = 2`, and the evolution over the full time.
+
+| `l_max` | modes | factor of the couplings | `V` (MeV) | `vacuum` | `state` |
+|---|---|---|---|---|---|
+| 0 | 8 | 1 | -9 | 0.025 | 0.125 |
+| 0 | 8 | 4 | -36 | 0 | 0.075 |
+| 1 | 16 | 0.25 | -9 | 0.0875 | 0.175 |
+| 1 | 16 | 0.5 | -18 | 0.0375 | 0.075 |
+| 1 | 16 | 1 | -36 | 0.0125 | 0.025 |
+| 1 | 32 | 0.25 | -9 | 0.0875 | 0.1625 |
+
+The field therefore increases the time by a factor of about 2 for `l_max = 1` and by 5 or more for `l_max = 0`. Since `V` increases with the resolution at a fixed scattering length, the results for `l_max = 0` cannot be extrapolated to the settled sizes.
+
+**Number of coefficients.** For `N` modes, `c_a(t)` contains about `N^3/2` coefficients for `R = 2` and `N^5/12` for `R = 3`, independent of `A` and without the use of the quantum numbers. For `N = 80` and `A = 8` this is 1.8e6 for `R = 2` and 1.6e9 for `R = 3` for all operators, and the state has 2.9e10 amplitudes. At the sizes tested here the operators contain more coefficients than the state.
+
+**What is missing for larger systems.**
+
+1. The product of the operators is evaluated here as a vector in the space of `A` nucleons. A method that evaluates the correlator without this vector is required. The field itself does not require it (`separate`).
+2. The repeated scattering of a pair has to be included in the field or in the operators for `l_max >= 1`.
+3. The time with a small error is 0.2 to 0.5 MeV^-1 for `R = 3` and 4 at `l_max = 0`, and the estimator uses `T = 1 MeV^-1` for `epsilon = 4 MeV`.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted

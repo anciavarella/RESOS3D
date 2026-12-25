@@ -1,0 +1,137 @@
+"""Separately evolved clusters with a mean field against the full Fock space and the exact evolution."""
+from itertools import combinations
+
+import numpy as np
+import pytest
+from scipy.linalg import expm
+
+from rlm3d.basis import Params
+from rlm3d.hamiltonian import hamiltonian_terms
+from rlm3d.separate_field import Sectors, cluster, correlators, derivative, evolve, exact, point_source
+from rlm3d.triton_propagation import three_body_terms
+from .helpers import Fock
+
+N = 8
+
+
+def setup(n_nucleons, d_3=3000.0):
+    p = Params(a=2.0, n_r=2, l_max=0, omega=4.0, c_s=-825.0, c_t=-75.0, n_nucleons=n_nucleons)
+    terms = hamiltonian_terms(p) + (three_body_terms(p, np.full(2, d_3)) if d_3 else [])
+    return p, terms, Sectors(terms, N, max(n_nucleons, 5))
+
+
+@pytest.fixture(scope="module")
+def fock():
+    return Fock(N)
+
+
+def matrix(F, g, x):
+    """sum x_r[K, M] c^dag_K c_M on the Fock space, with c^dag_K c_M |M> = |K>."""
+    out = 0*F.one
+    for r, v in x.items():
+        K, M = (list(combinations(range(N), k)) for k in (r - g, r))
+        for i, j in zip(*np.nonzero(v)):
+            m = v[i, j]*F.one
+            for a in K[i]:
+                m = m @ F.cd[a]
+            for a in M[j][::-1]:
+                m = m @ F.c[a]
+            out = out + m
+    return out
+
+
+def amplitudes(F, x, n):
+    """Amplitudes of a bra on the Fock space in the states c^dag_a c^dag_b ... |0> with a < b < ..."""
+    out = []
+    for s in combinations(range(N), n):
+        v = F.vac
+        for a in s[::-1]:
+            v = F.cd[a] @ v
+        out.append(x @ v)
+    return np.array(out)
+
+
+@pytest.mark.parametrize("modes", [(1,), (5, 0)])
+def test_ranks_without_field_are_those_of_the_exact_operator(fock, modes):
+    """The coefficients up to a cutoff do not depend on the terms above it."""
+    _, terms, S = setup(4)
+    g, t, F = len(modes), 0.05, fock
+    H = F.total(F.term(x) for x in terms).toarray()
+    X = F.one
+    for a in modes:
+        X = X @ F.c[a]
+    U = expm(-1j*t*H)
+    X = U.conj().T @ X.toarray() @ U
+    x = cluster(S, modes, 3)
+    n, h = 20, t/20
+    add = lambda a, s, b: {r: a[r] + s*b[r] for r in a}
+    f = lambda a: derivative(S, g, a, 3, 3, None)
+    for _ in range(n):
+        k1 = f(x); k2 = f(add(x, h/2, k1)); k3 = f(add(x, h/2, k2)); k4 = f(add(x, h, k3))
+        for s, k in ((h/6, k1), (h/3, k2), (h/3, k3), (h/6, k4)):
+            x = add(x, s, k)
+    M = matrix(F, g, x).toarray()
+    number = F.number.diagonal().real.round()
+    few = number <= 3
+    assert abs((M - X)[:, few]).max() < 1e-6
+    assert abs((M - X)[:, number == 4]).max() > 1e-4       # the terms of rank 4
+
+
+@pytest.mark.parametrize("g, r", [(1, 2), (1, 3), (2, 3), (2, 4)])
+def test_contraction_is_normal_ordering(fock, g, r):
+    """The operator exp(-C) x has no matrix elements <D| X c^dag ... |D> with g operators c^dag for a determinant D."""
+    _, _, S = setup(4)
+    rng = np.random.default_rng(1)
+    q = np.linalg.qr(rng.normal(size=(N, 3)) + 1j*rng.normal(size=(N, 3)))[0]
+    F = fock
+    bra = F.vac
+    for i in range(3):
+        bra = sum(q[j, i]*F.c[j].T for j in range(N)) @ bra        # <0| d_1 d_2 d_3 with d_i = sum_j q_ji c_j
+    psi = amplitudes(F, bra, 3)
+    rho = S.density(psi, 3)
+    assert abs(rho @ rho - rho).max() < 1e-12
+    assert abs(rho - np.array([[bra @ (F.cd[l] @ (F.c[o] @ bra.conj())) for o in range(N)] for l in range(N)])).max() < 1e-12
+    x = {r: rng.normal(size=(S.dim[r - g], S.dim[r])) + 0j}
+    z = x[r]
+    for n in range(1, r - g + 1):
+        z = -S.contract(g, z, r - n + 1, rho)/n
+        x[r - n] = z
+    row = matrix(F, g, x).T @ bra
+    plain = matrix(F, g, {r: x[r]}).T @ bra
+    out = [[abs(v @ (F.cd[a] @ (F.cd[b] @ bra.conj() if g == 2 else bra.conj()))) for a in range(N) for b in range(N if g == 2 else 1)] for v in (row, plain)]
+    assert max(out[0]) < 1e-11 and max(out[1]) > 0.01
+
+
+@pytest.mark.parametrize("A, groups, rank, field", [(2, (1, 1), 2, "vacuum"), (3, (1, 1, 1), 3, "state"), (3, (1, 2), 3, "separate"),
+                                                    (4, (2, 2), 4, "state"), (4, (3, 1), 4, "vacuum"), (4, (4,), 4, "vacuum")])
+def test_exact_without_removed_terms(A, groups, rank, field):
+    p, _, S = setup(A)
+    source = point_source(p, A)
+    psi = sum(x*evolve(S, m, groups, rank, field, 0.0025, 80, 40) for x, m in source)
+    assert abs(np.sum(psi[0]**2) - 1) < 1e-14
+    ref = exact(S, psi[0].real, A, np.arange(5)*0.1)
+    c, twice = correlators(psi)
+    assert abs(c - ref[:3]).max() < 1e-6
+    assert abs(twice - ref[::2]).max() < 1e-6
+    e, u = np.linalg.eigh(S.h[A].toarray())
+    assert abs(ref - np.exp(-1j*np.outer(np.arange(5)*0.1, e)) @ np.abs(u.T @ psi[0])**2).max() < 1e-10
+
+
+@pytest.mark.parametrize("A, rank, field, power", [(3, 1, "vacuum", 1), (3, 1, "state", 3), (3, 2, "state", 4), (4, 3, "state", 5), (4, 3, "separate", 4)])
+def test_error_at_short_times(A, rank, field, power):
+    """The error increases with at least this power of the time."""
+    p, _, S = setup(A, 0.0)
+    psi = sum(x*evolve(S, m, (1,)*A, rank, field, 0.0025, 16, 4) for x, m in point_source(p, A))
+    err = abs(correlators(psi)[0] - exact(S, psi[0].real, A, np.arange(5)*0.01))
+    found = np.log2(err[4]/err[2])
+    assert found > power - 0.3
+    if power == 1:
+        assert found < 1.3
+
+
+def test_errors():
+    p, _, S = setup(3)
+    with pytest.raises(ValueError):
+        evolve(S, (0, 1), (1, 1), 1, "mean", 0.01, 1)
+    with pytest.raises(ValueError):
+        evolve(S, (0, 1), (1,), 1, "vacuum", 0.01, 1)
