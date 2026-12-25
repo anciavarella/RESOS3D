@@ -2281,6 +2281,46 @@ The field therefore increases the time by a factor of about 2 for `l_max = 1` an
 2. The repeated scattering of a pair has to be included in the field or in the operators for `l_max >= 1`.
 3. The time with a small error is 0.2 to 0.5 MeV^-1 for `R = 3` and 4 at `l_max = 0`, and the estimator uses `T = 1 MeV^-1` for `epsilon = 4 MeV`.
 
+## Scattering of pairs at `l_max = 1` (exploratory, 2026-12-25)
+
+Anthony asked for the treatment of the scattering of pairs, for which the mean field of the previous section increases the time with a small error only by a factor of about 2. Two truncations were tested
+(`rlm3d/pair_scattering.py`, `tests/test_pair_scattering.py`, `scripts/measure_pair_scattering.py`, `data/explore_pair_scattering.csv`).
+
+**Projection.** Every `c_a(t)` is cut at the rank `R`, and its derivative is determined such that the bra `<0| c_1(t) ... c_j(t)` has the smallest deviation from the exact derivative. The errors of the preceding operators are included in this condition. For a determinant of the preceding nucleons it is equal to the mean field, which is tested. The projection requires the state of the nucleons. It gives the
+best result that a field can give at the rank `R` in this form and is not a method for large systems.
+
+**Common exponent.** `O(t) = O exp(S(t))`, where `S` contains terms that move up to `R` nucleons from the modes of the source to other modes. These are the equations of the time-dependent coupled cluster method with the source as a fixed reference. For `R = 2` and a source with one product of operators, `S` has about `A^2 N^2/4` coefficients, and the correlator is `exp(S_0)` without the state of `A` nucleons.
+The implementation evaluates the equations with vectors in the sector of the source. An implementation with the contracted equations, whose cost does not depend on the size of the state, has not been written.
+
+**Results.** Largest time in MeV^-1 with an absolute error below 0.01 (0.05 in parentheses), for the evolution over the full time, `C(0) = 1`, and the couplings of the previous section. The field is `state` with `R = 2`. The sector is the number of states with the quantum numbers of the source, and the last two columns are the numbers of coefficients of the last `c(t)` and of `S`.
+
+| `l_max` | modes | `A` | field | projection, `R = 2` | exponent, `R = 2` | sector | `c(t)` | `S` |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 16 | 3 | 0.02 (0.035) | 0.2 (0.2), end | 0.2 (0.2), end | 28 | 90 | 16 |
+| 1 | 16 | 4 | 0.0125 (0.0225) | 0.105 (0.15) | 0.035 (0.05) | 94 | 90 | 28 |
+| 1 | 16 | 5 | 0.0125 (0.0225) | 0.075 (0.1275) | 0.0375 (0.0525) | 148 | 90 | 33 |
+| 1 | 16 | 6 | 0.0125 (0.0225) | 0.0475 (0.0625) | 0.04 (0.055) | 200 | 90 | 39 |
+| 1 | 32 | 3 | | 0.15 (0.15), end | 0.0625 (0.0825) | 232 | 716 | 80 |
+| 1 | 32 | 4 | | 0.095 (0.15) | 0.035 (0.05) | 1580 | 716 | 148 |
+| 0 | 12 | 4 | 0.0725 (0.105) | 0.3 (0.3), end | 0.145 (0.255) | 99 | 120 | 40 |
+| 0 | 12 | 6 | 0.1225 (0.1525) | 0.3 (0.3), end | 0.1125 (0.1625) | 99 | 120 | 40 |
+| 0 | 12 | 8 | 0.105 (0.18) | 0.3 (0.3), end | 0.16 (0.215) | 99 | 120 | 40 |
+
+"end" denotes that the error is below the limit up to the end of the run. The projection has more coefficients than states in the sector for `A = 3` and for `l_max = 0`, so that these cases do not test it. The time step is 0.0025 MeV^-1, and 0.005 MeV^-1 for the projection with 32 modes and `A = 4`. For 16 modes and `A = 4`, half the time step gives the same times within 0.0025 MeV^-1.
+
+- Operators `c^dag c c` can describe the scattering of pairs. With the projection, the time is 3 to 8 times longer than with the field for `A` = 4 to 6. It decreases with `A` from 4 to 6 nucleons.
+- With the exponent the time is about 2 to 3 times longer than with the field at `l_max = 1`, and it does not decrease from 4 to 6 nucleons. For `l_max = 0` it is not systematically longer than with the field.
+- Terms with three nucleons in `S` do not increase the time at `l_max = 1` for `A` = 4 to 6. Terms with four nucleons do (0.07 for `A = 6` and an error below 0.01). Four nucleons at one point are correlated as a group.
+- For `A = 4` the time with the exponent is 0.17, 0.075, and 0.035 for 0.25, 0.5, and 1 times the couplings. It is approximately proportional to the inverse of the energy of a pair, as with the field.
+- The fixed reference is singular if `C(t)` vanishes, and the coefficients diverge in some of the runs after the times of the table.
+
+Other forms were tested in this session without a record in the repository. A contraction with the two-nucleon cumulant of the density gives the same times as the one-body field. A sum of projections for all pairs of the preceding nucleons gives small improvements and diverges for `A >= 4`. The variational determination of `S` conserves the norm and does not give longer times. An operator that contains correlations at `t = 0` gives an error of the energy of about 2 MeV for `A = 4` with 16 modes, and
+the test with 32 modes was not conclusive.
+
+**Direction (Anthony, 2026-12-25).** The common exponent is not a path propagation, since it evolves the coefficients of an exponent and not a sum of operator products. It is kept as a comparison and is not developed further. The next step is a larger cutoff of the weight in the propagation of the separate operators `c(t)`.
+
+**Consequence.** The common exponent is the only form tested here that has a longer time at `l_max = 1` and that can be evaluated without the state of `A` nucleons. Its time is about 20 times shorter than `T = 1 MeV^-1` at these couplings. Therefore, none of the forms gives the correlator for the estimator at present.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
