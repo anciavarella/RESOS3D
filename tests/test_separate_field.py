@@ -7,7 +7,7 @@ from scipy.linalg import expm
 
 from rlm3d.basis import Params
 from rlm3d.hamiltonian import hamiltonian_terms
-from rlm3d.separate_field import Sectors, cluster, correlators, derivative, evolve, exact, point_source
+from rlm3d.separate_field import Sectors, SparseSectors, cluster, correlators, derivative, evolve, exact, point_source
 from rlm3d.triton_propagation import three_body_terms
 from .helpers import Fock
 
@@ -135,3 +135,23 @@ def test_errors():
         evolve(S, (0, 1), (1, 1), 1, "mean", 0.01, 1)
     with pytest.raises(ValueError):
         evolve(S, (0, 1), (1,), 1, "vacuum", 0.01, 1)
+
+
+@pytest.mark.parametrize("field", ["vacuum", "state", "separate"])
+def test_sparse_tensors_agree_with_dense_tensors(field):
+    p = Params(a=2.0, n_r=1, l_max=1, omega=4.0, c_s=-825.0, c_t=-75.0, n_nucleons=4)
+    terms, modes = hamiltonian_terms(p), point_source(p, 4)[0][1]
+    dense, sparse = (evolve(S(terms, p.n_modes, 4), modes, (1,)*4, 2, field, 0.0025, 4) for S in (Sectors, SparseSectors))
+    assert abs(dense - sparse).max() < 1e-12
+
+
+def test_number_of_products():
+    """The count of scripts/measure_weight.py against an enumeration."""
+    from itertools import combinations
+    from scripts.measure_weight import labels, products
+    p = Params(a=2.0, n_r=1, l_max=1, omega=4.0, c_s=0.0, c_t=0.0, n_nucleons=4)
+    code = labels(p)
+    assert [x[1] for x in code] == [0]*4 + [1]*12
+    for r in (1, 2, 3):
+        n = sum(sum(x[0] for x in M) - sum(x[0] for x in K) == code[0][0] and sum(x[1] for x in M + K) % 2 == 0 for K in combinations(code, r - 1) for M in combinations(code, r))
+        assert products(p, r)[0][-1] == n

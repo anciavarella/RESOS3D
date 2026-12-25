@@ -36,6 +36,8 @@ FIELDS = ("vacuum", "state", "separate")
 class Sectors:
     """The sets of modes, the operators c, and the Hamiltonian for up to n_max nucleons in n_modes modes."""
 
+    sparse = False
+
     def __init__(self, terms, n_modes, n_max):
         self.n_modes, self.n_max = n_modes, n_max
         self.sets = [list(combinations(range(n_modes), k)) for k in range(n_max + 1)]
@@ -121,6 +123,7 @@ class Sectors:
                 continue
             rest, K, state, sign = self.split(n, k)
             a = sp.csr_matrix((psi[state]*sign, (rest, K)), shape=(self.dim[n - k], self.dim[k])) @ v
+            a = a.toarray() if self.sparse else a
             rest, M, state, sign = self.split(n + g, r)
             z = a[rest, M]*sign
             out += np.bincount(state, z.real, len(out)) + 1j*np.bincount(state, z.imag, len(out))
@@ -132,12 +135,37 @@ class Sectors:
         return a @ a.conj().T/np.vdot(psi, psi).real
 
 
+class SparseSectors(Sectors):
+    """The same operations with sparse matrices for the tensors, which contain mostly zeros since the quantum numbers are conserved."""
+
+    sparse = True
+
+    def commutator(self, g, m, k):
+        return 1j*(self.h[k - g] @ m - m @ self.h[k]).tocsr()
+
+    def lifts(self, g, x, r, top):
+        out = {r: x}
+        for k in range(r + 1, top + 1):
+            x = sum(self.c[k - g][j].T @ (x @ self.c[k][j]) for j in range(self.n_modes)).tocsr()*((-1)**g/(k - r))
+            out[k] = x
+        return out
+
+    def contract(self, g, x, r, rho):
+        k = r - g
+        out = sp.csr_matrix((self.dim[k - 1], self.dim[r - 1]), dtype=complex)
+        for l in range(self.n_modes):
+            o = np.flatnonzero(np.abs(rho[l]) > 1e-14)
+            if len(o):
+                out = out + (-1)**g*((self.c[k][l] @ x) @ sum(rho[l, q]*self.c[r][q] for q in o).T)
+        return out.tocsr()
+
+
 def cluster(sectors, modes, rank):
     """Tensors of c_{modes[0]} c_{modes[1]} ... with zeros for the larger ranks."""
     g, order = len(modes), sorted(modes)
     x = {r: np.zeros((sectors.dim[r - g], sectors.dim[r]), complex) for r in range(g, rank + 1)}
     x[g][0, sectors.index[g][tuple(order)]] = round(np.linalg.det(np.eye(g)[[order.index(q) for q in modes[::-1]]]))
-    return x
+    return {r: sp.csr_matrix(v) for r, v in x.items()} if sectors.sparse else x
 
 
 def derivative(sectors, g, x, rank, top, rho):
@@ -196,7 +224,7 @@ def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
             rho = None
             if top > r:
                 rho = (sectors.density(psi[j], n) if field == "state"
-                       else sum(sectors.density(y[i][groups[i]][0], groups[i]) for i in range(j)))
+                       else sum(sectors.density(sp.csr_matrix(y[i][groups[i]][0]).toarray().ravel(), groups[i]) for i in range(j)))
             out.append(derivative(sectors, g, x, r, top, rho))
         return out
 

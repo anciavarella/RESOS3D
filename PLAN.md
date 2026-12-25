@@ -2321,6 +2321,46 @@ the test with 32 modes was not conclusive.
 
 **Consequence.** The common exponent is the only form tested here that has a longer time at `l_max = 1` and that can be evaluated without the state of `A` nucleons. Its time is about 20 times shorter than `T = 1 MeV^-1` at these couplings. Therefore, none of the forms gives the correlator for the estimator at present.
 
+## Larger cutoff of the weight for separately evolved operators (exploratory, 2026-12-25)
+
+Anthony asked for a larger cutoff of the weight in place of the common exponent. The weight `2 R - 1` is the number of operators in a product with `R` operators `c` and `R - 1` operators `c^dag`. For the product of `A` operators `c` that is evolved as one operator, the terms with weight `A` are the state of `A` nucleons. Therefore, the cutoff is studied for the separate operators `c_a(t)`.
+The scan uses sparse tensors (`SparseSectors` in `rlm3d/separate_field.py`), which agree with the dense ones, and `scripts/measure_weight.py` (`data/explore_weight.csv`, `data/explore_weight_cutoff.csv`). The couplings are those of the previous sections.
+
+**Time with a small error.** Largest time in MeV^-1 with an error below 0.01 (0.05 in parentheses), for the evolution over the full time. "field" replaces the removed products by contractions with the density of the preceding nucleons, and "deleted" removes them. The time step is 0.005 MeV^-1 or less, which is also the resolution of the times.
+
+| `l_max` | modes | `A` | | weight 3 | 5 | 7 | 9 | 11 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 16 | 4 | field | 0.0125 (0.0225) | 0.0325 (0.045) | exact | | |
+| 1 | 16 | 5 | field | 0.0125 (0.0225) | 0.03 (0.04) | 0.04 (0.055) | exact | |
+| 1 | 16 | 6 | field | 0.0125 (0.0225) | 0.03 (0.0425) | 0.04 (0.055) | 0.055 (0.075) | exact |
+| 1 | 16 | 8 | field | 0.0125 (0.0225) | 0.025 (0.045) | 0.05 (0.06) | 0.065 (0.09) | 0.07 (0.095) |
+| 1 | 16 | 8 | deleted | 0 (0.0025) | 0.01 (0.0175) | 0.02 (0.03) | 0.03 (0.04) | |
+| 1 | 32 | 4 | field | | 0.03 (0.045) | exact | | |
+| 1 | 32 | 5 | field | | 0.03 (0.04) | | | |
+| 0 | 12 | 6 | field | 0.12 (0.15) | 0.19 (0.39) | 0.375 (0.44) | 0.30 (0.635) | exact |
+| 0 | 12 | 6 | deleted | 0.005 (0.02) | 0.035 (0.065) | 0.14 (0.225) | 0.29 (0.4) | exact |
+| 0 | 12 | 8 | field | 0.105 (0.18) | 0.18 (0.225) | 0.22 (0.27) | | |
+
+- At `l_max = 1` the time increases by about 0.01 to 0.025 MeV^-1 for each increase of the weight by 2, and the increase from weight 9 to 11 is only 0.005 MeV^-1.
+- At a fixed weight, the time with the field does not decrease systematically with `A` from 4 to 8, and it is the same with 16 and 32 modes. For `l_max = 0` and the weight 7 it decreases from 6 to 8 nucleons. If the products are deleted, the time decreases with `A`.
+- The field remains useful at a larger weight. For `A = 8` it increases the time by a factor of 2 to 2.5 at the weights 5 to 9, which corresponds to an increase of the weight by 2 to 4. For the largest weight below the exact one (`A = 5` and `6`), it gives no longer time than the deletion.
+- With 0.25 times the couplings and `A = 5`, the times are 0.055, 0.135, and 0.21 for the weights 3, 5, and 7. They are 4 to 5 times longer than with the full couplings, and the relevant variable is the product of the time and the energy of a pair.
+
+**Number of products.** The number of products of one `c_a(t)` with the conserved quantum numbers (`count`), and the number of states of `A` nucleons with fixed quantum numbers, are the following.
+
+| modes | weight 3 | 5 | 7 | 9 | `A = 4` | `A = 6` | `A = 8` |
+|---|---|---|---|---|---|---|---|
+| 80 (`l_max = 1`, `N_r = 5`) | 5.6e3 | 3.2e6 | 1.1e9 | 2.3e11 | 3.4e4 | 3.7e6 | 2.4e8 |
+| 180 (`l_max = 2`, `N_r = 5`) | 4.2e4 | 1.2e8 | 2.0e11 | 2.2e14 | 5.2e5 | 3.1e8 | 1.1e11 |
+
+The number of products does not depend on `A`. The weight 5 has fewer products than the state for 8 or more nucleons, and the weight 7 requires more than 8 nucleons.
+
+**Cutoff of the coefficients.** A propagation stores only the products above `delta`. The coefficients were removed after an exact evolution, so that the numbers are a lower limit for a propagation. For 32 modes and `A = 4` the products with weight 5 (7) that are kept in the four operators together for a change of the correlator below 0.01 are 742 of 62872 (2 of 1.6e6) at `t = 0.02 MeV^-1`, 8846 (22670) at 0.05 MeV^-1, and 20904 (84872) at 0.1 MeV^-1. For 16 modes and `A = 5` at 0.1 MeV^-1, about 90 percent of the products with weight 5 and 60 percent of those with weight 9 are required.
+The coefficients become numerous at the same times at which the weight is required, and the products with the largest weight are more sparse than those with a small one.
+
+**Consequence.** A larger weight increases the time in a systematic way, and at `l_max = 1` the time does not depend systematically on `A` or the number of modes in the tested range. At `l_max = 1` and these couplings, the largest weight that was tested gives 0.07 MeV^-1. The estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`, and a linear extrapolation gives a weight above 100, which is larger than the exact weight `2 A - 1` for all systems considered here. Therefore, a larger weight alone does not give the correlator at this coupling. Since the time is inversely proportional to the energy of a pair, a smaller energy of a pair is required in addition.
+The four nucleons of the source are at one point, which is the case with the largest interaction energy. Sources with separated nucleons and the cutoff `delta` applied during the evolution have not been tested.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
