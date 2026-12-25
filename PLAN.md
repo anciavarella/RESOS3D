@@ -2470,6 +2470,7 @@ where `F` is the mean field and only the terms with one contraction are taken in
 | 4 fm, 32 | 4 | 5 | 0.175 | 0.21 | 0.30 | 59 |
 | 4 fm, 32 | 6 | 5 | 0.105 | 0.165 | 0.81 | 174 |
 | 4 fm, 32 | 8 | 5 | 0.095 | 0.195 | 1.18 | 315 |
+| 4 fm, 32 | 6 | 7 | 0.12 | 0.17 | 0.81 | 4125 |
 | 6 fm, 48 | 4 | 3 | 0.15 | 0.31 | 0.31 | 11 |
 | 6 fm, 48 | 6 | 3 | 0.11 | 0.41 | 0.51 | 26 |
 | 6 fm, 48 | 4 | 5 | 0.28 | 0.36 | 0.31 | 290 |
@@ -2478,12 +2479,33 @@ where `F` is the mean field and only the terms with one contraction are taken in
 - At the same radius, the time with an error below 10 percent of the interaction does not decrease systematically with `A`. The decrease in the previous section is a result of the pairs at 2 fm. With pairs at 2 and 4 fm, the times with the weight 5 are 0.095 MeV^-1 for 6 nucleons and 0.065 MeV^-1 for 8 nucleons.
 - The time with an absolute error below 0.01 decreases with `A`, since the contribution of the interaction increases by a factor of 4 from 4 to 8 nucleons at 4 fm.
 - The weight 5 increases the time by a factor of 1.4 to 1.6 relative to the weight 3 at 4 fm. At 6 fm the increase of the time with the measure of 10 percent is small, and that with the error of 0.01 is a factor of 1.9.
+- The weight 7 was computed up to 0.3 MeV^-1 with the time step 0.01 MeV^-1 and two threads. For 6 nucleons the time increases only from 0.105 to 0.12 MeV^-1 (error below 0.01) relative to the weight 5, with 24 times the time of the calculation.
 - For 8 nucleons and the weight 5, the time step 0.01 gives the same times as 0.005 MeV^-1 within 0.005 MeV^-1. The runs with 48 modes use the time step 0.01 MeV^-1.
 - The expansion in the connected parts of up to 2 pairs fails for 6 and 8 nucleons at the same radius (error below 0.01 only up to 0.01 MeV^-1).
 
 **Relation to other methods.** The contraction with a density corresponds to the normal ordering relative to a reference state in the in-medium similarity renormalization group (arXiv:1612.08315), which transforms the Hamiltonian and not the operators of the nucleons. The common exponent of an earlier section is the time-dependent coupled cluster method (arXiv:1205.4002). In the time-dependent density matrix theory the density matrices are evolved, which do not directly give the amplitude `<0| O(t) O^dag |0>`. This comparison is based on abstracts and is not a complete search of the literature.
 
 **Consequence.** With the energy of a pair fixed, the truncation error relative to the interaction does not increase systematically with the number of nucleons in the tested range. The largest time at `l_max = 1` is 0.36 to 0.41 MeV^-1 for pairs at 6 fm, compared with `T = 1 MeV^-1` for `epsilon = 4 MeV`.
+
+## Estimate of the error without an exact reference (exploratory, 2026-12-25)
+
+Anthony proposed to use conservation laws as an estimate of the accuracy for systems without an exact solution. The number of nucleons and the other additive quantum numbers are conserved exactly by the truncated evolution and contain no information about the error. The norm `<0| O(t) O(t)^dag |0>` and the energy are not conserved, but they contain `2 A` operators and require the state of `A` nucleons.
+
+**Residual of the equation of motion.** Without a truncation, `i dC/dt = <0| O(t) H O^dag |0>`. Both sides are obtained with the bras and kets of about `A/2` nucleons. The estimate is the integral of the magnitude of the difference from zero to `t` (`residual` in `rlm3d/operator_product.py`, `scripts/measure_residual.py`, `data/explore_residual.csv`). It contains only the component of the residual along the source, so that it is not a bound.
+
+**Results.** The estimate is compared with the largest error up to the same time, for errors between 0.001 and 0.3.
+
+| `l_max` | runs | points | median of estimate/error | range | within a factor of 2 | within a factor of 3 |
+|---|---|---|---|---|---|---|
+| 1 | 7 (`A` = 4, 6, 8, weights 3 and 5) | 57 | 1.06 | 0.56 to 2.44 | 95 percent | 100 percent |
+| 0 | 3 (`A` = 6, 8, weights 3 and 5) | 26 | 1.73 | 0.23 to 3.26 | 50 percent | 88 percent |
+
+- For `l_max = 0` the estimate is too small by a factor of up to 4 when the error first becomes large (three pairs, weight 3, `t` = 0.33 to 0.42 MeV^-1).
+- For errors below about 0.001 the estimate is larger than the error by a factor of up to 2000, since the derivative is obtained from the correlator at discrete times. It has a lower limit of about 0.0003 to 0.0005 for the time step 0.005 MeV^-1 at `l_max = 1`, which decreases with the time step.
+- The norm and the energy were computed for four of the runs. At short times their violation has the size of the error, and at later times it increases to values above 1 where the error is 0.1 to 0.2. They are therefore less suitable than the residual and also more expensive.
+- A conserved norm does not imply a small error. The variational determination of the common exponent conserved the norm and had a larger error than the form without this property.
+
+**Consequence.** The residual can be reported with every run of the separate operators that has no exact reference. It has been tested only for the contact interaction with the couplings of the previous sections and up to 8 nucleons.
 
 ## After the milestone (not planned in detail)
 

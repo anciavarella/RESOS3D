@@ -4,7 +4,7 @@ import pytest
 
 from rlm3d.basis import Params
 from rlm3d.hamiltonian import hamiltonian_terms
-from rlm3d.operator_product import Operator, connected, matrix_element, product_bra, sector_hamiltonian
+from rlm3d.operator_product import Operator, apply_hamiltonian, connected, matrix_element, product_bra, residual, sector_hamiltonian
 from rlm3d.separate_field import SparseSectors, evolve, exact
 
 s = 0.5**0.5
@@ -86,3 +86,27 @@ def test_separate_pairs():
     got = matrix_element([x[20] for x in pairs], product_bra([x[0] for x in pairs]))
     ref = separate_pairs(S, orbitals, [0.0, 0.05])
     assert abs(got - ref[1] @ ref[0]) < 1e-7 and abs(got - 1) > 1e-3
+
+
+def test_estimate_of_the_error():
+    """The residual is zero for the complete operators and has the size of the error for truncated operators."""
+    p = Params(a=2.0, n_r=1, l_max=1, omega=4.0, c_s=-825.0, c_t=-75.0, n_nucleons=4)
+    terms, modes, dt, n = hamiltonian_terms(p), ({0: s, 8: s}, {1: s, 9: s}, {2: s, 10: -s}, {3: s, 11: -s}), 0.0025, 24
+    t = dt*np.arange(n + 1)
+    S = SparseSectors(terms, p.n_modes, 4)
+    for rank in (4, 2):
+        ops = {}
+        evolve(S, modes, (1,)*4, rank, "separate", dt, n, after_step=lambda i, y: ops.update({i: [Operator(S, x) for x in y]}), states=False)
+        source = product_bra(ops[0])
+        h_source = apply_hamiltonian(terms, source, p.n_modes)
+        dense = np.zeros(S.dim[4])
+        dense[[S.index[4][tuple(x)] for x in source.sets.tolist()]] = source.values.real
+        full = S.h[4] @ dense
+        assert abs(full[[S.index[4][tuple(x)] for x in h_source.sets.tolist()]] - h_source.values).max() < 1e-12
+        assert abs(np.linalg.norm(full) - np.linalg.norm(h_source.values)) < 1e-10
+        c, c_h = (np.array([matrix_element(ops[i], v) for i in range(n + 1)]) for v in (source, h_source))
+        estimate, error = residual(t, c, c_h), abs(c - exact(S, dense, 4, t))
+        if rank == 4:
+            assert estimate[-1] < 2e-3 and error[-1] < 1e-5
+        else:
+            assert error[-1] > 0.02 and 1/3 < estimate[-1]/error[-1] < 3

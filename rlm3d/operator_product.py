@@ -14,6 +14,7 @@ those of more than a given number of groups are omitted. Only the correlators of
 from itertools import combinations
 
 import numpy as np
+from scipy.interpolate import CubicSpline
 import scipy.sparse as sp
 
 
@@ -127,6 +128,30 @@ def _join(rest, new, values):
         odd += np.sum(rest < new[:, i:i + 1], axis=1)
     keep = np.all(s[:, 1:] != s[:, :-1], axis=1)
     return s[keep], (values*(-1.0)**odd)[keep]
+
+
+def apply_hamiltonian(terms, state, n_modes):
+    """H |state> for a list of terms of the Hamiltonian."""
+    x = {}
+    for t in terms:
+        for K, M in ((t.cre, t.ann),) if t.diagonal else ((t.cre, t.ann), (t.ann, t.cre)):
+            x.setdefault(len(M), []).append((K, M, t.coef))
+    H = Operator.__new__(Operator)
+    H.n_modes, H.removed, H.terms = n_modes, 0, {}
+    for k, y in x.items():
+        (K, i), (M, j) = (np.unique(np.array([z[m] for z in y]), axis=0, return_inverse=True) for m in (0, 1))
+        H.terms[k] = K, M, sp.csr_matrix(([z[2] for z in y], (i.ravel(), j.ravel())), shape=(len(K), len(M)))
+    return H.on_ket(state)
+
+
+def residual(times, c, c_h):
+    """Estimate of the error of the correlator without an exact reference.
+
+    c is <0| O(t) O^dag |0> and c_h is <0| O(t) H O^dag |0>, both with the truncated operators, at uniformly spaced times that start at zero. Without a truncation i dc/dt = c_h. The result is the integral of the magnitude of
+    i dc/dt - c_h from zero to t, with the derivative from a cubic spline. It is not a bound, since only the component of the residual along the source is included.
+    """
+    rest = np.abs(1j*CubicSpline(times, c).derivative()(times) - c_h)
+    return np.concatenate([[0], np.cumsum((rest[1:] + rest[:-1])/2*np.diff(times))])
 
 
 def product_bra(operators, cut=0.0):
