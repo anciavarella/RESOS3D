@@ -194,18 +194,15 @@ class FourNucleons:
 def evolve_annihilator(factors, a, n_modes, n_steps, r_max=None):
     """c_a(t) after n_steps of the Trotter step in the basis {1, c, c^dag, c^dag c}, as the dictionary of prop_opbasis.py.
 
-    factors is the result of compile_step of that module. Products with more than r_max operators c are removed after every
-    factor, which does not change the coefficients of the other products.
+    factors is the result of compile_step of that module. Products with more than r_max operators c are not created
+    (apply_term), which does not change the coefficients of the other products.
     """
     from .prop_opbasis import apply_term
-    op, low = {1 << a: 1.0 + 0j}, (1 << n_modes) - 1
+    op = {1 << a: 1.0 + 0j}
     for _ in range(n_steps):
         for factor in factors:
             for action in factor:
-                apply_term(op, action, n_modes)
-            if r_max is not None:
-                for k in [k for k in op if (k & low).bit_count() > r_max]:
-                    del op[k]
+                apply_term(op, action, n_modes, r_max)
     return op
 
 

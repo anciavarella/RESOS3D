@@ -2078,6 +2078,45 @@ results are in `data/stage15_lost_check.csv`.
 - Position and parameters of the truncation (Stage 3). The cutoff is applied after every rotation, and `k_max` is not used. No `delta` is fixed for the settled size, since no value that was tested gives an accurate correlator.
 - Truncation record. The record `direct` is reported with every Majorana propagation without an exact reference.
 
+## Results of items 2 and 6 of the plan of improvements (2026-12-25)
+
+**Item 2, criterion met.** `apply_term` in `rlm3d/prop_opbasis.py` has the argument `r_max`, and products with more than `r_max` operators `c` are not created. `evolve_annihilator` uses it in place of the removal after every factor. `compile_term` stores the parts of the tables that are used by several terms, and
+equal terms of a step share one table. The new code was compared with the previous version.
+
+| check | result |
+|---|---|
+| products of `c_a(t)`, `l_max = 0`, `N_r = 3, 5` with `r_max = 2`, and `N_r = 4, 5` with `r_max = 3` | the same products, largest difference of a coefficient `9e-17` |
+| tables of the step, `l_max = 0` with `N_r = 3, 4, 5` and `l_max = 1` with `N_r = 5` | the same entries, largest difference of a coefficient `1.1e-16` |
+| time of `evolve_annihilator` at 20 modes, 3 steps, `r_max = 2` | 0.03 s in place of 1.9 s |
+| the same with `r_max = 3`, 1 step | 0.02 s in both versions |
+| time of `compile_step` at the settled size (4,327 terms) | 0.86 to 0.99 s in five runs, in place of 5.2 s |
+| time of `compile_step` at `l_max = 2`, `N_r = 5` (56,637 terms) | 9.9 s (131 s for the previous version in `efficiency.md`, on another machine) |
+
+- The time of `compile_step` is below the limit of 1 s by a small margin only, and it exceeds the limit if other programs run at the same time.
+- The number of products and the error are not changed.
+
+**Item 6, criterion not met.** The number of reduced coefficients of the blocks `B_{n L M}(t)` is computed in `scripts/count_pair_blocks.py`, and the counts are in `data/explore_pair_blocks_coupled.csv`. The coefficients of the ranks 2, 3, and 4 are coupled to the angular momentum `L` of the block, and they are compared with the amplitudes of
+the state of four nucleons with total angular momentum zero. The second comparison also couples both to isospin zero. The table contains the number of coefficients divided by the number of amplitudes. The criterion was a ratio of at most 10 at `l_max = 2`.
+
+| `l_max` | `N_r` | without coupling | coupled to `L` | coefficients | amplitudes | coupled to `L` and `T = 0` | the same for one block with `L = 0` |
+|---|---|---|---|---|---|---|---|
+| 0 | 5 | 151 | 151 | 15,125 | 100 | 142 | 28 |
+| 0 | 8 | 549 | 549 | 430,592 | 784 | 573 | 72 |
+| 1 | 3 | 2,603 | 1,142 | 185,058 | 162 | 1,044 | 71 |
+| 1 | 5 | 11,746 | 5,055 | 6,824,375 | 1,350 | 5,324 | 215 |
+| 2 | 3 | 36,348 | 15,391 | 15,098,859 | 981 | 15,594 | 392 |
+| 2 | 4 | 85,947 | 35,970 | 114,385,280 | 3,180 | 38,839 | 729 |
+| 2 | 5 | 167,658 | 69,542 | 549,384,250 | 7,900 | 77,782 | 1,166 |
+
+- The coupling to `L` decreases the ratio by a factor of 2.3 to 2.4 for `l_max = 1` and 2, since the state is reduced by the same symmetry. The coupling to the isospin does not decrease it further in most cases.
+- The ratio increases with `N_r` and `l_max`. The smallest ratio with both couplings in the file is 20 (`l_max = 0`, `N_r = 2`), where the state has one amplitude.
+- One block with `L = 0` has 392 to 1,166 times the number of amplitudes at `l_max = 2` and `N_r = 3` to 5. Therefore, a smaller number of blocks, for example with operators that contain the wavefunction of the deuteron, is not sufficient. Without the rank 4 the ratio of all blocks is 106 to 187 at these sizes.
+- These are numbers without a cutoff on the coefficients. The effect of a cutoff on the coupled coefficients was not measured for `l_max > 0`. For `l_max = 0` the coupling to `L` has no effect, and the data in `data/explore_pair_blocks.csv` apply. With 8 radii, 31,133 coefficients (40 times the number of amplitudes) give an error of 3 percent of the connected correlator.
+- Checks. The counts without coupling are equal to the numbers of nonzero coefficients of the evolved blocks for `l_max = 0` with `N_r = 5, 8, 12`. For `l_max = 1` the evolved blocks have up to 5 percent fewer nonzero coefficients per rank, since some states with `M = 0` do not contain the angular momentum of the block. The numbers of multiplets are compared with
+  the kernels of the raising operators of the angular momentum and of the isospin at small sizes, and the amplitudes with `scripts/count_four_nucleons.py`.
+
+**Consequence (proposal, not decided).** The fast engine for the blocks (item A2 (c) of the review) was conditional on this count and is not written. The decision D3 of 2026-12-25 to continue the operators with `c^dag` was made before this count. It is proposed to end this work, and D3 remains in effect until Anthony decides. The change of `evolve_annihilator` and `compile_step` is kept in either case.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted

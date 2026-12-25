@@ -85,49 +85,91 @@ class TermAction(NamedTuple):
     table: dict         # bits on the support -> list of (new bits, mask of the sign, coefficient)
 
 
+@lru_cache(maxsize=None)
+def _entries(m, cre, ann):
+    """The entries of local_action as arrays (code, new code, coefficients), with the first entry of every code."""
+    action = local_action(m, cre, ann)
+    old = [code for code, images in enumerate(action) for _ in images]
+    new = [k for images in action for k, _ in images]
+    return old, new, np.array([x for images in action for _, x in images]), np.cumsum([0] + [len(x) for x in action]).tolist()
+
+
+@lru_cache(maxsize=None)
+def _coefficients(m, cre, ann, theta):
+    """The coefficients of _entries at the angle theta, and the codes that are changed."""
+    old, new, coef, start = _entries(m, cre, ann)
+    y = (coef @ angle_functions(theta, cre == ann)).tolist()
+    changed = [c for c in range(4**m) if start[c + 1] - start[c] != 1 or new[start[c]] != c or y[start[c]] != 1]
+    return y, changed
+
+
+def _mode_bits(modes, n_modes):
+    """Bits of every local code on the given modes, and the mask of the modes below its odd operators."""
+    bits, odd = [0], [0]
+    for j in modes[::-1]:           # the first mode is the last digit of the code
+        b = (0, 1 << j, 1 << j + n_modes, 1 << j | 1 << j + n_modes)
+        x = (0, (1 << j) - 1, (1 << j) - 1, 0)
+        bits, odd = [u | v for u in bits for v in b], [u ^ v for u in odd for v in x]
+    return bits, odd
+
+
+def _masks(modes, n_modes, cre, ann):
+    """New bits and masks of the sign for the entries of _entries, and the bits of all codes."""
+    old, new, _, _ = _entries(len(modes), cre, ann)
+    bits, odd = _mode_bits(modes, n_modes)
+    others = ~sum(1 << j for j in modes) & (1 << n_modes) - 1
+    return [bits[k] for k in new], [(odd[c] ^ odd[k]) & others for c, k in zip(old, new)], bits
+
+
 def compile_term(term, tau, n_modes):
-    """Map of the products under exp(-i tau h) for the Hermitian term h."""
-    modes = sorted(set(term.cre + term.ann))
+    """Map of the products under exp(-i tau h) for the Hermitian term h.
+
+    The entries for the positions of the modes and the coefficients at each angle are stored and used again.
+    """
+    modes = tuple(sorted(set(term.cre + term.ann)))
     pos = {j: k for k, j in enumerate(modes)}
-    m = len(modes)
-    action = local_action(m, tuple(pos[j] for j in term.cre), tuple(pos[j] for j in term.ann))
-    f = angle_functions(term.coef*tau, term.diagonal)
-    support = sum(1 << j | 1 << j + n_modes for j in modes)
-    below = [(1 << j) - 1 for j in modes]
-    bits, odd = [], []
-    for code in range(4**m):
-        ops = [code >> 2*k & 3 for k in range(m)]
-        bits.append(sum((o & 1) << j | (o >> 1) << j + n_modes for o, j in zip(ops, modes)))
-        x = 0
-        for o, b in zip(ops, below):
-            if o in (1, 2):
-                x ^= b
-        odd.append(x)
-    others = ~sum(1 << j for j in modes)
-    table = {}
-    for code, images in enumerate(action):
-        new = [(bits[k], (odd[code] ^ odd[k]) & others & (1 << n_modes) - 1, complex(coef @ f))
-               for k, coef in images]
-        if len(new) != 1 or new[0][0] != bits[code] or new[0][2] != 1:
-            table[bits[code]] = new
-    return TermAction(support, table)
+    cre, ann = tuple(pos[j] for j in term.cre), tuple(pos[j] for j in term.ann)
+    start = _entries(len(modes), cre, ann)[3]
+    y, changed = _coefficients(len(modes), cre, ann, term.coef*tau)
+    new, masks, bits = _masks(modes, n_modes, cre, ann)
+    entries = list(zip(new, masks, y))
+    return TermAction(bits[-1], {bits[c]: entries[start[c]:start[c + 1]] for c in changed})
 
 
 def compile_step(factors, n_modes):
-    """The Trotter step, given as pairs (list of terms, time) by trotter_terms, in this basis."""
-    return [[compile_term(t, tau, n_modes) for t in terms] for terms, tau in factors]
+    """The Trotter step, given as pairs (list of terms, time) by trotter_terms, in this basis.
+
+    The symmetric step contains most terms twice with the same time, and these terms share one table.
+    """
+    tables = {}
+
+    def table(t, tau):
+        key = (t.cre, t.ann, t.coef*tau)
+        if key not in tables:
+            tables[key] = compile_term(t, tau, n_modes)
+        return tables[key]
+    return [[table(t, tau) for t in terms] for terms, tau in factors]
 
 
-def apply_term(op, action, n_modes):
-    """Apply U^dag O U in place. Return the number of products that are changed."""
+def apply_term(op, action, n_modes, r_max=None):
+    """Apply U^dag O U in place. Return the number of products that are changed.
+
+    Products with more than r_max operators c are not created. A factor conserves the particle number and leaves the vacuum
+    invariant, so that no product is mapped to products with fewer operators c. Therefore, the coefficients of the products with at most r_max
+    operators c are exact.
+    """
     support, table = action
     changed = [k for k in op if k & support and k & support in table]
     taken = [(k, op.pop(k)) for k in changed]
+    low = (1 << n_modes) - 1
     for k, x in taken:
         inside = k & support
         outside = k ^ inside
         odd = outside ^ outside >> n_modes
+        room = None if r_max is None else r_max - (outside & low).bit_count()
         for new, mask, y in table[inside]:
+            if room is not None and (new & low).bit_count() > room:
+                continue
             key = outside | new
             y = -x*y if (odd & mask).bit_count() & 1 else x*y
             if key in op:
