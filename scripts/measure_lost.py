@@ -16,7 +16,7 @@ With a_s the amplitudes <0| dO |pair> of the monomials removed in step s and v t
 
 max_err    largest error of the correlator up to t
 direct     largest |sum_s a_s . v| up to t. This is the record of the plan, the error without the later evolution
-bound      sum_s |a_s|. It is an upper bound of the error if the cutoff is applied only between factors
+bound      sum_s |a_s|. It is an upper bound of the error if the cutoff is applied only at the end of a step
 rss        (sum_s |a_s|^2)^(1/2)
 rest       largest |sum_s a_s . U^(t-s) v - error| up to t, where U is the exact step of the pair. This is the part of
            the error that the recorded amplitudes do not contain

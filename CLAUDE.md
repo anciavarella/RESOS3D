@@ -13,7 +13,7 @@ milestone (Stage 6, `writeup/milestone_note.tex`), the exact reference and the e
 pion exchange (Stage 7, `writeup/ope_estimator_note.tex`), the propagation with one pion
 exchange (Stage 8), the results with one pion exchange (Stage 9,
 `writeup/ope_results_note.tex`), the exact reference for three nucleons (Stage 10), the estimator for neutron-deuteron scattering (Stage 12, `writeup/nd_estimator_note.tex`), the results in its quartet
-channel (Stage 13, `writeup/nd_results_note.tex`), the propagation of the triton (Stage 11), the fast engine for Majorana monomials with the scan of its truncation rules (Stage 14), and the truncation record for the vacuum sector with the extension of correlators in time (Stage 15). Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
+channel (Stage 13, `writeup/nd_results_note.tex`), the propagation of the triton (Stage 11), the fast engine for Majorana monomials with the scan of its truncation rules (Stage 14), and the truncation record for the vacuum sector with the extension of correlators in time (Stage 15). The results of the Majorana propagation are in `writeup/majorana_note.tex`. Read `PLAN.md` before any work, and follow its rules for cloud sessions. Add
 further commands to the list below when they are introduced. Each open decision below is settled
 with Anthony at the stage that `PLAN.md` assigns to it, and a session does not choose for him.
 
@@ -39,6 +39,7 @@ All commands are run from the root of the repository.
 - `python scripts/measure_rows.py error L_MAX N_R [options]`, `python scripts/measure_rows.py scan L_MAX N_R --rules NAME ... --deltas DELTA ...`, and
   `python scripts/measure_rows.py speed L_MAX N_R [options]` measure the Majorana propagation with the engine `rlm3d/prop_rows.py` and append to
   `data/stage14_error.csv` and `data/stage14_speed.csv` (`--help` lists the rules of the truncation). The part `ratio` prints the number of rows for an error of 0.01.
+- `python scripts/plot_majorana.py` draws the figures of `writeup/majorana_note.tex` from the data of Stages 14 and 15 and does not overwrite existing files.
 - `python scripts/measure_lost.py run [--seconds S] [--processes N]` repeats the runs of Stage 14 at `l_max = 0` with the record of the removed vacuum amplitudes and appends to `data/stage15_lost.csv` (about 25 minutes with 3 processes). The part `check` does this for 1S0 and for `l_max = 1` and appends to `data/stage15_lost_check.csv` (about 7 minutes). The part `summary [--check]` prints the comparison with the error.
 - `python scripts/extend_correlators.py PART T_MAX ...` with `nn` or `nd` extends exact correlators from `T_MAX` and appends the scattering observables to `data/stage15_extend_nn.csv` or `data/stage15_extend_nd.csv`. The part `compute` writes the two-nucleon spectra, and `summary` prints the tables.
 - `python scripts/milestone.py PART` with `phase SET`, `time`, `cm`, `omega0`, or `engine` computes the

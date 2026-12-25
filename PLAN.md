@@ -1966,7 +1966,7 @@ The amplitudes for each pair were added to the plan, since they give the followi
 **Identity.** Every factor maps the vacuum to itself and conserves the number of nucleons. Therefore, an operator `dO` that is removed between two factors changes the later correlators only by `<0| dO |pair>`, which vanishes for `u` different from `A`. Two statements follow for a cutoff at the end of a step.
 
 - The error is `sum_s a_s . U^(t-s) v` with the exact Trotter step `U` of the pair. The two sides agree to `6e-14` for all 130 entries with this rule. The evaluation requires the exact evolution of the pair, so that it is a check and not a practical estimate.
-- The sum of the norms `|a_s|` is an upper bound of the error. It requires no evolution, and it also holds for a cutoff after every factor.
+- The sum of the norms `|a_s|` is an upper bound of the error. It requires no evolution. (Corrected on 2026-12-25) For a cutoff after every factor it is not a strict bound, since the amplitudes of one step are added before the norm is taken. A strict bound would require the norm for each factor.
 
 For a removal after a rotation the statements are approximate, since a single rotation does not conserve the number of nucleons. The part of the error that the recorded amplitudes do not contain has a median of 6.5 percent of the error over all entries.
 
@@ -2148,6 +2148,10 @@ The operators with the wavefunction of the deuteron were not tested at `a = 1.5 
 precise scattering length. Its correlators are not affected and can be used to test the propagation.
 
 **Decision of Anthony (2026-12-25).** The work on the scattering length of two deuterons in the exact reference ends here. The exact correlators are kept as the reference for the propagation.
+
+## Note on the Majorana propagation (2026-12-25)
+
+`writeup/majorana_note.tex` contains the results of Stages 3, 11, 14, and 15 on the Majorana propagation, with figures from `scripts/plot_majorana.py`. No new propagation was performed for it. The exact cap at the end of a step alone was not scanned at 12 and 20 modes, and the note states this.
 
 ## After the milestone (not planned in detail)
 
