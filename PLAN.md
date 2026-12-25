@@ -2153,6 +2153,68 @@ precise scattering length. Its correlators are not affected and can be used to t
 
 `writeup/majorana_note.tex` contains the results of Stages 3, 11, 14, and 15 on the Majorana propagation, with figures from `scripts/plot_majorana.py`. No new propagation was performed for it. The exact cap at the end of a step alone was not scanned at 12 and 20 modes, and the note states this.
 
+## Replacement of removed monomials by a mean field (exploratory, 2026-12-25)
+
+Anthony proposed to replace the monomials that the truncation of the Majorana propagation removes by shorter monomials with a mean field, in place of their deletion. The rules are in `rlm3d/prop_mean_field.py`, with a reference that uses dictionaries and tests in `tests/test_prop_mean_field.py`.
+The measurements are in `data/explore_mean_field.csv` (`scripts/measure_mean_field.py`). `rlm3d/prop_rows.py` was not changed.
+
+**Identity.** A mode `k` with both Majorana operators contributes `Z_k = 1 - 2 n_k`, and `<0| Z_k = <0|`. Therefore, the mean field of the vacuum replaces `Z_k` by 1 and decreases the length by two. The deletion corresponds to `Z_k = 0`. Let `V` be the product of the rotations of the current factor that are not yet applied. The replacement is exact if
+no monomial of `V` has a single operator of the mode `k`, and in particular for all modes at the end of a factor. For the other modes, `<0| V^dag S = <0| V^dag prod_j exp(-2 i theta_j Gamma_j)`, where `S` is the product of the removed `Z_k` and `j` runs over the monomials of `V` that anticommute with `S`.
+
+**Rules.** The first five act only on the monomials that `delta` or `k_max` selects.
+
+- `mean`: every `Z_k` is replaced by `1 - 2 f`, with `f = 0` for the vacuum. `first`: the first order in `Z_k - (1 - 2 f)` is kept.
+- `rotated`: `mean` with the correction above to first order in the sines of the angles.
+- `merge`: `mean`, and `gamma_{2j+1}` is replaced by `-i gamma_{2j}`, since the two are equal on `<0|` up to this phase.
+- `paired`: `Z_k` is removed from every changed monomial wherever this is exact. `all`: the same with the replacement of `gamma_{2j+1}`. Without a cutoff both are exact to `1e-11` (both channels, `l_max = 0` and 1, and three nucleons).
+
+All runs use 3S1, `a = 2 fm`, `omega = 4 MeV`, and `dt = 0.005 MeV^-1` unless stated otherwise. The cap `u <= A` is applied at the end of every factor, which is exact. The tables give the largest error up to `T = 1 MeV^-1` with the mean number of rows in parentheses.
+
+| rule | `delta` | 8 modes | 12 modes | 20 modes |
+|---|---|---|---|---|
+| deletion | `1e-4` | 0.87 (820) | 1.8 (1.6e3) | 0.91 (2.1e3) |
+| `mean` | `1e-4` | 0.0014 (820) | 0.0013 (3.0e3) | 0.014 (3.4e3) |
+| `first` | `1e-4` | 0.0004 (790) | 0.0027 (3.2e3) | 0.0084 (4.7e3) |
+| `rotated` | `1e-4` | 0.0005 (820) | 0.0014 (3.0e3) | 0.014 (3.4e3) |
+| `merge` | `1e-4` | 0.0013 (880) | 0.0050 (3.9e3) | 0.0040 (5.3e3) |
+| `k_max = 4`, deletion | `1e-5` | 2.0 (110) | 1.6 (390) | 1.8 (1.5e3) |
+| `k_max = 4`, `mean` | `1e-5` | 0.0009 (110) | 0.0003 (390) | 0.0007 (1.5e3) |
+| `k_max = 2`, `mean` | `1e-5` | 0.0012 (16) | 0.0008 (36) | 0.0006 (99) |
+| `paired` with `mean` | `1e-5` | 5e-7 (16) | 9e-7 (36) | 2e-4 (99) |
+| `all` | `1e-5` | 3e-4 (4) | 2e-4 (9) | 2e-4 (25) |
+
+- The replacement reduces the error of the deletion by a factor of 60 to 5000 in this table at an equal `delta` or `k_max`, with up to 2.5 times as many rows for the cutoff `delta` and an equal number for `k_max`. The rules of Stage 14 did not reach an error of 0.01 at 20 modes. At `l_max = 1` the factor is 10 to 400.
+- For 1S0 (8 and 12 modes) with `delta = 1e-4` the error decreases from 1.4 and 2.2 to 0.002 and 0.003.
+- `first` has no consistent advantage over `mean`. `rotated` decreases the error by up to a factor of about 2 in most cases, by a factor of 170 for `k_max = 6` at 8 modes, and has no effect with `delta = 1e-4` at 12 and 20 modes, where the error of the cutoff dominates.
+- Every `f` between 0.001 and 0.4 is less accurate than the vacuum. With `mean` and `delta = 1e-4` at 12 modes the error is 0.012, 0.094, and 0.54 for `f = 0.001`, 0.01, and 0.05.
+- A larger `k_max` does not decrease the error of `mean` systematically (0.0012, 0.0009, 0.0028, and 0.0010 for `k_max = 2`, 4, 6, and 8 at 8 modes).
+
+**`l_max = 1`.** At 16 modes (`N_r = 1`) the replacements within a factor have a larger error. For `k_max = 2` and `delta = 1e-6` it is 0.19, 0.099, and 0.051 at `T = 1 MeV^-1` for `dt = 0.005`, 0.0025, and `0.00125 MeV^-1`, and for `k_max = 4` it is 0.11, 0.055, and 0.028. It is linear in `dt`, also at 12 modes. `rotated` decreases it by 20 to 40 percent.
+`paired`, which replaces only where this is exact, has an error of `7e-6` for `delta = 1e-5`. With `mean` and `delta = 1e-4` the run at 16 modes was stopped by the limit of the time at `t = 0.145 MeV^-1`. At the settled size (80 modes) the results up to `t = 0.1 MeV^-1` are as follows.
+
+| rule | `delta` | error | mean rows |
+|---|---|---|---|
+| deletion | `1e-4` | 0.78 | 2.6e3 |
+| `k_max = 4`, deletion | `1e-5` | 1.0 | 5.4e3 |
+| `mean` | `1e-4` | 0.0099 | 1.7e3 |
+| `rotated` | `1e-4` | 0.0076 | 1.7e3 |
+| `k_max = 4`, `mean` | `1e-5` | 0.0055 | 4.5e3 |
+| `k_max = 2`, `mean` | `1e-4` | 0.010 | 230 |
+| `paired` with `mean` | `1e-5` | 5e-5 | 360 |
+| `all` | `1e-5` | 8e-4 | 96 |
+
+The runs with `mean`, `rotated`, `merge`, and `k_max = 4` ended at `t = 0.115` to `0.15 MeV^-1` at the limit of 240 s. The others reached the last time of this scan, `0.2 MeV^-1`.
+
+**Interpretation.** For fixed unpaired operators, all monomials that differ only by operators `Z_k` have the same action on `<0|` up to a sign. After all `Z_k` are replaced, `2^A` monomials for each amplitude of the state of `A` nucleons are left, and one after the unpaired operators are merged. This is the number of rows of `paired` and `all`, which are therefore the
+evolution of the state, as the basis of Stage 5. The other rules lie between the deletion and this evolution. They store 20 to 160 rows for each amplitude of the pair at an error of 0.01, and the rules with the fewest rows at a given error are those that replace the most monomials. No rule with a controlled error stores fewer coefficients than the state.
+
+**Criterion of item 3.** The criterion was `R <= 100` at `N_r = 5` without an increase from `N_r = 3`. `paired`, `all`, and `k_max = 2` with `mean` meet it with `R` of 4, 1, and 4, and they store the state. For `k_max = 4` with `mean`, `R` increases from 43 to 60, for `merge` from 38 to 78, and for `first` from 112 to 162. For `mean` with `delta` alone it is 52
+at `N_r = 3` and larger than 130 at `N_r = 5`. These rules do not meet it.
+
+**Truncation record.** The record `direct` of Stage 15 is not valid for these rules. The amplitudes `<0| dO |pair>` of a replacement with the vacuum vanish, so that the record contains only the deleted monomials. It is zero or below `1e-5` in most of the runs with errors of 0.001 to 0.2. The error of a replacement within a factor has no record at present.
+
+**Limits.** Only the correlator of two nucleons was compared. For three nucleons only the exact replacements were tested. Runs at 12 and 20 modes with `delta = 1e-5` and `mean` ended at the limit of the time before `T`. The rows are those at the ends of the steps, and the largest number within a step is up to 4 times larger for the rules with `delta` at `l_max = 0` and up to 11 times larger at 16 modes.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
