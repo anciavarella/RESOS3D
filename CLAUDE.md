@@ -274,7 +274,7 @@ These points follow from the goals above and constrain any implementation.
   `dt^2` from `dt = 0.0025` and `0.00125 MeV^-1`. The largest size is `a = 1 fm`, `N_r = 10`, and
   `l_max = 2`. The phase shifts are obtained with the exact reference.
 - Propagation and references. The method under study is Heisenberg propagation of `O(t)` as a sum
-  of Majorana monomials, without any vacuum-aware pruning. In the single-mode basis
+  of Majorana monomials. Vacuum-aware pruning is allowed (changed on 2026-12-25, see "Vacuum-aware pruning" below). In the single-mode basis
   `{c, c^dag, n, 1-n}`, every product that contains `c^dag` or `n` on some mode gives zero in
   `<0| O(t) O^dag |0>` at all later times and can be dropped exactly after each Trotter step. The
   propagation with this pruning is the Schrodinger evolution of the bra `<0| O` in the Fock basis.
@@ -308,6 +308,9 @@ These points follow from the goals above and constrain any implementation.
   result. It does not bound the error of the vacuum correlator, so the comparison with the exact
   reference is the error measure. The branch coefficient is `sin 2 theta ~ dt/(m a^2)`, so `delta`
   and `dt` are scanned together.
+- Vacuum-aware pruning (2026-12-25, `PLAN.md`, "Results of Stage 15", decision D1). Truncation rules of the Majorana propagation may use the vacuum. The cap `u <= A` at the end of a Trotter step is part
+  of the method, where `u` is the number of modes that carry one of their two Majorana operators and `A` is the number of nucleons (`u_step` in `rlm3d/prop_rows.py`). It is exact for the vacuum correlators, since every factor
+  conserves the number of nucleons. A cap on `u` within a step (`u_max`) is not exact, and its error is reported like that of the other truncations. The dictionary engine `rlm3d/prop_dict.py` contains no pruning that uses the vacuum and remains the reference.
 
 - Language (2026-12-22). The code is custom Python, with Numba kernels for the fast engine. No
   existing propagation package is used.
@@ -368,7 +371,5 @@ Each of these is settled with Anthony at the stage named, and the outcome is rec
   confirms this with up to 1e6 rows (`PLAN.md`, "Results of Stage 14").
 - Position of the truncation in the Majorana propagation (after a factor or after a rotation). The
   numbers are in `PLAN.md`, "Results of Stage 3". In Stage 14 the position does not change the number of rows at equal error, and the proposal is the rotation.
-- Cap on the number of modes with one Majorana operator (`PLAN.md`, "Results of Stage 14", decision D1). This rule uses the vacuum, and the method is defined
-  without vacuum-aware pruning. It was measured as a labelled variant and reduces the number of rows by factors of 3 to 10, without a change of the time at which the error is of order one.
 - Further work on the path propagation (`PLAN.md`, "Analysis of the propagation results and plan of improvements"). Items 4 and 5 are completed (`PLAN.md`, "Results of Stage 15"). The record of the removed vacuum amplitudes is within a factor of 3 of the error for 86 percent of the entries, and its use is a proposal.
-  The extension of the correlators in time does not replace the evolution to 3 to 4 MeV^-1. The cap `u <= A` at the end of a step is exact for the vacuum correlators, which is relevant for D1. The decisions D3 and D4 are open.
+  The extension of the correlators in time does not replace the evolution to 3 to 4 MeV^-1. The cap `u <= A` at the end of a step is a settled decision (D1). The decisions D3 and D4 are open.

@@ -66,7 +66,7 @@ Each session updates the line of its stage on its branch.
 - Stage 11 (triton with the propagation). Completed on 2026-12-23 on the branch `stage-11-triton-propagation` (section "Results of Stage 11"). This branch also corrects the tuning of `D(r_n)` in
   Stages 10 and 12 (section "Correction of the three-body tuning").
 - Stage 14 (fast engine for Majorana monomials and scan of the truncation rules). Code, tests, and measurements completed on 2026-12-24 on the branch `claude/clever-keller-5ypnbt` (section "Results of Stage 14").
-  The criterion of the scan is not met. The decision on the cap on `u` (D1) is open.
+  The criterion of the scan is not met. The cap `u <= A` at the end of a step was admitted on 2026-12-25 (D1).
 - Stage 15 (truncation record for the vacuum sector and extension of the correlators in time). Code, tests, and measurements completed on 2026-12-25 on the branch `claude/clever-keller-5ypnbt`. The criterion of item 4 is met, and that of item 5 is not met (section "Results of Stage 15").
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -1822,7 +1822,7 @@ The statement for a rotated frame is an argument, and the number of monomials ab
 
 **Decisions for Anthony (open).** The items of the plan depend on them as listed.
 
-- D1. Whether a truncation rule that uses the vacuum (the cap on `u`) is admitted in the study of the Majorana propagation as a labelled variant. `CLAUDE.md` defines the method "without any vacuum-aware pruning". Open. The cap was measured in Stage 14 as a labelled variant.
+- D1. Whether a truncation rule that uses the vacuum (the cap on `u`) is admitted in the study of the Majorana propagation as a labelled variant. `CLAUDE.md` defines the method "without any vacuum-aware pruning". The cap was measured in Stage 14 as a labelled variant. Decided by Anthony on 2026-12-25: vacuum-aware pruning is allowed, and the cap `u <= A` at the end of a step is part of the method. `CLAUDE.md` was changed accordingly.
 - D2. Whether a fast engine for Majorana monomials is added to the repository as a stage. "Results of Stage 5" states that the dictionary engine is sufficient to document the failure. Anthony started items 1 and 3 on 2026-12-24 (Stage 14).
 - D3. Whether the operators with `c^dag` (products of separately evolved operators) are continued. Their result at the settled `epsilon` is negative.
 - D4. Operators that contain the wavefunction of the deuteron (the proposal of "Exact reference for two deuterons"). No item of the plan depends on it.
@@ -1868,7 +1868,7 @@ Items 1 and 3 of the plan above. The work was done on the branch `claude/clever-
 A new monomial that a rule removes is counted in the record and is not stored. A removed row remains in the arrays until the next compaction and is used again if its monomial is created again. The kernels use one thread. The memory is about 80 bytes for each row of the capacity, which is 2 to 8 times the number of stored rows.
 
 **Rules.** `delta` and `k_max` are applied after every rotation, after every factor, or at the end of a step (`cut`). `delta_inner` is a second cutoff after every rotation for the last two positions. `u` is the number of modes that carry one of their two Majorana operators. `u_max` is a cap on `u` at the creation of a monomial,
-and `u_step` is a cap at the end of a step. Only the monomials with `u = A` contribute to the vacuum correlator, so that the caps use the vacuum. They are a labelled variant, and the decision D1 is open.
+and `u_step` is a cap at the end of a step. Only the monomials with `u = A` contribute to the vacuum correlator, so that the caps use the vacuum. They were measured as a labelled variant, and the cap at the end of a step was admitted on 2026-12-25 (D1).
 
 **Tests.** The engine agrees with `prop_dict.propagate` in 10 cases with the cutoff, the length cap, and both positions, up to the settled size (correlator and operator to `1e-12`, and equal final rows, peak rows, removed rows, and removed weight). Without truncation it agrees with the exact Trotter evolution of the pair
 for both channels at 8 modes (`1e-11`). The caps on `u`, the position at the end of a step, and the inner cutoff agree with `rotate` and `truncate` of the dictionary engine with the same rule. The result does not depend on the capacity of the arrays or on the points at which a kernel returns. All 308 tests of the repository pass.
@@ -1967,7 +1967,7 @@ The amplitudes for each pair were added to the plan, since they give the followi
 
 For a removal after a rotation the statements are approximate, since a single rotation does not conserve the number of nucleons. The part of the error that the recorded amplitudes do not contain has a median of 6.5 percent of the error over all entries.
 
-**Exact cap.** It follows that the removal of all monomials with `u > A` at the end of a step does not change the correlator at any later time. Without another cutoff the error of this rule is below `1e-11` at 8 modes. The cap within a step is not exact. The cap at the end of a step still uses the vacuum, so that the decision D1 remains open.
+**Exact cap.** It follows that the removal of all monomials with `u > A` at the end of a step does not change the correlator at any later time. Without another cutoff the error of this rule is below `1e-11` at 8 modes. The cap within a step is not exact. The cap at the end of a step uses the vacuum, and it was admitted on 2026-12-25 (D1).
 
 **Comparison with the error.** The runs of Stage 14 at `l_max = 0` were repeated with a limit of 60 s for each run. 2754 of the 2951 entries (size, rule, and time) were reached. The 197 missing entries are the later times of 55 expensive runs at 12 and 20 modes. The correlators agree with the file of Stage 14 to its eight decimals.
 The table gives the fraction of the entries for which a record is within a factor of 3 of the largest error up to `t`, and the median of the ratio of the record to the error. `hs` is the square root of the removed Hilbert-Schmidt weight.
