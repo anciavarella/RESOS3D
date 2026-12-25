@@ -194,12 +194,36 @@ def derivative(sectors, g, x, rank, top, rho):
     return d
 
 
-def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
+def orbital(sectors, amplitudes, rank):
+    """Tensors of sum_j v_j c_j for the dictionary {j: v_j}, with zeros for the larger ranks."""
+    parts = [(v, cluster(sectors, (j,), rank)) for j, v in amplitudes.items()]
+    return {r: sum(v*x[r] for v, x in parts) for r in parts[0][1]}
+
+
+def remove_small(x, delta):
+    """The sparse tensors x without the coefficients with a magnitude below delta."""
+    out = {}
+    for r, v in x.items():
+        v = v.tocsr().copy()
+        v.data[np.abs(v.data) < delta] = 0
+        v.eliminate_zeros()
+        out[r] = v
+    return out
+
+
+def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1, delta=0.0, after_step=None):
     """Amplitudes of <0| c_{modes[0]}(t) c_{modes[1]}(t) ... at the times k every dt, as an array (time, state).
 
     groups contains the sizes of the clusters from left to right, and rank is the largest rank R. If a run diverges, the
     remaining amplitudes are NaN.
+    An entry of modes can also be a dictionary {mode: amplitude}, which stands for the operator of an orbital. This requires groups of one operator.
+    With delta > 0, the coefficients with a magnitude below delta are removed after every step, which requires SparseSectors.
+    after_step(i, y) is called with the tensors of all clusters after the step i.
     """
+    if delta and not sectors.sparse:
+        raise ValueError("the cutoff delta requires SparseSectors")
+    if any(isinstance(m, dict) for m in modes) and set(groups) != {1}:
+        raise ValueError("orbitals require clusters of one operator")
     if field not in FIELDS:
         raise ValueError(f"field has to be one of {FIELDS}")
     if sum(groups) != len(modes):
@@ -209,7 +233,7 @@ def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
     tops = [min(r + sectors.body - 1, n + g) if field != "vacuum" else r for g, n, r in zip(groups, before, ranks)]
     if max(tops) > sectors.n_max:
         raise ValueError(f"the sectors are required up to {max(tops)} nucleons")
-    y = [cluster(sectors, modes[n:n + g], r) for g, n, r in zip(groups, before, ranks)]
+    y = [orbital(sectors, modes[n], r) if isinstance(modes[n], dict) else cluster(sectors, modes[n:n + g], r) for g, n, r in zip(groups, before, ranks)]
 
     def bras(y):
         out = [np.ones(1, complex)]
@@ -245,6 +269,10 @@ def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
         k4 = rhs(add(y, dt, k3))
         for h, k in ((dt/6, k1), (dt/3, k2), (dt/3, k3), (dt/6, k4)):
             y = add(y, h, k)
+        if delta:
+            y = [remove_small(x, delta) for x in y]
+        if after_step is not None:
+            after_step(i + 1, y)
     return out
 
 

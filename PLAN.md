@@ -2361,6 +2361,58 @@ The coefficients become numerous at the same times at which the weight is requir
 **Consequence.** A larger weight increases the time in a systematic way, and at `l_max = 1` the time does not depend systematically on `A` or the number of modes in the tested range. At `l_max = 1` and these couplings, the largest weight that was tested gives 0.07 MeV^-1. The estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`, and a linear extrapolation gives a weight above 100, which is larger than the exact weight `2 A - 1` for all systems considered here. Therefore, a larger weight alone does not give the correlator at this coupling. Since the time is inversely proportional to the energy of a pair, a smaller energy of a pair is required in addition.
 The four nucleons of the source are at one point, which is the case with the largest interaction energy. Sources with separated nucleons and the cutoff `delta` applied during the evolution have not been tested.
 
+## Separated nucleons with a cutoff of the weight and of the coefficients (exploratory, 2026-12-25)
+
+Anthony asked for the test of the preceding section with nucleons that are separated in space. The sources contain pairs of a proton and a neutron with spin up. For `l_max = 0` the pairs are at different radii. For `l_max = 1` they are at the same radius on opposite sides of the origin, in the orbitals `(Y_00 + Y_10)/sqrt(2)` and `(Y_00 - Y_10)/sqrt(2)`. This is the channel `S = 2` for two pairs. The comparison is with four different nucleons in one orbital at the
+same radius. The program is `scripts/measure_separated.py`, the results are in `data/explore_separated.csv`, and the correlators are in `data/explore_separated_*.npz`.
+
+The correlator of separated pairs contains a large part without an interaction between the pairs, which the weight 3 can describe. Therefore, the error is also compared with the difference of the exact correlator and the antisymmetrized product of separately evolved pairs, which is called the contribution of the interaction below. The time "10 percent" is the largest time up to which the error is below 0.1 times the largest value of this contribution up to the same time (or below 0.001).
+
+Times in MeV^-1 for the evolution over the full time, followed by those for the correlator from the squares of the amplitudes. "end" denotes the end of the run (1 and 2 MeV^-1). The field is `state`, `separate`, or absent (deleted).
+
+| `l_max`, modes | source | weight | field | error below 0.01 | 10 percent |
+|---|---|---|---|---|---|
+| 1, 32 | four in one orbital at 4 fm | 3 | state | 0.075, 0.10 | 0.115, 0.19 |
+| 1, 32 | four in one orbital at 4 fm | 5 | state | 0.11, 0.20 | 0.19, 0.29 |
+| 1, 32 | pairs on opposite sides at 4 fm | 3 | deleted | 0.035, 0.05 | 0.035, 0.07 |
+| 1, 32 | pairs on opposite sides at 4 fm | 3 | state | 0.12, 0.18 | 0.135, 0.21 |
+| 1, 32 | pairs on opposite sides at 4 fm | 3 | separate | 0.12, 0.18 | 0.135, 0.21 |
+| 1, 32 | pairs on opposite sides at 4 fm | 5 | deleted | 0.16, 0.26 | 0.19, 0.34 |
+| 1, 32 | pairs on opposite sides at 4 fm | 5 | state | 0.19, 0.32 | 0.215, 0.41 |
+| 1, 32 | pairs on opposite sides at 4 fm | 5 | separate | 0.215, 0.40 | 0.225, 0.43 |
+| 1, 48 | pairs on opposite sides at 6 fm | 3 | state | 0.165, 0.34 | 0.33, 0.42 |
+| 1, 48 | pairs on opposite sides at 6 fm | 3 | separate | 0.165, 0.34 | 0.32, 0.42 |
+| 0, 24 | four at 6 fm | 3 | state | 0.32, 0.52 | 0.33, 0.56 |
+| 0, 24 | four at 6 fm | 5 | state | 0.665, 0.70 | 0.675, 0.71 |
+| 0, 24 | pairs at 2 and 10 fm | 3 | state | 0.67, 1.01 | 0.315, 1.06 |
+| 0, 24 | pairs at 2 and 10 fm | 3 | separate | 0.585, 0.81 | 0.36, 0.85 |
+| 0, 24 | pairs at 2 and 10 fm | 5 | state | end, end | end, end |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 3 | deleted | 0.31, 0.56 | 0.23, 0.24 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 3 | state | 0.58, 0.60 | 0.24, 1.34 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 3 | separate | 0.30, 0.58 | 0.24, 0.58 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 5 | deleted | 0.60, 1.08 | 0.68, 1.38 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 5 | state | end, 1.44 | end, end |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 5 | separate | 0.82, 1.24 | end, end |
+
+- The separation increases the time with an error below 0.01 by a factor of 1.6 to 2 at the same radius for `l_max = 1`. A larger radius increases it further. For `l_max = 1` this also contains the smaller energy of a pair at a larger radius.
+- For `l_max = 0`, the weight 5 with the field gives the correlator of three pairs up to `T = 1 MeV^-1` with an error below 0.01 and below 10 percent of the contribution of the interaction. The exact weight for six nucleons is 11. This time is the one that the estimator uses with `epsilon = 4 MeV`.
+- For `l_max = 1` the largest time is 0.4 MeV^-1 with the weight 5 for `A = 4`, for which the exact weight is 7. This is shorter than `T = 1 MeV^-1` by a factor of 2.5.
+- The field `separate` does not require the state of the preceding nucleons. For `l_max = 1` it gives the same times as `state` with the weight 3 and longer ones with the weight 5. For `l_max = 0` it gives shorter times than `state`, and with the weight 5 the correlator of three pairs has an error below 0.01 up to 0.82 MeV^-1 (1.24 MeV^-1 from the squares of the amplitudes).
+- Half the time step gives the same times for 32 modes and the weight 3 within 0.005 MeV^-1. The runs with three pairs use a time step of 0.01 MeV^-1, and the others 0.005 MeV^-1.
+
+**Cutoff `delta` during the evolution.** Coefficients below `delta` were removed after every step of 0.005 MeV^-1. The table contains the time with an error below 0.01 (full time) and the largest number of products with the largest weight in all `c(t)`.
+
+| source | weight | `delta = 0` | 0.0001 | 0.001 | 0.01 |
+|---|---|---|---|---|---|
+| `l_max = 1`, 4 fm, opposite sides | 3 | 0.12, 2096 | 0.12, 2090 | 0.10, 2062 | 0, 604 |
+| `l_max = 1`, 4 fm, opposite sides | 5 | 0.19, 123228 | | 0.04, 86925 | 0, 5247 |
+| `l_max = 0`, 2 and 10 fm | 3 | 0.67, 2772 | 0.66, 2765 | 0.50, 1999 | 0.025, 331 |
+| `l_max = 0`, 2 and 10 fm | 5 | 1.0, 115968 | | 0.395, 23888 | |
+
+The cutoff removes coefficients that are created in one step with a magnitude proportional to the time step, so that they do not increase later. At these sizes it does not reduce the number of products considerably without a loss of accuracy. The numbers without a cutoff for `l_max = 0` with 80 modes are 2.6e7 products with the weight 5 for each `c(t)`, compared with 2.4e9, 1.1e11, and 3.6e12 states of 8, 10, and 12 nucleons.
+
+**Consequence.** Separated nucleons reduce the weight that is required, and the weight 5 with a field is sufficient for `l_max = 0` at the tested sizes. The case `l_max = 0` contains only spherical shells and is not a physical scattering problem. At `l_max = 1` the time is still too short. The product of the operators was evaluated with the state of `A` nucleons in all runs, and the evaluation without it is open.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted

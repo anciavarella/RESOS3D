@@ -155,3 +155,27 @@ def test_number_of_products():
     for r in (1, 2, 3):
         n = sum(sum(x[0] for x in M) - sum(x[0] for x in K) == code[0][0] and sum(x[1] for x in M + K) % 2 == 0 for K in combinations(code, r - 1) for M in combinations(code, r))
         assert products(p, r)[0][-1] == n
+
+
+def test_orbitals_are_linear_combinations():
+    """Two orbitals on opposite sides of the origin are the same determinant as l = 0 and l = 1, and the exact evolution agrees."""
+    p = Params(a=2.0, n_r=1, l_max=1, omega=4.0, c_s=-825.0, c_t=-75.0, n_nucleons=3)
+    S = SparseSectors(hamiltonian_terms(p), p.n_modes, 3)
+    s = 0.5**0.5
+    a = evolve(S, [{0: s, 8: s}, {0: s, 8: -s}, {1: 1.0}], (1,)*3, 3, "vacuum", 0.0025, 4)
+    b = evolve(S, (0, 8, 1), (1,)*3, 3, "vacuum", 0.0025, 4)
+    assert abs(a + b).max() < 1e-8 and abs(a).max() > 0.1
+
+
+def test_cutoff_during_the_evolution():
+    p = Params(a=2.0, n_r=1, l_max=1, omega=4.0, c_s=-825.0, c_t=-75.0, n_nucleons=4)
+    S, modes, counts = SparseSectors(hamiltonian_terms(p), p.n_modes, 4), point_source(p, 4)[0][1], []
+    ref = evolve(S, modes, (1,)*4, 2, "state", 0.0025, 8)
+    errors = []
+    for delta in (0.01, 0.003, 1e-8):
+        psi = evolve(S, modes, (1,)*4, 2, "state", 0.0025, 8, delta=delta, after_step=lambda i, y: counts.append((i, sum(v.nnz for x in y for v in x.values()))))
+        errors.append(abs(psi - ref).max())
+    assert errors[0] > errors[1] > errors[2] and errors[2] < 1e-6
+    assert [i for i, _ in counts] == [*range(1, 9)]*3 and counts[7][1] < counts[15][1] < counts[23][1]
+    with pytest.raises(ValueError):
+        evolve(Sectors(hamiltonian_terms(p), p.n_modes, 4), modes, (1,)*4, 2, "state", 0.0025, 1, delta=0.1)
