@@ -1,0 +1,92 @@
+"""The sources that contain the wavefunction of the deuteron are compared with the propagators of the four nucleons and with the exact bound state."""
+import numpy as np
+import pytest
+
+from rlm3d.basis import HBARC, Params
+from rlm3d.dd_estimator import run
+from rlm3d.exact4b import TwoDeuterons
+from rlm3d.nd_estimator import resolvent
+from rlm3d.pair_coupling import pair_couplings
+from rlm3d.tuning import E_DEUTERON
+
+
+def wave(x, y, z):
+    return np.exp(-(x**2 + y**2 + 2*x*y*z)/50 - 0.04*(x**2 + y**2 - 2*x*y*z))
+
+
+def setup(n_r, l_max):
+    p = Params(a=2.0, n_r=n_r, l_max=l_max, omega=1.0, c_s=0, c_t=0, n_nucleons=4)
+    return p, TwoDeuterons(p, pair_couplings(p, E_DEUTERON))
+
+
+@pytest.mark.parametrize("n_r, l_max", [(3, 1), (2, 2)])
+def test_source_against_the_propagators_of_the_nucleons(n_r, l_max):
+    """For an energy that does not depend on the momentum the source is the product of two propagators applied to the pairs at a point."""
+    p, T = setup(n_r, l_max)
+    F = T.multipoles(wave)
+    kin = HBARC**2/(2*p.m_n)
+    hop = (2*np.eye(n_r) - np.eye(n_r, k=1) - np.eye(n_r, k=-1))/p.a**2
+    levels = [np.linalg.eigh(kin*(hop + np.diag(x*(x + 1)/T.r**2))) for x in range(l_max + 1)]
+    T.set_coupling(np.ones((1, n_r)))
+    want = T.source(F).reshape(T.shape)
+    for t, (a, b, c, d, _) in enumerate(T.T):
+        (ea, ua), (eb, ub), (ec, uc), (ed, ud) = (levels[x] for x in (a, b, c, d))
+        x = np.einsum('ijkm,ia,jb,kc,md->abcd', want[t], ua, ub, uc, ud)
+        x = x/(-5 - ea[:, None, None, None] - ec[:, None])/(-5 - eb[:, None, None] - ed)
+        want[t] = np.einsum('abcd,ia,jb,kc,md->ijkm', x, ua, ub, uc, ud)
+    got = T.deuteron_source(F, T.deuterons(-5.0, kinetic=False, normalize=False))
+    assert np.allclose(got, want.ravel(), atol=1e-12*np.abs(want).max())
+    for x in (T.deuteron_source(F, T.deuterons()),):
+        assert np.allclose(T.project(x, False), x)
+
+
+def pair_hamiltonian(p, T, K):
+    """The Hamiltonian of a proton and a neutron with the angular momentum K without the penalty."""
+    N, l_max = p.n_r, p.l_max
+    kin = HBARC**2/(2*p.m_n)
+    hop = (2*np.eye(N) - np.eye(N, k=1) - np.eye(N, k=-1))/p.a**2
+    h = [kin*(hop + np.diag(x*(x + 1)/T.r**2)) for x in range(l_max + 1)]
+    labels = [(a, b) for a in range(l_max + 1) for b in range(l_max + 1) if (a + b + K) % 2 == 0 and abs(a - b) <= K <= a + b]
+    H, B = np.zeros((len(labels)*N*N,)*2), np.zeros((len(labels)*N*N, N))
+    for q, (a, b) in enumerate(labels):
+        s = slice(q*N*N, (q + 1)*N*N)
+        H[s, s] = np.kron(h[a], np.eye(N)) + np.kron(np.eye(N), h[b])
+        B[s][np.arange(N)*(N + 1), np.arange(N)] = T.g[a, b, K]
+    return labels, H + B @ np.diag(T.c[K]/(4*np.pi*p.a*T.r**2)) @ B.T
+
+
+@pytest.mark.parametrize("K", [0, 1, 2])
+def test_pair_state_contains_the_bound_states(K):
+    """The state with the lowest momentum of the pair consists of states of the deuteron, in contrast to the pair at a point.
+
+    The overlap with the lowest eigenstate alone is smaller, since the wall and l_max mix the momenta of the deuteron."""
+    p, T = setup(10, 6)
+    labels, H = pair_hamiltonian(p, T, K)
+    e, u = np.linalg.eigh(H)
+    kin = HBARC**2/(4*p.m_n)
+    hop = (2*np.eye(p.n_r) - np.eye(p.n_r, k=1) - np.eye(p.n_r, k=-1))/p.a**2
+    f = np.linalg.eigh(kin*(hop + np.diag(K*(K + 1)/T.r**2)))[1][:, 0]/T.r
+    pairs = T.deuterons()
+
+    def bound(x):
+        x = np.concatenate(x)
+        return np.sum((x @ u[:, e < 0])**2)/(x @ x)
+    state = [(pairs[K, a, b] @ f).ravel() for a, b in labels]
+    # the lowest states for K = 0 have a difference of 0.5 MeV and are mixed by l_max
+    assert abs(np.concatenate(state) @ u[:, 0])/np.linalg.norm(np.concatenate(state)) > (0.9 if K == 0 else 0.99)
+    assert bound(state) > 0.99
+    assert bound([(T.g[a, b, K]*np.diag(T.c[K]*f)).ravel() for a, b in labels]) < 0.6
+
+
+def test_recursion_agrees_with_the_matrix():
+    p, T = setup(2, 1)
+    out = run(T, [0.0, 3.0], 2.0, 60, "deuteron")
+    H = np.array([T.apply(e) for e in np.eye(T.dim)])
+    b2, F = HBARC**2/(4*p.m_n*p.omega), []
+    for c in (0.0, 3.0):
+        F.append(T.multipoles(lambda x, y, z, c=c: (np.pi*b2)**-0.75*np.exp(-(x**2 + y**2 + 2*x*y*z)/(8*b2)
+                              - (np.sqrt(np.maximum(x**2 + y**2 - 2*x*y*z, 0)) - c)**2/8)))
+    v = np.array([T.deuteron_source(x, T.deuterons()) for x in F])
+    exact = v @ np.linalg.solve((1 + 3j)*np.eye(T.dim) - H.T, np.array([T.project(x) for x in v]).T)
+    rec = [(out["full_norm"][i], out["full_alpha"][i], out["full_beta"][i], out["full_left"][i]) for i in range(2)]
+    assert np.allclose(np.array([resolvent(c, 1 + 3j) for c in rec]).T, exact, rtol=1e-8)

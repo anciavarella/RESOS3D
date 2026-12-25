@@ -1,5 +1,7 @@
 """LSZ reduction for two deuterons with S = 2 from the correlators of exact4b.py, which are used only as a reference.
 
+With the operators "deuteron" the pair at one point is replaced by the wavefunction of the deuteron with the center at this point (TwoDeuterons.deuterons).
+
 The operator i creates two pairs at the points x and y with the function phi_0s(R) g_i(rho), where R is the center of the pairs and rho their distance.
 D_ij and D0_ij are the correlators at a complex energy with and without the exchange of nucleons between the pairs. With u_i(k) = <g_i|j_0(k rho)>
 the amputated amplitude is
@@ -49,13 +51,17 @@ def _gather(q, rows, out):
 
 
 def recursion(apply, v, rows, values, n_steps):
-    """The coefficients of nd_estimator.lanczos for the sinks (rows, values) of TwoDeuterons.points. apply(x, out) writes H x to out."""
+    """The coefficients of nd_estimator.lanczos for the sinks (rows, values) of TwoDeuterons.points. apply(x, out) writes H x to out.
+
+    With rows = None the sinks are the rows of values with all amplitudes.
+    """
     norm = np.linalg.norm(v)
     q, last, w = v/norm, np.zeros_like(v), np.zeros_like(v)
-    alpha, beta, overlap, b, part = [], [], [], 0.0, np.empty(len(rows))
+    alpha, beta, overlap, b, part = [], [], [], 0.0, None if rows is None else np.empty(len(rows))
     for _ in range(n_steps):
-        _gather(q, rows, part)
-        overlap.append(values @ part)
+        if rows is not None:
+            _gather(q, rows, part)
+        overlap.append(values @ (q if rows is None else part))
         apply(q, w)
         a, b = _update(w, q, last, b)
         alpha.append(a)
@@ -65,8 +71,11 @@ def recursion(apply, v, rows, values, n_steps):
     return norm, np.array(alpha), np.array(beta), np.array(overlap)
 
 
-def run(T, centers, width, n_steps):
-    """The recursions of the full and of the disconnected correlator for the distances centers of the pairs."""
+def run(T, centers, width, n_steps, operators="point"):
+    """The recursions of the full and of the disconnected correlator for the distances centers of the pairs.
+
+    operators is "point" for two pairs at one point each and "deuteron" for the wavefunction of the deuteron.
+    """
     p, b2 = T.p, HBARC**2/(4*T.p.m_n*T.p.omega)
     F_K = []
     for c in centers:
@@ -77,12 +86,16 @@ def run(T, centers, width, n_steps):
     m = p.a*T.r**2
     weight = (2*np.arange(2*p.l_max + 1) + 1)[:, None, None]*np.outer(m, m)
     out = dict(centers=np.array(centers), width=width, overlap=np.einsum('iKxy,jKxy,Kxy->ij', F_K, F_K, weight, optimize=True))
-    rows, values = T.points(F_K)
+    if operators == "point":
+        rows, values = T.points(F_K)
+    else:
+        pairs = T.deuterons()
+        rows, values = None, np.array([T.deuteron_source(F, pairs) for F in F_K])
     for name in ("full", "disc"):
         parts = []
         for x in values:
             v = np.zeros(T.dim)
-            v[rows] = x
+            v[slice(None) if rows is None else rows] = x
             v = T.project(v, name == "full")
             parts.append(recursion(lambda y, out: T.apply(y, name == "disc", out), v, rows, values, n_steps))
         out |= {f"{name}_{q}": np.array([c[k] for c in parts]) for k, q in enumerate(("norm", "alpha", "beta", "left"))}

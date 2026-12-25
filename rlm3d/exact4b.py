@@ -18,6 +18,7 @@ from scipy.special import eval_legendre
 
 from .angular import cg, w3j
 from .basis import HBARC
+from .tuning import E_DEUTERON
 
 FACT = np.array([float(math.factorial(n)) for n in range(150)])
 
@@ -180,6 +181,27 @@ def _csr(rows, cols, vals, n):
     return np.searchsorted(rows[order], np.arange(n + 1)), cols[order], vals[order]
 
 
+@njit(parallel=True, cache=True)
+def _product_state(T, left, right, out):
+    """The state sum_K left_K(l1, l3; n1, n3, q) right_K(l2, l4; n2, n4, q) with both pairs coupled to K, in the basis of T.
+
+    left and right have the index (K, l, l', n, n', q)."""
+    N, nk = left.shape[3], left.shape[0]
+    for t in prange(len(T)):
+        a, b, c, d, L = T[t]
+        for K in range(max(abs(a - c), abs(b - d)), min(a + c, b + d, nk - 1) + 1):
+            if (a + c + K) % 2:
+                continue
+            r = (-1)**(b + L + c + K)*math.sqrt((2*L + 1)*(2*K + 1))*sixj(a, b, L, d, c, K)
+            for n1 in range(N):
+                for n3 in range(N):
+                    for q in range(left.shape[5]):
+                        x = r*left[K, a, c, n1, n3, q]
+                        for n2 in range(N):
+                            for n4 in range(N):
+                                out[t, n1, n2, n3, n4] += x*right[K, b, d, n2, n4, q]
+
+
 class TwoDeuterons:
     """The Hamiltonian with the coupling c[L, n] of 3S1, where the last row is used for the larger L as in dd_propagation.py."""
 
@@ -262,6 +284,44 @@ class TwoDeuterons:
             S = F_K[K]*np.outer(c[K], c[K])*(-1)**K*math.sqrt(2*K + 1)*self.g[b, d, K]/(4*np.pi)
             for j in range(ptr[i], ptr[i + 1]):
                 out[ts[j]][n[:, None], n, n[:, None], n] += v[j]*S
+        return out.ravel()
+
+    def deuterons(self, energy=None, kinetic=True, normalize=True):
+        """The states of two nucleons that replace the pair at one point, with the index (K, l, l', n, n', m) for the pair at the radius r_m.
+
+        The wavefunction of a pair with the total momentum P is (E - H_0)^-1 F applied to the pair at one point, with E = energy + P^2/(4 m), where energy is
+        that of the deuteron and H_0 is the kinetic energy of the two nucleons. This is the wavefunction of the deuteron, since F, the coupling times the amplitude at one point, is a plane wave.
+        Therefore, the coupling does not appear in this state. P^2/(4 m) is diagonal in the
+        eigenstates of the radial lattice for the mass 2 m and the angular momentum K. The penalty is not included. With kinetic=False the energy
+        does not depend on P. With normalize=True every one of these states of the pair has the norm one, since the norm depends on K for a finite l_max.
+        """
+        p, N, l_max, r = self.p, self.p.n_r, self.p.l_max, self.r
+        energy = E_DEUTERON if energy is None else energy
+        kin = HBARC**2/(2*p.m_n)
+        hop = (2*np.eye(N) - np.eye(N, k=1) - np.eye(N, k=-1))/p.a**2
+        one = [np.linalg.eigh(kin*(hop + np.diag(x*(x + 1)/r**2))) for x in range(2*l_max + 1)]
+        out = np.zeros((2*l_max + 1, l_max + 1, l_max + 1, N, N, N))        # first in the eigenstates of H_0 and of P^2
+        for K in range(2*l_max + 1):
+            e, w = one[K][0]/2, one[K][1]                       # the pair has the mass 2 m
+            for a in range(l_max + 1):
+                for b in range(abs(K - a), min(l_max, K + a) + 1):
+                    if (a + b + K) % 2:
+                        continue
+                    (ea, ua), (eb, ub) = one[a], one[b]
+                    x = np.einsum('ni,nj,nq->ijq', ua, ub, w/r[:, None])
+                    x /= energy + (e if kinetic else 0*e) - ea[:, None, None] - eb[None, :, None]
+                    out[K, a, b] = self.g[a, b, K]*x
+            if normalize:
+                out[K] /= np.sqrt(np.sum(out[K]**2, axis=(0, 1, 2, 3)))
+            for a, b in np.argwhere(np.any(out[K], axis=(2, 3, 4))):
+                out[K, a, b] = np.einsum('ni,mj,ijq,sq->nms', one[a][1], one[b][1], out[K, a, b], w*r[:, None], optimize=True)
+        return out
+
+    def deuteron_source(self, F_K, pairs):
+        """The state of source with every pair at one point replaced by the state pairs of deuterons, and without the couplings. It has the same symmetry."""
+        weight = np.array([F*(-1)**K*math.sqrt(2*K + 1)/(4*np.pi) for K, F in enumerate(F_K)])
+        out = np.zeros(self.shape)
+        _product_state(self.T, np.ascontiguousarray(np.einsum('kabnmi,kij->kabnmj', pairs, weight, optimize=True)), pairs, out)
         return out.ravel()
 
     def points(self, functions):

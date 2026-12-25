@@ -1824,7 +1824,7 @@ The statement for a rotated frame is an argument, and the number of monomials ab
 
 - D1. Whether a truncation rule that uses the vacuum (the cap on `u`) is admitted in the study of the Majorana propagation as a labelled variant. `CLAUDE.md` defines the method "without any vacuum-aware pruning". The cap was measured in Stage 14 as a labelled variant. Decided by Anthony on 2026-12-25: vacuum-aware pruning is allowed, and the cap `u <= A` at the end of a step is part of the method. `CLAUDE.md` was changed accordingly.
 - D2. Whether a fast engine for Majorana monomials is added to the repository as a stage. "Results of Stage 5" states that the dictionary engine is sufficient to document the failure. Anthony started items 1 and 3 on 2026-12-24 (Stage 14).
-- D3. Whether the operators with `c^dag` (products of separately evolved operators) are continued. Their result at the settled `epsilon` is negative. Decided on 2026-12-25: they are continued.
+- D3. Whether the operators with `c^dag` (products of separately evolved operators) are continued. Their result at the settled `epsilon` is negative. Decided on 2026-12-25: they are continued. Ended on the same day after the result of item 6.
 - D4. Operators that contain the wavefunction of the deuteron (the proposal of "Exact reference for two deuterons"). No item of the plan depends on it. Decided on 2026-12-25: they are used.
 
 **Plan.** Each item has a criterion that is fixed before the calculation. The items are listed in the order of the work, and the total is about 8 to 10 working days without item 6.
@@ -2073,7 +2073,7 @@ results are in `data/stage15_lost_check.csv`.
 ## Decisions of 2026-12-25 (Anthony)
 
 - D1. Vacuum-aware pruning is allowed, and the cap `u <= A` at the end of a step is part of the method and the default.
-- D3. The operators with `c^dag` are continued. The next steps are item 2 (rank cutoff at the creation of a product and stored term tables) and then item 6 (number of coupled coefficients) with the criteria of the plan.
+- D3. The operators with `c^dag` are continued (ended later on the same day, see "Results of items 2 and 6 of the plan of improvements"). The next steps are item 2 (rank cutoff at the creation of a product and stored term tables) and then item 6 (number of coupled coefficients) with the criteria of the plan.
 - D4. Operators that contain the wavefunction of the deuteron are used for two deuterons. The first step is their implementation in the exact reference (`rlm3d/dd_estimator.py`), where the spread of the scattering length is compared with that of the pairs at a point.
 - Position and parameters of the truncation (Stage 3). The cutoff is applied after every rotation, and `k_max` is not used. No `delta` is fixed for the settled size, since no value that was tested gives an accurate correlator.
 - Truncation record. The record `direct` is reported with every Majorana propagation without an exact reference.
@@ -2115,7 +2115,7 @@ the state of four nucleons with total angular momentum zero. The second comparis
 - Checks. The counts without coupling are equal to the numbers of nonzero coefficients of the evolved blocks for `l_max = 0` with `N_r = 5, 8, 12`. For `l_max = 1` the evolved blocks have up to 5 percent fewer nonzero coefficients per rank, since some states with `M = 0` do not contain the angular momentum of the block. The numbers of multiplets are compared with
   the kernels of the raising operators of the angular momentum and of the isospin at small sizes, and the amplitudes with `scripts/count_four_nucleons.py`.
 
-**Consequence (proposal, not decided).** The fast engine for the blocks (item A2 (c) of the review) was conditional on this count and is not written. The decision D3 of 2026-12-25 to continue the operators with `c^dag` was made before this count. It is proposed to end this work, and D3 remains in effect until Anthony decides. The change of `evolve_annihilator` and `compile_step` is kept in either case.
+**Consequence (accepted on 2026-12-25).** The fast engine for the blocks (item A2 (c) of the review) was conditional on this count and is not written. The decision D3 of 2026-12-25 to continue the operators with `c^dag` was made before this count. Anthony ended this work on 2026-12-25 after the count. The change of `evolve_annihilator` and `compile_step` is kept in either case.
 
 ## After the milestone (not planned in detail)
 
