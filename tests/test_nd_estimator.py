@@ -6,7 +6,7 @@ from rlm3d.angular import w3j
 from rlm3d.basis import HBARC, Params
 from rlm3d.exact2b import RelativeBasis
 from rlm3d.exact3b import ThreeNucleons
-from rlm3d.nd_estimator import NeutronDeuteron, effective_range, lanczos, on_shell, on_shell_exchange, resolvent
+from rlm3d.nd_estimator import NeutronDeuteron, effective_range, lanczos, on_shell, on_shell_exchange, on_shell_weights, resolvent
 from rlm3d.nd_propagation import QuartetPropagation, exact_correlators
 from rlm3d.pair_coupling import allowed, pair_couplings, pair_loops
 from rlm3d.prop_numba import propagate
@@ -165,3 +165,18 @@ def test_effective_range():
     assert np.allclose(effective_range(E, -1/4.0 + 0.6*X.momentum(E)**2, X), (4.0, 1.2))
     a, _ = effective_range(E, np.array([X.k_cot_delta(e) for e in E]), X)
     assert abs(a/X.scattering_length() - 1) < 0.03
+
+
+def test_interpolation_for_sources_with_the_deuteron():
+    X = ThreeBody("quartet")
+    k = np.array([0.1, 0.2, 0.3])
+    for eps, limits in ((1.0, (0.01, 0.005)), (4.0, (np.inf, 0.03))):
+        E = 0.5 + 1j*eps
+        for deuteron, limit in zip((False, True), limits):
+            T = X.amputated_deuteron(k, E) if deuteron else X.amputated(k, k, E)
+            w, c = on_shell_weights(k, E, X, deuteron)
+            assert abs((c + X.scattering_amplitude(w @ T @ w))/X.amplitude(E) - 1) < limit
+    # both exchange terms are equal at the momentum of the energy
+    q = X.momentum(E)
+    assert np.allclose(X.deuteron_exchange(q, q, E), X.exchange_amplitude(q, q, E))
+    assert np.allclose(X.deuteron_vertex(q, 0.3), X.exchange_amplitude(q, 0.3, E))

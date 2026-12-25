@@ -276,6 +276,23 @@ def on_shell_exchange(k, E, exact, T, nodes=(0.0, 0.3)):
     return 1/f + 1j*kz
 
 
+def on_shell_weights(k, E, exact, deuteron=False, nodes=(0.0, 0.3)):
+    """The weights w and the constant c with f = exact.scattering_amplitude(w T w) + c at the momentum of the energy.
+
+    For the pair operator at one point this is on_shell_exchange. With deuteron = True, T is the amplitude of sources with the wavefunction of the deuteron (extended_pairs), for which the external momenta enter through the functions
+    b(k, q) and the exchange of a nucleon has a different form (three_body_continuum.py). These functions do not depend on the energy, and the interpolation remains accurate for a larger epsilon.
+    """
+    kz = exact.momentum(E)
+    q = np.array([kz, *np.maximum(nodes, 1e-3)])
+    if deuteron:
+        w = exact.deuteron_vertex(kz, q)[0] @ np.linalg.pinv(exact.deuteron_vertex(k, q))
+        known = exact.deuteron_exchange(k, k, E)
+    else:
+        w = exact.exchange_amplitude(kz, q, E)[0] @ np.linalg.pinv(exact.exchange_amplitude(k, q, E))
+        known = exact.exchange_amplitude(k, k, E)
+    return w, exact.scattering_amplitude(exact.exchange_amplitude(kz, kz, E)[0, 0] - w @ known @ w)
+
+
 def effective_range(E, values, exact):
     """The scattering length and the effective range in fm from k cot(delta) = -1/a + r k^2/2 at complex energies.
 

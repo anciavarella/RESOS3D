@@ -2545,6 +2545,63 @@ The runs end at 0.4 MeV^-1 for 32 modes with 6 and 8 nucleons, at 0.6 MeV^-1 for
 
 **Consequence.** The weights 3 and 5 give the low-energy part of the interaction between separated pairs within a few percent for `epsilon >= 10 MeV` and within 10 to 20 percent for `epsilon = 4 MeV` at 6 to 10 fm. According to "Errors of the correlators in the LSZ reduction at a large epsilon", the estimator for bound states requires a smaller `epsilon`. The sources consist of pairs at one point of the radial lattice and are not deuterons with a momentum. The results at 6 fm in the previous sections have to be read with the contribution of the penalty in mind.
 
+## Neutron-deuteron scattering with separately evolved operators and sources with the deuteron (exploratory, 2026-12-25)
+
+Anthony asked for sources with the wavefunction of the deuteron, and for the scattering of a neutron and a deuteron with this method and the RESOS estimator. The quartet channel is used, with the couplings `C(L, r_n)` and `omega = 1 MeV` of Stage 12. The code is `rlm3d/nd_separate.py`, with `tests/test_nd_separate.py`,
+`scripts/measure_nd_separate.py`, and `scripts/measure_nd_field.py`.
+
+**Weight.** The operators `c(t)` of the pair act first and are exact with weight 3. The operator of the other neutron acts on two nucleons, so that it is exact with weight 5. This was checked (error of `1e-5` from the time step). Therefore, weight 5 has no truncation for three nucleons, and weight 3 is the only truncation that can be tested with this system.
+
+**Correlator with weight 3 at the size of a scattering calculation.** With weight 3 and the deletion of the terms of rank 3, the neutron interacts with one nucleon of the pair at a time. The product of the operators is then a product of evolutions in which one pair interacts, which are computed from the levels of two nucleons with a fixed total angular momentum.
+This is the same truncation without the tensors of `c(t)`, and it agrees with the operators to `1e-5` to `1e-3` (time step of the operators) for up to 72 modes. The form `half` is `<0| O(t/2) O^dag(-t/2) |0>`, in which each operator is evolved for half of the time. It requires the state of three nucleons.
+
+**Mean field of the pair.** The field is the density of the pair, averaged over the sources. The table contains the largest error divided by the connected correlator at the same time (`data/explore_nd_field.csv`).
+
+| `N_r`, `l_max` | source | `t` (MeV^-1) | terms deleted | mean field | `half` |
+|---|---|---|---|---|---|
+| 6, 1 | point | 0.2 | 0.34 | 0.37 | 0.18 |
+| 6, 1 | deuteron | 0.2 | 0.26 | 0.27 | 0.14 |
+| 6, 1 | deuteron | 0.4 | 0.83 | 0.83 | 0.53 |
+| 4, 2 | point | 0.2 | 0.58 | 0.52 | 0.21 |
+| 4, 2 | deuteron | 0.2 | 0.15 | 0.12 | 0.09 |
+| 4, 2 | deuteron | 0.4 | 0.28 | 0.33 | 0.26 |
+| 4, 2 | deuteron | 0.6 | 0.35 | 0.44 | 0.41 |
+
+The field does not reduce the error systematically, and it increases the error in most cases for `t >= 0.4 MeV^-1`. This differs from the pairs at one radius of the previous sections. A likely reason is that the deuteron contains only two nucleons, whose correlation is not contained in a density, and that the bare contact interaction in the field is much stronger than the scattering of two nucleons. This was not tested.
+
+**Interpolation for sources with the deuteron.** The interpolation of Stage 12 to the momentum of the energy is valid for the pair operator at one point. If it is applied to sources with the deuteron, the amplitude of the exact correlators is wrong by a factor of 10 or more, while the fit still gives scattering lengths near 5 fm. These values are not results. For sources with the deuteron the external
+momenta enter through `b(k, q) = (m/2) int dx 1/(k^2/4 + q^2 + k q x + gamma^2)`, which does not depend on the energy, and the exchange of a nucleon contains the wavefunctions of both deuterons (`on_shell_weights` in `rlm3d/nd_estimator.py`). With the amplitudes of the STM equation at the three or four momenta of a wall at 18 fm and `E = 0.5 MeV`, the relative error of `f` is
+
+| | `epsilon = 1` | 2 | 4 MeV |
+|---|---|---|---|
+| pair at one point | 0.009 | 0.030 | 0.38 |
+| deuteron | 0.003 | 0.008 | 0.024 |
+
+Therefore, with sources that contain the deuteron, the interpolation itself does not require `epsilon` of 1 MeV. This removes one of the two obstacles of "Errors of the correlators in the LSZ reduction at a large epsilon". The increase of the errors of the amplitudes by the interpolation remains.
+
+**Amplitudes** for `a = 2 fm`, `l_max = 6`, and a wall at 18 fm with four momenta below 0.42 fm^-1 (`data/explore_nd_separate.csv`). The fifth momentum does not create the pole of the deuteron (`Z = 0.05`) and has to be omitted before the matrices are inverted. The first four rows contain the largest error of `T(k', k)` at `E = 0.5 MeV` from the truncation, divided by the largest amplitude.
+
+| | `epsilon = 1` | 2 | 4 | 10 MeV |
+|---|---|---|---|---|
+| point, weight 3 | 0.72 | 0.58 | 0.51 | 0.34 |
+| point, `half` | 0.39 | 0.43 | 0.23 | 0.20 |
+| deuteron, weight 3 | 0.46 | 0.29 | 0.13 | 0.03 |
+| deuteron, `half` | 0.51 | 0.33 | 0.13 | 0.02 |
+| deuteron, difference of the lattice and the continuum | 0.48 | 0.41 | 0.35 | 0.33 |
+| point, `f` at the momentum of the energy, weight 3 | 1.1 | 0.47 | 1.1 | 1.6 |
+| deuteron, `f` at the momentum of the energy, weight 3 | 0.91 | 0.98 | 1.6 | 0.07 |
+
+- The sources with the deuteron reduce the error of the amplitudes at real momenta by a factor of 4 at `epsilon = 4 MeV` and of 12 at 10 MeV. At `epsilon = 1 MeV` the factor is 1.6.
+- The amplitude `f` at the momentum of the energy has an error of order one with weight 3 for `epsilon <= 4 MeV` and both sources, also at `E = 2 MeV`. At `epsilon = 10 MeV` the amplitude of the exact correlators is wrong by more than a factor of 50 from the interpolation of the lattice data, so that the small error of the truncation is not relevant.
+- Scattering length. At `epsilon = 1 MeV` the exact correlators, i.e. weight 5, give 5.07 fm with the pair at one point and 6.0 fm with the deuteron, compared with 4.98 fm for the same fit to the STM equation. Weight 3 gives 1.4 and -1.3 fm, and `half` gives 3.6 and -25 fm. The scattering length is not obtained with weight 3.
+- The fit returns a value between 2.4 and 4.6 fm for `epsilon >= 4 MeV` even if the connected correlator is set to zero (form `zero`). The agreement of scattering lengths at such `epsilon` is therefore not a test, and the amplitudes have to be compared.
+- For `l_max = 8` with a wall at 18 fm, the errors of the amplitudes from weight 3 with the deuteron are 0.46, 0.29, 0.14, and 0.03 for `epsilon` of 1, 2, 4, and 10 MeV, and the scattering lengths at 1 MeV are 5.07 fm (exact) and 1.3 fm (weight 3) for the pair at one point, and 6.1 and -1.7 fm for the deuteron. The conclusions are also the same for `l_max = 4` with a wall at 14 fm.
+- The largest difference of the lattice and the continuum for the sources with the deuteron is in the matrix elements with the fourth momentum. The scattering length from these sources is 1 fm larger than that of the continuum also without a truncation, so that these lattices are less accurate for them than for the pair at one point.
+- A continuation of the correlators in time from the matrices at short times (transfer tensors) was also tested (not in the repository). It fails for the truncated correlators, and also with the exact ones up to 2 MeV^-1 the error at 4 MeV^-1 is as large as 20 to 70 percent, since the states of a few momenta are not closed on these lattices.
+
+**Consequence.** The truncation of weight 3 omits the repeated scattering of the neutron from both nucleons of the deuteron, which determines the scattering length. For three nucleons weight 5 is required, and it is the exact evolution, so that this system does not show an advantage of the method. The first system in which weight 5 is a truncation contains four nucleons, for which the exact correlators of
+two deuterons with `S = 2` exist as a reference (`data/explore_dd_reference_*.npz`). **Proposal, not decided.** Weight 5 is tested for two deuterons with `S = 2` with sources that contain the deuteron, where the first question is the error of the amplitudes at `epsilon` of 2 to 4 MeV.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
