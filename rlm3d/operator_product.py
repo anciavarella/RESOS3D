@@ -148,9 +148,12 @@ def residual(times, c, c_h):
     """Estimate of the error of the correlator without an exact reference.
 
     c is <0| O(t) O^dag |0> and c_h is <0| O(t) H O^dag |0>, both with the truncated operators, at uniformly spaced times that start at zero. Without a truncation i dc/dt = c_h. The result is the integral of the magnitude of
-    i dc/dt - c_h from zero to t, with the derivative from a cubic spline. It is not a bound, since only the component of the residual along the source is included.
+    i dc/dt - c_h from zero to t. The phase exp(-i E t) with the energy E = c_h(0)/c(0) of the source is separated from c, and the derivative of the remaining factor is obtained from a cubic spline with the
+    derivative zero at t = 0, which is exact. It is not a bound, since only the component of the residual along the source is included.
     """
-    rest = np.abs(1j*CubicSpline(times, c).derivative()(times) - c_h)
+    phase, energy = np.exp(-1j*(c_h[0]/c[0]).real*times), (c_h[0]/c[0]).real
+    f = CubicSpline(times, c/phase, bc_type=((1, 0.0), "not-a-knot"))
+    rest = np.abs(1j*phase*f.derivative()(times) + energy*c - c_h)
     return np.concatenate([[0], np.cumsum((rest[1:] + rest[:-1])/2*np.diff(times))])
 
 

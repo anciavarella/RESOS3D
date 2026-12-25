@@ -2471,6 +2471,7 @@ where `F` is the mean field and only the terms with one contraction are taken in
 | 4 fm, 32 | 6 | 5 | 0.105 | 0.165 | 0.81 | 174 |
 | 4 fm, 32 | 8 | 5 | 0.095 | 0.195 | 1.18 | 315 |
 | 4 fm, 32 | 6 | 7 | 0.12 | 0.17 | 0.81 | 4125 |
+| 4 fm, 32 | 8 | 7 | 0.11 | 0.16 | 1.17 | 7544 |
 | 6 fm, 48 | 4 | 3 | 0.15 | 0.31 | 0.31 | 11 |
 | 6 fm, 48 | 6 | 3 | 0.11 | 0.41 | 0.51 | 26 |
 | 6 fm, 48 | 4 | 5 | 0.28 | 0.36 | 0.31 | 290 |
@@ -2479,7 +2480,7 @@ where `F` is the mean field and only the terms with one contraction are taken in
 - At the same radius, the time with an error below 10 percent of the interaction does not decrease systematically with `A`. The decrease in the previous section is a result of the pairs at 2 fm. With pairs at 2 and 4 fm, the times with the weight 5 are 0.095 MeV^-1 for 6 nucleons and 0.065 MeV^-1 for 8 nucleons.
 - The time with an absolute error below 0.01 decreases with `A`, since the contribution of the interaction increases by a factor of 4 from 4 to 8 nucleons at 4 fm.
 - The weight 5 increases the time by a factor of 1.4 to 1.6 relative to the weight 3 at 4 fm. At 6 fm the increase of the time with the measure of 10 percent is small, and that with the error of 0.01 is a factor of 1.9.
-- The weight 7 was computed up to 0.3 MeV^-1 with the time step 0.01 MeV^-1 and two threads. For 6 nucleons the time increases only from 0.105 to 0.12 MeV^-1 (error below 0.01) relative to the weight 5, with 24 times the time of the calculation.
+- The weight 7 was computed up to 0.3 MeV^-1 with the time step 0.01 MeV^-1 and two threads. For 6 nucleons the time increases only from 0.105 to 0.12 MeV^-1 (error below 0.01) relative to the weight 5, with 24 times the time of the calculation. For 8 nucleons the time with an error below 10 percent of the interaction is not longer than with the weight 5.
 - For 8 nucleons and the weight 5, the time step 0.01 gives the same times as 0.005 MeV^-1 within 0.005 MeV^-1. The runs with 48 modes use the time step 0.01 MeV^-1.
 - The expansion in the connected parts of up to 2 pairs fails for 6 and 8 nucleons at the same radius (error below 0.01 only up to 0.01 MeV^-1).
 
@@ -2506,6 +2507,43 @@ Anthony proposed to use conservation laws as an estimate of the accuracy for sys
 - A conserved norm does not imply a small error. The variational determination of the common exponent conserved the norm and had a larger error than the form without this property.
 
 **Consequence.** The residual can be reported with every run of the separate operators that has no exact reference. It has been tested only for the contact interaction with the couplings of the previous sections and up to 8 nucleons.
+
+**Separation of the phase (later on 2026-12-25).** The derivative of the correlator was inaccurate for sources at a large radius, where the energy of the penalty is large. The phase `exp(-i E t)` with the energy of the source is now separated, and the exact derivative at `t = 0` is used (`data/explore_residual_phase.csv`, same runs). For errors between 0.001 and 0.3 the median of the ratio is 1.02 at `l_max = 1` (range 0.44 to 2.43) and 0.91 at `l_max = 0` (0.21 to 2.07).
+For smaller errors the ratio is at most 4 in place of 1850.
+
+## Tuned couplings and the contribution of the penalty (exploratory, 2026-12-25)
+
+Anthony asked for runs with the tuned couplings, with the estimate of the error for sizes without an exact reference. The couplings are those of `wigner_couplings` for two nucleons in the same basis (`scripts/measure_tuned.py`, `data/explore_tuned.csv`). The energy of a pair in 3S1 at `l_max = 1` is -24, -12, and -7.7 MeV at 2, 4, and 6 fm, compared with -36, -9, and -4 MeV for the constant couplings of the previous sections.
+The tuned couplings are therefore weaker only at the first radius. The energies depend slightly on `N_r`.
+
+**The penalty contributes to the interaction between the pairs.** The two-body term `r_i . r_j` of the penalty acts between different pairs, and it increases with the radius. For two pairs on opposite sides, the correlator minus that of separate pairs at `t = 0.1 MeV^-1` is 0.22, 0.33, and 0.70 at 4, 6, and 10 fm. Without the contact interaction it is 0.12, 0.27, and 0.67, and without the penalty it is 0.09, 0.06, and 0.02. The measure "10 percent of the interaction" of the previous sections contains mostly the penalty for the pairs at 6 fm. Therefore, the runs were repeated without the penalty (`--no-trap`, `data/explore_tuned_free.csv`), where only the contact interaction acts between the pairs.
+
+**The measure of 10 percent is not sufficient.** It compares the error with the largest interaction at earlier times. For 8 nucleons at 10 fm it gives 0.87 MeV^-1, although the estimate of the error is as large as the correlator after 0.2 MeV^-1. The relevant quantity for the estimator is the Fourier transform `int dt exp(i E t - epsilon t) C(t)`.
+The table contains the largest error of this integral for `E` between 0 and 20 MeV, divided by the largest contribution of the interaction between the pairs in the same range (`scripts/transform_error.py --energies 0 20`). For runs without a reference it is replaced by a bound from the estimate of the error, which is marked with "<" and is larger than the error by a factor of 1.3 to 10 in the runs with a reference. This bound is not rigorous, since the estimate is not a bound.
+
+| pairs, no penalty | modes | `A` | weight | time with an error below 0.01 (estimate) | `epsilon = 4 MeV` | 10 MeV | 20 MeV |
+|---|---|---|---|---|---|---|---|
+| 4 fm, opposite sides | 32 | 4 | 3 | 0.095 (0.07) | 0.97 | 0.24 | 0.04 |
+| 4 fm, opposite sides | 32 | 4 | 5 | 0.235 (0.17) | 1.14 | 0.14 | 0.01 |
+| 4 fm, both sides | 32 | 6 | 5 | 0.105 (0.10) | 0.23 | 0.05 | 0.01 |
+| 4 fm, both sides | 32 | 8 | 3 | 0.04 (0.055) | 0.31 | 0.08 | 0.02 |
+| 4 fm, both sides | 32 | 8 | 5 | 0.115 (0.105) | 11 | 1.6 | 0.09 |
+| 6 fm, opposite sides | 48 | 4 | 3 | 0.17 (0.14) | 0.13 | 0.03 | 0.01 |
+| 6 fm, opposite sides | 48 | 4 | 5 | 0.345 (0.35) | 0.20 | 0.02 | 0.00 |
+| 10 fm, opposite sides | 80 | 4 | 3 | 0.55 (0.52) | 0.09 | 0.03 | 0.01 |
+| 10 fm, same side | 80 | 4 | 3 | 0.14 (0.15) | 0.09 | 0.04 | 0.01 |
+| 6 and 10 fm, same side | 80 | 4 | 3 | 0.83 (0.61) | 0.56 | 0.38 | 0.22 |
+| 10 fm, both sides | 80 | 8 | 3 | (0.14) | < 0.82 | < 0.14 | < 0.02 |
+
+The runs end at 0.4 MeV^-1 for 32 modes with 6 and 8 nucleons, at 0.6 MeV^-1 for the other runs with 32 and 48 modes, and at 1 MeV^-1 for 80 modes. The part of the integral after the end is omitted in all correlators, and it is not negligible for `epsilon = 4 MeV` and the shorter runs. The time steps are 0.005 MeV^-1, and 0.01 MeV^-1 for 80 modes.
+
+- The estimate of the error reproduces the time with an error below 0.01 within 30 percent in all runs except one (0.055 in place of 0.04 MeV^-1).
+- With `epsilon = 10 MeV` the error is 2 to 4 percent for two pairs at the same radius of 6 or 10 fm. With `epsilon = 4 MeV` it is 9 to 20 percent.
+- For pairs at 6 and 10 fm on the same side the interaction is small (0.06), and the relative error is 20 to 60 percent.
+- For 8 nucleons at 4 fm the run with the weight 5 diverges before 0.4 MeV^-1, so that the integral over the full time is not useful. A shorter time has to be used in this case.
+- With the penalty and 48 modes, 8 nucleons at 6 fm have an estimated error below 0.01 up to 0.085 MeV^-1 with the weight 3 and 0.13 MeV^-1 with the weight 5. The run with the weight 5 required 53 minutes with other programs on the same machine. At `l_max = 2` and 4 fm the time is 0.095 MeV^-1 for 4 nucleons and 0.025 MeV^-1 (estimate) for 8 nucleons with the weight 3.
+
+**Consequence.** The weights 3 and 5 give the low-energy part of the interaction between separated pairs within a few percent for `epsilon >= 10 MeV` and within 10 to 20 percent for `epsilon = 4 MeV` at 6 to 10 fm. According to "Errors of the correlators in the LSZ reduction at a large epsilon", the estimator for bound states requires a smaller `epsilon`. The sources consist of pairs at one point of the radial lattice and are not deuterons with a momentum. The results at 6 fm in the previous sections have to be read with the contribution of the penalty in mind.
 
 ## After the milestone (not planned in detail)
 

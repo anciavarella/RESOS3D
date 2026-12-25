@@ -107,6 +107,6 @@ def test_estimate_of_the_error():
         c, c_h = (np.array([matrix_element(ops[i], v) for i in range(n + 1)]) for v in (source, h_source))
         estimate, error = residual(t, c, c_h), abs(c - exact(S, dense, 4, t))
         if rank == 4:
-            assert estimate[-1] < 2e-3 and error[-1] < 1e-5
+            assert estimate[-1] < 5e-4 and error[-1] < 1e-5
         else:
             assert error[-1] > 0.02 and 1/3 < estimate[-1]/error[-1] < 3

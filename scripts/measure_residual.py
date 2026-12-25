@@ -2,7 +2,9 @@
 
     python scripts/measure_residual.py N_R WEIGHT ORBITAL ... [--l-max L] [--t-max T] [--dt DT] [--norm] [--threads N]
 
-The arguments are those of scripts/measure_operator_product.py with the field separate. The columns are given for several times and are appended to data/explore_residual.csv.
+The arguments are those of scripts/measure_operator_product.py with the field separate. The columns are given for several times and are appended to data/explore_residual_phase.csv.
+
+The file data/explore_residual.csv contains the results of the first version of the estimate, in which the phase of the correlator was not separated.
 
 error      largest error of the correlator up to the time t
 estimate   integral of |i dC/dt - <0| O(t) H O^dag |0>| up to t (residual in rlm3d/operator_product.py), which does not require the state of A nucleons
@@ -38,7 +40,7 @@ if __name__ == "__main__":
     ap.add_argument("--threads", type=int, default=1)
     args = ap.parse_args()
     A, R, n = len(args.orbitals), (args.weight + 1)//2, round(args.t_max/args.dt)
-    out = ResultsFile(ROOT/"data/explore_residual.csv", ["l_max", "n_r", "source", "weight", "T", "dt", "t"])
+    out = ResultsFile(ROOT/"data/explore_residual_phase.csv", ["l_max", "n_r", "source", "weight", "T", "dt", "t"])
     base = dict(l_max=args.l_max, n_r=args.n_r, source=" ".join(args.orbitals), weight=args.weight, T=args.t_max, dt=args.dt)
     steps = [round(n*k/12) for k in range(1, 13)]
     t = args.dt*np.arange(n + 1)
