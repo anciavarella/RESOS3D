@@ -1771,9 +1771,12 @@ the continuum. Fits with three momenta are in `data/explore_dd_reference.csv` an
 | 2 | 6 | 18 | 0.56 to 0.56 | 2.2 to 2.4 | 3.0 to 5.1 | 3.6 to 3.8 |
 | 2 | 8 | 12 | 0.53 to 0.53 | 2.1 to 2.2 | 2.5 to 2.6 | 3.3 to 3.4 |
 | 2 | 8 | 14 | 0.54 to 0.55 | 2.1 to 2.3 | 2.5 to 2.8 | 3.2 to 4.5 |
+| 1.5 | 6 | 12 | 0.64 to 0.65 | 2.1 to 2.2 | 2.6 to 2.7 | 4.7 to 4.9 |
+| 1.5 | 8 | 12 | 0.64 to 0.64 | 2.2 to 2.2 | 2.6 to 2.6 | 3.5 to 3.5 |
 
 - The scattering length is consistent with the continuum but is not determined to better than about 1 fm. The effective range is not determined. The results increase as the wall is moved from 12 to 18 fm for `l_max = 6`.
-- Kinetic energy. The factor `s` is 0.53 to 0.57 at `a = 2 fm`, compared with 0.77 for the neutron and the deuteron. The mass of the continuum is used in the momentum of the energy, and this lattice error does not decrease sufficiently with the wall or `l_max`.
+- Kinetic energy. The factor `s` is 0.53 to 0.57 at `a = 2 fm`, compared with 0.77 for the neutron and the deuteron. The mass of the continuum is used in the momentum of the energy, and this lattice error does not decrease sufficiently with the wall or `l_max`. At `a = 1.5 fm` the factor is 0.64.
+- Lattice spacing. For `l_max = 8` and a wall at 12 fm, the scattering length changes by at most 0.13 fm between `a = 2 fm` and `a = 1.5 fm` for each fit, which is smaller than the difference between the fits. The spread is therefore not reduced by a smaller lattice spacing at this size.
 - Interpolation. The equation in the continuum was also solved for real momenta at the energies of the fit with operators that contain the wavefunction of the deuteron (not in the repository). With these exact amplitudes, the interpolation of degree 1 gives 2.59 to 2.71 fm and the higher degrees give 2.58 to 2.60 fm for the momenta
   of the three walls. The amplitudes of the operators that create pairs at a point differ from these away from the momentum of the energy, so this test does not determine the origin of the spread on the lattice.
 
