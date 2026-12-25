@@ -2117,6 +2117,32 @@ the state of four nucleons with total angular momentum zero. The second comparis
 
 **Consequence (accepted on 2026-12-25).** The fast engine for the blocks (item A2 (c) of the review) was conditional on this count and is not written. The decision D3 of 2026-12-25 to continue the operators with `c^dag` was made before this count. Anthony ended this work on 2026-12-25 after the count. The change of `evolve_annihilator` and `compile_step` is kept in either case.
 
+## Operators with the wavefunction of the deuteron in the reference for two deuterons (D4, 2026-12-25)
+
+**Operators.** Every pair at a point is replaced by the state `(E_d + P^2/(4 m) - H_0)^-1 F` of two nucleons (`deuterons` and `deuteron_source` in `rlm3d/exact4b.py`), where `F` is the plane wave of the pair with the momentum `P`. These states are made orthonormal for each angular momentum `K` of the pair. The Hamiltonian, the functions
+of the distance, the LSZ reduction, the momenta, and the fits are those of "Exact reference for two deuterons". The criterion was fixed before the first calculation. The scattering lengths for four and five momenta, the degrees 1 to 3, and both determinations of the threshold have to agree within 0.5 fm at every size.
+
+**Criterion not met.** Only `a = 2 fm`, `l_max = 6`, and a wall at 18 fm was completed with the final operators, with 160 steps of the Lanczos recursion (1,403 s). The table contains the scattering length in fm.
+
+| operators | mass in the LSZ reduction | degree 1 | degree 2 | degree 3 | file |
+|---|---|---|---|---|---|
+| pairs at a point | continuum | 2.2 to 2.4 | 3.0 to 5.1 | 3.6 to 3.8 | `data/explore_dd_reference.csv` |
+| deuteron | continuum | 2.3 to 3.4 | 3.6 to 4.5 | -44 to 23 | `data/explore_dd_deuteron.csv` |
+| pairs at a point | lattice (`m/s`) | 2.7 to 2.9 | 3.2 to 8.5 | 3.1 to 3.1 | `data/explore_dd_reference_mass.csv` |
+| deuteron | lattice (`m/s`) | 2.3 to 2.8 | 3.6 to 5.1 | 3.1 to 3.1 | `data/explore_dd_deuteron_mass.csv` |
+
+- The spread is not smaller than that of the pairs at a point. The other sizes were not calculated, since the criterion already fails at this size.
+- The sources have the expected properties. The overlap is `Z = 0.98`, and the norm agrees with that of the function of the distance to 0.1 percent up to 20 fm. The lowest two energies of a pair in the space of these states agree with those of the exact two-nucleon problem to 0.05 MeV for `K <= 2` (`tests/test_dd_deuteron.py`). The lowest energy in the space of the sources is
+  0.28 MeV above the threshold, and it is 21 MeV for the pairs at a point.
+- Kinetic energy of the two deuterons. The fit of the threshold gives `s = 0.58` to 0.59, and the four lowest energies in the space of the sources (0.28, 0.97, 2.13, and 3.75 MeV) are 0.80, 0.69, 0.67, and 0.66 of those of the continuum (part `energies` of `scripts/dd_reference.py`). Therefore, the factor `s` is an error of the lattice, and it is not caused by
+  the pairs at a point. The LSZ reduction uses the mass of the continuum in the momentum of the energy, and this is not consistent with `s`.
+- Lattice mass. This variant was tried after the result with the mass of the continuum was known. It removes the instability of the degree 3, and both sets of operators then give 3.1 fm for the degree 3. The degrees 1 to 3 still differ by more than 2 fm, and 3.1 fm differs from the 2.59 fm of the continuum. This is not a determination of the scattering length.
+- Two earlier forms of the operators were discarded, and their data are not in the repository. In the first the coupling was contained twice. In the second the states with different `P` were normalized but not orthogonal, and the norm of the sources changed from 1.95 to 1.2 of the expected value between 0 and 20 fm. With the first two forms and a wall at 12 fm the norm decreased for distances above 15 fm, since
+  the nucleons of the deuteron reach the wall.
+
+**Consequence (proposal, not decided).** The operators are not the main cause of the spread. The next step would be a smaller error of the kinetic energy, i.e. a smaller `a` or a larger `l_max` at the wall, or the use of `s` in the LSZ reduction with a criterion that is fixed before the calculation at another size. The exact reference remains unsuitable for a
+precise scattering length. Its correlators are not affected and can be used to test the propagation.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
