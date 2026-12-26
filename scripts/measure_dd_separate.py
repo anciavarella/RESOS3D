@@ -14,7 +14,7 @@ The penalty of the center of mass acts between nucleons of different deuterons, 
 correlator is the difference of both. The forms with the ending _full contain the full correlator with the truncation minus the exact disconnected correlator.
 
 form       weight3 and weight5 for operators c(t), weight4 for the second pair as one operator, the same with the ending _full, or zero, a check in which the connected correlator is set to zero
-error_t    largest error of the connected correlator at the times 0.2, 0.4, 0.8, and 1.6 MeV^-1, divided by the largest connected correlator at the same time
+error_t    largest error of the connected correlator at the times 0.2, 0.4, 0.8, and 1.6 MeV^-1 within the run, divided by the largest connected correlator at the same time
 dT         largest error of the amplitude T(k', k) for real momenta m pi/(2 (wall + a)) below 0.5 fm^-1, divided by the largest amplitude
 df1, df2   relative error of the amplitude f at the momentum of the energy, with an interpolation of degree 1 and 2
 a1, a2     scattering length in fm of the truncated correlators from the energies 0.25, 0.5, 0.75, and 1 MeV for both degrees, and exact1, exact2 those of the exact correlators
@@ -115,7 +115,7 @@ if __name__ == "__main__":
             f = np.array([[[interpolate(k, x, E, n) for n in (1, 2)] for x in (y[0], y[0] + y[1])] for E, y in ((E, amplitudes(E)) for E in z)])     # [energy, exact or truncated, degree]
             T, dT = amplitudes(0.5 + 1j*eps)
             a = [["" if np.any(np.abs(f[:, i, n]) < 1e-10) else round(float(effective_range(z, 1/f[:, i, n] + 1j*momentum(z))[0]), 2) for n in (0, 1)] for i in (0, 1)]
-            row = item | dict(error_t="" if form == "zero" else " ".join(f"{np.abs(dC[i]).max()/np.abs(connected[i]).max():.3f}" for i in (int(round(x/t[1])) for x in (0.2, 0.4, 0.8, 1.6))),
+            row = item | dict(error_t="" if form == "zero" else " ".join(f"{np.abs(dC[i]).max()/np.abs(connected[i]).max():.3f}" for i in (int(round(x/t[1])) for x in (0.2, 0.4, 0.8, 1.6) if x <= t[-1])),
                               dT=round(float(np.abs(dT).max()/np.abs(T).max()), 4), df1=round(float(abs(f[1, 1, 0]/f[1, 0, 0] - 1)), 4), df2=round(float(abs(f[1, 1, 1]/f[1, 0, 1] - 1)), 4),
                               a1=a[1][0], a2=a[1][1], exact1=a[0][0], exact2=a[0][1])
             out.append(row)

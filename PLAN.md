@@ -2602,6 +2602,49 @@ Therefore, with sources that contain the deuteron, the interpolation itself does
 **Consequence.** The truncation of weight 3 omits the repeated scattering of the neutron from both nucleons of the deuteron, which determines the scattering length. For three nucleons weight 5 is required, and it is the exact evolution, so that this system does not show an advantage of the method. The first system in which weight 5 is a truncation contains four nucleons, for which the exact correlators of
 two deuterons with `S = 2` exist as a reference (`data/explore_dd_reference_*.npz`). **Proposal, not decided.** Weight 5 is tested for two deuterons with `S = 2` with sources that contain the deuteron, where the first question is the error of the amplitudes at `epsilon` of 2 to 4 MeV.
 
+## Two deuterons with separately evolved operators of weight 5 (exploratory, 2026-12-26)
+
+Anthony approved the test of weight 5 for two deuterons with `S = 2`, which is the first system in which weight 5 is a truncation. The code is `rlm3d/dd_separate.py`, with `tests/test_dd_separate.py`, `scripts/measure_dd_separate.py`, and `data/explore_dd_separate*`. The sources contain the wavefunctions of both deuterons.
+
+**Method.** The operators act in the order p1, n1, p2, n2. With weight 5 the first three operators are exact, and the operator of n2 contains the interaction with up to two of the other three nucleons. As for the neutron and the deuteron, the product is a combination of exact evolutions of two and three nucleons that act on states of four nucleons with a fixed
+total angular momentum. This form contains no other approximation. It agrees with the tensors of `c(t)` for the weights 3 and 5 within `1e-5` in a basis of 16 modes, and weight 7 agrees with the exact evolution. A third form evolves the second pair as one operator `c c` with up to one `c^dag` (weight 4), in which the second pair interacts with one nucleon of the first pair at a time. It
+was also compared with its tensors.
+
+**Penalty.** The penalty of the center of mass acts between the deuterons, and its truncation has an error also without an exchange of nucleons. Therefore, the disconnected correlator was computed with the same truncation and subtracted. Without the penalty it is exact (`1e-14`). The error of the full correlator with weight 3 is larger than the connected correlator from `0.2 MeV^-1` on because of the penalty. For weight 5 this contribution is small up to about `0.5 MeV^-1`.
+
+**Error of the connected correlator**, divided by its largest element at the same time, for `a = 2 fm`.
+
+| `l_max`, wall | `t` (MeV^-1) | weight 3 | weight 4 (pair) | weight 5 |
+|---|---|---|---|---|
+| 4, 12 fm | 0.1 | 0.10 | 0.17 | 0.04 |
+| 4, 12 fm | 0.2 | 0.47 | 0.71 | 0.44 |
+| 4, 12 fm | 0.4 | 0.75 | 1.4 | 1.2 |
+| 4, 16 fm | 0.1 | 0.11 | 0.28 | 0.06 |
+| 4, 16 fm | 0.2 | 0.50 | 0.73 | 0.38 |
+| 4, 16 fm | 0.4 | 1.1 | 1.3 | 1.2 |
+| 6, 12 fm | 0.1 | 0.10 | 0.18 | 0.05 |
+| 6, 12 fm | 0.2 | 0.46 | 0.66 | 0.42 |
+| 6, 12 fm | 0.4 | 0.58 | 0.97 | 0.87 |
+
+**Error of the amplitudes `T(k', k)`** at real momenta below 0.5 fm^-1 and `E = 0.5 MeV`, divided by the largest amplitude.
+
+| `l_max`, wall | form | `epsilon = 1` | 2 | 3 | 4 | 10 MeV |
+|---|---|---|---|---|---|---|
+| 4, 16 fm | weight 3 | 0.61 | 0.60 | 0.49 | 0.40 | 0.16 |
+| 4, 16 fm | weight 5 | 2.1 | 1.9 | 1.4 | 0.95 | 0.16 |
+| 6, 12 fm | weight 3 | 0.59 | 0.73 | 0.63 | 0.51 | 0.20 |
+| 6, 12 fm | weight 5 | 1.5 | 1.6 | 1.2 | 0.84 | 0.17 |
+
+- Weight 5 reduces the error by a factor of about 2 at `0.1 MeV^-1`. From about 0.25 to `0.3 MeV^-1` on it is not more accurate than weight 3 in most cases, and the error is of the size of the connected correlator for both.
+- The amplitudes at `epsilon` of 1 to 4 MeV have errors of 40 to 200 percent. An amplitude of zero has an error of 100 percent in this measure, so that weight 5 is not useful for `epsilon <= 3 MeV`. At 10 MeV both weights have errors of 16 to 21 percent.
+- The time with a small error does not change between walls at 12 and 16 fm or between `l_max = 4` and 6, although the contact interaction at the first radius increases from -87 to -140 MeV. Therefore, the strength of the contact interaction at the first radius does not determine this time.
+- The runs end at 2.5, 2.0, and `1.5 MeV^-1`, and the part of the integral after the end is omitted. It is not negligible for `epsilon = 1 MeV`.
+- The fitted scattering lengths at `epsilon >= 4 MeV` with degree 2 are 2.9 to 3.0 fm for all forms, also with amplitudes that are wrong by 90 percent. As for the neutron and the deuteron, they are not a test. The scattering length from the exact correlators depends strongly on the degree of the interpolation at these sizes and is not a result.
+- The mean field was not tested for two deuterons.
+
+**Consequence.** Separately evolved operators with weight 5 do not give the scattering of two deuterons at low energy. Together with the result for three nucleons, the truncation gives the scattering of bound states only if the weight is sufficient for the exact evolution. The expansion in the number of nucleons that interact with one operator is an expansion at short times (up to about 0.1 to `0.2 MeV^-1` here), while the
+estimator requires times of about `1/epsilon`. **Proposal, not decided.** The work on low-energy scattering with a cutoff of the weight ends here. Quantities that require only short times, i.e. `epsilon` of 10 MeV or more, are the remaining application of this method.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
