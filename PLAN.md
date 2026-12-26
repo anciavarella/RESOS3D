@@ -2712,7 +2712,8 @@ The table contains the error divided by the connected correlator at the same tim
 
 ## Note on the separately evolved operators (2026-12-26)
 
-The method, the scattering of a neutron and a deuteron, that of two deuterons, and the pair operators with a mean field are described in `writeup/separate_note.tex`, on Anthony's request. The figures are drawn with `scripts/plot_separate.py`. The proposal to end the work on low-energy scattering with a cutoff of the weight is not decided.
+The method, the scattering of a neutron and a deuteron, that of two deuterons, and the pair operators with a mean field are described in `writeup/separate_note.tex`, on Anthony's request. The figures are drawn with `scripts/plot_separate.py`. 
+**Decision of Anthony (2026-12-26).** The work on low-energy scattering with separately evolved operators and a cutoff of the weight ends here, including the mean field. The code, the data, and the note are kept. The proposed response function at short times was not started.
 
 ## After the milestone (not planned in detail)
 
