@@ -2513,7 +2513,19 @@ The hopping terms in different directions commute, so that the Trotter error com
 - Without the field (`vacuum`) the times for weight 3 and 5 are 0.002 and 0.018 at `a = 4 fm`, `L = 2`, and `A = 4`. The field increases the time for weight 5 by a factor of 5.
 - At `L = 3` and `a = 4 fm`, 8.2e4 products of weight 5 are stored at the end of the run for `delta = 1e-4` and 2.6e5 for `3e-5`. The number increases with the time.
 
-**Separated nucleons.** The runs are not complete.
+**Separated nucleons.** Four nucleons at different sites with the distance `sqrt(2) a`, for `a = 4 fm` and `L = 2`. The run for weight 5 with `delta = 1e-4` uses `dt = 0.02`, which is sufficient since the Trotter error is small for this source.
+
+| time (MeV^-1) | `\|C\|` | error, weight 5, `delta = 1e-4` |
+|---|---|---|
+| 0.2 to 0.32 | 0.17 to 0.035 | below 0.001 |
+| 0.34 | 0.031 | 0.002 |
+| 0.38 | 0.041 | 0.008 |
+| 0.44 | 0.069 | 0.017 |
+
+- The largest time with an error below `0.05 |C|` is 0.335 for weight 5 and 0.33 to 0.34 for weight 3. The two are equal within the resolution, since `|C|` has a minimum of 0.031 at 0.34 MeV^-1, where a small absolute error is a large relative error.
+- At later times weight 5 is more accurate. At 0.44 MeV^-1 the error is 25 percent of `|C|`, and it is 75 percent for weight 3. The time with an absolute error below 0.01 increases from 0.364 to 0.39.
+- The run with `delta = 3e-4` crosses `0.05 |C|` at 0.306 because of the cutoff, and an absolute error of 0.05 at 0.60, compared with 0.437 for weight 3.
+- At `L = 3` the runs for weight 5 ended at the limit of the time at 0.24 (`delta = 1e-4`) and 0.34 MeV^-1 (`3e-4`), with errors of 0.5 and 4 percent of `|C|`. Weight 3 exceeds 5 percent at 0.38. Therefore, these runs do not determine the time for weight 5. They store 0.8e6 and 1.0e6 products at the end.
 
 **Consequence.** For nucleons at one site the largest time with weight 5 is 0.12 MeV^-1 at `a = 4 fm`, and the estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`. A larger weight alone does not give the correlator, as in the basis `|r l m>`.
 
