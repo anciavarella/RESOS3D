@@ -137,6 +137,7 @@ rlm3d/
   cubic.py        periodic cubic lattice: terms, Trotter step, sources, exact pair, couplings (2026-12-26)
   prop_cubic.py   Majorana propagation on the lattice at total momentum zero (2026-12-26)
   separate_cubic.py  separate operators c(t) on the lattice up to weight 3 without the state (2026-12-26)
+  separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -2480,6 +2481,41 @@ qualitative.
 
 **Consequence.** The engines are no longer the limit up to about `L = 5` and `A = 8`. The limit is the time with a small error, which is 0.1 MeV^-1 for nucleons at one site and 0.2 to 0.4 MeV^-1 for separated nucleons in the best cases, and the estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`. A larger spacing decreases `|V|`, and `a = 4 fm` corresponds to a momentum cutoff
 `pi/a` of 155 MeV. Weight 5 at `L = 3` would require arrays over five sites with 1.4e7 elements for each set of components.
+
+## Separate operators at weight 5 on the cubic lattice (exploratory, 2026-12-26)
+
+Anthony asked for weight 5 after the results of the previous section. The engine is `rlm3d/separate_sparse.py`, the runs are made with `python scripts/measure_cubic.py sparse L A`, and the results are in `data/explore_cubic_sparse.csv`.
+
+**Storage.** The number of products of weight 5 with the conserved spin and isospin is 2.5e5 for one operator at `L = 2`, 1.2e8 at `L = 3`, and 8.9e9 at `L = 4`. Therefore, the products are stored in a hash table, and those with a coefficient below `delta` are deleted at the end of every step.
+
+**Trotter step (order confirmed by Anthony on 2026-12-26).** The step is `K(dt/2) V(dt) K^T(dt/2)`. `K` applies the links in the x, y, and z directions in this order, with the links that start at even sites before those that start at odd sites, and the link across the boundary last for odd `L`. `K^T` is the opposite order, and `V` is the contact interaction at all sites.
+The hopping terms in different directions commute, so that the Trotter error comes from the even and odd links of one direction and from `K` and `V`. For `L = 2` all links commute. The largest Trotter error of the correlator of four nucleons at `L = 2` is 4e-3 for nucleons at one site (`a = 4 fm`, `dt = 0.01`, up to 0.16 MeV^-1, and `a = 2 fm`, `dt = 0.0025`, up to 0.04) and 1e-4 for separated nucleons (up to 0.4). It decreases by a factor of 4 for half the step.
+
+**Removal of products within a step.** If the removal is applied after a finite step of the interaction, the error is linear in `dt` (0.006 for `dt = 0.00125` at `a = 3 fm`). The derivative with the removal is integrated instead with the fourth order Runge-Kutta method for the operators that are truncated, and the error is of second order (5e-5 for the same step).
+
+**Tests.** The results agree with `separate_field.py` or `separate_cubic.py` for the ranks 1 to 3 with an error of second order in `dt`, including rank 3 with the field for four nucleons. Without removed products they agree with the state and the same Trotter circuit.
+
+**Results for nucleons at one site.** Largest time in MeV^-1 with an error below 0.01 (0.05 in parentheses) for the field `separate`. The reference is the state with the same Trotter circuit, so that the error contains the removal of products and the cutoff. The times are interpolated between the steps. For `A > 4` the nucleons are at two neighboring sites.
+
+| `a` (fm) | `L` | `A` | weight 3 | weight 5 | `delta` | ratio |
+|---|---|---|---|---|---|---|
+| 2 | 2 | 4 | 0.017 (0.023) | 0.025 (0.031) | `1e-5` | 1.5 (1.4) |
+| 2 | 3 | 4 | 0.022 (0.030) | 0.034 (0.040) | `1e-4` | 1.6 (1.4) |
+| 3 | 2 | 4 | 0.038 (0.052) | 0.056 (0.070) | `1e-5` | 1.5 (1.4) |
+| 4 | 2 | 4 | 0.067 (0.091) | 0.097 (0.122) | `1e-5` | 1.5 (1.3) |
+| 4 | 3 | 4 | 0.084 (0.115) | 0.123 (0.153) | `3e-5` | 1.5 (1.3) |
+| 4 | 2 | 6 | 0.071 (0.096) | 0.100 (0.125) | `3e-5` | 1.4 (1.3) |
+| 4 | 2 | 8 | 0.064 (0.085) | 0.096 (0.114) | `1e-4` | 1.5 (1.3) |
+
+- The increase of the weight from 3 to 5 increases the time by a factor of 1.3 to 1.6. The factor does not depend systematically on `a`, `L`, or `A`.
+- The time is proportional to `a^2`, as for weight 3.
+- The values for `delta = 1e-4` and for the smaller cutoff differ by up to 6 percent (0.130 and 0.123 for `a = 4 fm` and `L = 3`).
+- Without the field (`vacuum`) the times for weight 3 and 5 are 0.002 and 0.018 at `a = 4 fm`, `L = 2`, and `A = 4`. The field increases the time for weight 5 by a factor of 5.
+- At `L = 3` and `a = 4 fm`, 8.2e4 products of weight 5 are stored at the end of the run for `delta = 1e-4` and 2.6e5 for `3e-5`. The number increases with the time.
+
+**Separated nucleons.** The runs are not complete.
+
+**Consequence.** For nucleons at one site the largest time with weight 5 is 0.12 MeV^-1 at `a = 4 fm`, and the estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`. A larger weight alone does not give the correlator, as in the basis `|r l m>`.
 
 ## After the milestone (not planned in detail)
 
