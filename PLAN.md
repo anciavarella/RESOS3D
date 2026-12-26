@@ -135,6 +135,8 @@ rlm3d/
   ope_estimator.py  estimators and tuning with one pion exchange (Stage 7)
   spectral.py     correlators from the complete spectrum, one-nucleon correlator (Stage 6)
   cubic.py        periodic cubic lattice: terms, Trotter step, sources, exact pair, couplings (2026-12-26)
+  prop_cubic.py   Majorana propagation on the lattice at total momentum zero (2026-12-26)
+  separate_cubic.py  separate operators c(t) on the lattice up to weight 3 without the state (2026-12-26)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -2410,6 +2412,74 @@ two nucleons (`L` = 2 and 3) and for three nucleons with `D` (`L = 2`).
 
 **Limits.** The propagation was tested only for `L <= 4`, which is too small for a phase shift, and the separate operators only for `L = 2`. The results for the separate operators use the density of the state of the preceding nucleons. Neither the symmetry under translations nor the locality of the factors is used in the engines, and every factor
 tests all stored monomials. Larger sizes require these two changes.
+
+## Engines for larger cubic lattices, and test of the separate operators (exploratory, 2026-12-26)
+
+Anthony confirmed the setup of the previous section, decided that the lattice is used alongside the basis `|r l m>` to compare their performance, and asked for the scalability of the engines first and the test of the separate operators second.
+
+**Majorana propagation at total momentum zero** (`rlm3d/prop_cubic.py`). A group of links with one direction and parity acts on every Majorana operator as a linear map, and the interaction is a table for the 256 products of the operators of one site. For even `L` these groups are invariant under translations by an even number of sites, so that one monomial is stored for `(L/2)^3` translated ones.
+The truncation is applied at the end of a group and not after every rotation, where the replacement of `Z_k` by its vacuum value is exact. The results agree with the state and the same Trotter circuit to `1e-12` for two nucleons (`L` = 2 to 4), three nucleons (`L` = 2 and 4), and four nucleons (`L = 2`).
+
+- For 3S1 at `L = 4` it stores 512 monomials, and `prop_mean_field.py` with the operator at the origin stores about 1.2e4. At `L = 16` (16384 modes) it stores 32768 monomials and requires 0.9 s for each step.
+- Phase shift of 3S1 from the propagated correlator, for `L = 16`, `a = 2 fm`, `T = 1.5 MeV^-1`, `epsilon = 4 MeV`, and `delta = 1e-6`, with the extrapolation in `dt^2` from `dt = 0.01` and 0.005 (`data/explore_cubic_propagated.csv`). `exact` is the correlator of the exact solution with the same `T`.
+
+| `E` (MeV) | `p cot(delta)`, `dt = 0.005` | extrapolated | exact (fm^-1) |
+|---|---|---|---|
+| 1 | -0.1758 | -0.1775 | -0.1774 |
+| 2 | -0.1791 | -0.1807 | -0.1806 |
+| 5 | -0.1943 | -0.1955 | -0.1954 |
+| 10 | -0.2135 | -0.2134 | -0.2133 |
+
+This rule is the state of the pair. The result therefore tests the engine and the estimator on the lattice, and not a truncation that stores fewer coefficients than the state.
+
+An index of the stored rows by site was tested in `prop_mean_field.py`. It gave identical results and reduced the time by only 10 percent at `L = 4`, and it was not kept.
+
+**Separate operators without the state of `A` nucleons** (`rlm3d/separate_cubic.py`). This engine removes the first item under "What is missing for larger systems" on the lattice, up to weight 3.
+
+- The products `c^dag c c` are stored as at most five arrays over three sites for each operator. The interaction and the field `separate` change only elements with equal sites, apart from factors of the legs.
+- The matrix element `<0| c_1(t) ... c_A(t) c^dag ... c^dag |0>` is evaluated with a coherent state of anticommuting variables. Each operator maps this state to a coherent state, so that only functions of one site are stored. The number of these functions increases exponentially with `A` and does not depend on the lattice.
+- The results agree with `separate_field.py` for `A` = 2 to 4 up to the Runge-Kutta error, which decreases as `dt^4`. The matrix element is also tested with random coefficients for `A = 4`.
+- One step requires 0.2 s for `A = 8` at `L = 3` (108 modes) and 0.9 s for `A = 4` at `L = 4` (256 modes), and the matrix element requires 0.8 s for `A = 8`. For `A = 8` at `L = 4` the state would have about 1.7e13 amplitudes, and 9.2e6 coefficients are stored. The memory increases as `L^9`, which limits this form to about `L = 5`.
+
+**Results.** Largest time in MeV^-1 with an absolute error below 0.01 (0.05 in parentheses) for weight 3, the field `separate`, `C(0) = 1`, and all nucleons at one site (for `A > 4` at two neighboring sites). The time step is 0.0025 (`data/explore_cubic_operators.csv`).
+
+| `a` (fm) | `V` (MeV) | `A = 3`, `L = 2` | `A = 3`, `L = 3` | `A = 3`, `L = 4` | `A = 4`, `L = 2` | `A = 4`, `L = 3` | `A = 6`, `L = 2` | `A = 8`, `L = 2` |
+|---|---|---|---|---|---|---|---|---|
+| 2 | -46 | 0.02 (0.0275) | 0.025 (0.035) | 0.0275 (0.035) | 0.015 (0.0225) | 0.02 (0.0275) | 0.0175 (0.0225) | |
+| 3 | -22 | 0.0475 (0.065) | 0.06 (0.08) | 0.06 (0.08) | 0.0375 (0.05) | 0.0475 (0.065) | 0.04 (0.055) | 0.035 (0.0475) |
+| 4 | -13 | 0.085 (0.1125) | 0.105 (0.1425) | 0.1075 (0.1425) | 0.065 (0.09) | 0.085 (0.115) | 0.07 (0.095) | |
+
+- The time does not decrease with the size of the lattice, and it is nearly the same at `L = 3` and 4. It has no systematic dependence on `A` between 4 and 8.
+- It increases by a factor of about 4 from `a = 2` to 4 fm. The product of `|V|` and the time is 0.7 to 1.4.
+- With weight 1 it is 2.5 to 4 times shorter.
+- The runs for `A = 8` at `L = 3` and 4 have no reference. The correlators for the two values of `L` agree within 0.003 up to 0.04 MeV^-1.
+
+**Separated nucleons.** Four nucleons at different sites with the distance `sqrt(2) a`. `|C|` decreases to values below 0.1, so that the relevant measure is the largest time with an error below `0.05 |C(t)|`.
+
+| `a` (fm) | `L` | weight 1 | weight 3 |
+|---|---|---|---|
+| 3 | 2 | 0.1 | 0.185 |
+| 3 | 3 | 0.155 | 0.21 |
+| 4 | 2 | 0.175 | 0.335 |
+| 4 | 3 | 0.275 | 0.38 |
+
+These times are 3 to 4 times longer than those for four nucleons at one site with an error below 0.05, where `|C|` is close to 1. At later times the correlator of the truncated operators has an error of the size of the correlator itself.
+
+**Comparison with the basis `|r l m>`** for weight 3 and the field `separate`, with nucleons at one point (`scripts/measure_weight.py`, `data/explore_weight.csv`, `a = 2 fm`). `V` is the energy of a pair at the first radius or at one site. The coefficients are the products of weight 3 of one operator that are allowed by the quantum numbers.
+
+| basis | modes | coefficients | `V` (MeV) | `A = 3` | `A = 4` | product of `V` and the time |
+|---|---|---|---|---|---|---|
+| `l_max = 1` | 16 | 44 | -36 | 0.02 | 0.0125 | 0.7, 0.45 |
+| `l_max = 1` | 32 | 356 | -36 | 0.02 | | 0.7 |
+| `l_max = 0` | 12 | 117 | -9 | 0.0925 | 0.0725 | 0.8, 0.65 |
+| lattice, `a = 2 fm`, `L = 3` | 108 | 9.8e4 | -46 | 0.025 | 0.02 | 1.2, 0.9 |
+| lattice, `a = 4 fm`, `L = 3` | 108 | 9.8e4 | -13 | 0.105 | 0.085 | 1.4, 1.1 |
+
+At an equal energy of a pair the time on the lattice is longer by a factor of about 1.5 to 2. The lattice requires more coefficients (5.6e3 for `l_max = 1` and `N_r = 5`, and 1.3e6 for `L = 4`). In the basis `|r l m>` the evaluation without the state has not been implemented. The couplings of the two bases are not tuned to the same observable (the table for `|r l m>` uses fixed values), and the sources differ, so that this comparison is
+qualitative.
+
+**Consequence.** The engines are no longer the limit up to about `L = 5` and `A = 8`. The limit is the time with a small error, which is 0.1 MeV^-1 for nucleons at one site and 0.2 to 0.4 MeV^-1 for separated nucleons in the best cases, and the estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`. A larger spacing decreases `|V|`, and `a = 4 fm` corresponds to a momentum cutoff
+`pi/a` of 155 MeV. Weight 5 at `L = 3` would require arrays over five sites with 1.4e7 elements for each set of components.
 
 ## After the milestone (not planned in detail)
 

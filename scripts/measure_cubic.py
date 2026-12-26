@@ -2,6 +2,8 @@
 
     python scripts/measure_cubic.py rows L SOURCE [--rules NAME ...] [--deltas DELTA ...] [options]
     python scripts/measure_cubic.py separate L A [--weights W ...] [--fields F ...] [options]
+    python scripts/measure_cubic.py operators L A [--ranks R ...] [--spread] [options]
+    python scripts/measure_cubic.py propagate L [--channel CH] [--dt DT ...] [--t-max T] [options]
     python scripts/measure_cubic.py phase L [--channel CH] [--eps EPS] [options]
 
 rows      evolves the product of the operators c of the source with rlm3d/prop_mean_field.py. SOURCE is 1S0, 3S1, or the number of nucleons (point_nucleons
@@ -10,6 +12,11 @@ rows      evolves the product of the operators c of the source with rlm3d/prop_m
           same Trotter circuit. Rows are appended to data/explore_cubic_rows.csv.
 separate  evolves every operator c(t) separately with a cutoff of the weight 2 R - 1 with rlm3d/separate_field.py and appends the largest times with an error of the
           correlator below 0.01 and 0.05 to data/explore_cubic_separate.csv.
+operators the same as separate for the operator at the origin with rlm3d/separate_cubic.py, which does not use the state of A nucleons, up to weight 3 (rank 2). r05 is the largest time with an error below 0.05 |C(t)|. The exact
+          evolution of the state is the reference if it has at most --max-states amplitudes. Rows are appended to data/explore_cubic_operators.csv. With --spread the nucleons (A <= 4)
+          are at different sites of a cube with the distance sqrt(2) a.
+propagate evolves the pair with total momentum zero with rlm3d/prop_cubic.py, saves the correlator in data/explore_cubic_corr_*.npz, and appends p cot(delta) from it and
+          from the exact correlator for the same T to data/explore_cubic_propagated.csv. With two values of --dt the extrapolation in dt^2 is added (dt = 0).
 phase     p cot(delta) of the exact pair on L^3 sites from the estimator for an infinite evolution time, appended to data/explore_cubic_phase.csv.
 
 The couplings have the scattering lengths a_s = -23.7 fm (1S0) and 5.42 fm (3S1) on the infinite lattice. Common options are --a, --d3, and --scale (factor of
@@ -22,21 +29,25 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse.linalg import expm_multiply
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/"scripts")]
 
 from measure_mean_field import RULES as RULES_2  # noqa: E402
 from measure_separate_field import window  # noqa: E402
-from rlm3d.cubic import (hamiltonian_terms, inverse_amplitude, lattice_params, pair_source, pair_spectrum, point_nucleons,  # noqa: E402
+from rlm3d.cubic import (hamiltonian_terms, inverse_amplitude, lattice_params, pair_correlator, pair_source, pair_spectrum, point_nucleons,  # noqa: E402
                          product_source, quantum_number_codes, trotter_step, trotter_terms)
-from rlm3d.estimator import p_cot_delta_complex  # noqa: E402
-from rlm3d.io import ResultsFile  # noqa: E402
+from rlm3d.estimator import fourier, p_cot_delta_complex  # noqa: E402
+from rlm3d.io import ResultsFile, save_new  # noqa: E402
+from rlm3d.prop_cubic import CubicPropagation  # noqa: E402
 from rlm3d.prop_dict import compile_step  # noqa: E402
 from rlm3d.prop_mean_field import propagate  # noqa: E402
 from rlm3d.prop_numba import NucleonBasis  # noqa: E402
 from rlm3d.prop_numba import propagate as propagate_state  # noqa: E402
 from rlm3d.records import PropagationStopped  # noqa: E402
+from rlm3d.sources import CHANNELS  # noqa: E402
+from rlm3d.separate_cubic import correlator  # noqa: E402
 from rlm3d.separate_field import FIELDS, SparseSectors, evolve, exact  # noqa: E402
 
 RULES = dict(RULES_2)
@@ -108,6 +119,77 @@ def separate(args):
         print(*(f"{k}={x}" for k, x in row.items() if k not in base), flush=True)
 
 
+def operators(args):
+    p, base = parameters(args)
+    out = ResultsFile(ROOT/"data/explore_cubic_operators.csv", ["a", "L", "scale", "A", "source", "rank", "field", "dt", "T"])
+    base |= dict(A=args.A, source="spread" if args.spread else "point")
+    items = [base | dict(rank=r, field=f, dt=args.dt, T=args.t_max) for r in args.ranks for f in args.fields]
+    items = [x for x in items if not out.has(x)]
+    if not items:
+        return
+    nucleons = point_nucleons(args.A)
+    if args.spread:
+        nucleons = [(x, s) for x, (_, s) in zip([(0, 0, 0), (1, 1, 0), (1, 0, 1), (0, 1, 1)], nucleons)]
+        if args.A > 4:
+            raise ValueError("the option --spread requires A <= 4")
+    source = product_source(p, nucleons, False)
+    n, ref, states = round(args.t_max/args.dt), None, ""
+    t = args.dt*np.arange(n + 1)
+    try:
+        B = NucleonBasis(p, next(iter(source)), max_states=args.max_states, codes=quantum_number_codes(p))
+        if B.dim <= args.max_states:
+            v, states = B.vector(source), B.dim
+            ref = expm_multiply(-1j*B.hamiltonian(hamiltonian_terms(p)), v.astype(complex), start=0, stop=t[-1], num=n + 1) @ v
+    except (PropagationStopped, ValueError):        # the state is too large
+        pass
+    for item in items:
+        start = time.time()
+        c = correlator(p, source, source, args.dt, n, rank=item["rank"], field=item["field"])
+        row = item | dict(n_modes=p.n_modes, states=states, pair_energy=round(CHANNELS["3S1"].coupling(p)/p.a**3, 2))
+        for tol in (0.01, 0.05):
+            row[f"t{100*tol:02.0f}"] = "" if ref is None else round(float(window(t, ~(np.abs(c - ref) < tol))), 5)
+        row["r05"] = "" if ref is None else round(float(window(t, ~(np.abs(c - ref) < 0.05*np.abs(ref)))), 5)        # relative to |C(t)|
+        row |= dict(c_end="" if ref is None else f"{abs(ref[-1]):.4f}", seconds=round(time.time() - start, 1),
+                    c_re=" ".join(f"{x:.5f}" for x in c.real), c_im=" ".join(f"{x:.5f}" for x in c.imag))
+        out.append(row)
+        print(*(f"{k}={x}" for k, x in row.items() if k not in ("c_re", "c_im")), flush=True)
+
+
+def propagated(args):
+    p, base = parameters(args)
+    source, results = pair_source(p, args.channel), {}
+    for dt in args.dt:
+        path = ROOT/f"data/explore_cubic_corr_{args.channel}_a{p.a:g}_L{p.L}_s{args.scale:g}_dt{dt:g}_T{args.t_max:g}_del{args.delta:g}.npz"
+        if not path.exists():
+            c, rec = CubicPropagation(p, dt).propagate(source, round(args.t_max/dt), delta=args.delta, max_seconds=args.seconds)
+            save_new(path, corr=c, dt=dt, rows=rec.final_rows, seconds=rec.wall_time)
+        with np.load(path) as f:
+            results[dt] = f["corr"], int(f["rows"]), float(f["seconds"])
+    out = ResultsFile(ROOT/"data/explore_cubic_propagated.csv", ["a", "L", "scale", "channel", "eps", "T", "delta", "dt", "E"])
+
+    def p_cot(c, dt):
+        G = fourier(dt*np.arange(len(c)), c, args.energies, args.eps)
+        return p_cot_delta_complex(inverse_amplitude(p, args.channel, G), np.array(args.energies), args.eps)
+
+    items = {}
+    for dt, (c, rows, seconds) in results.items():
+        exact_c = pair_correlator(p, args.channel, dt*np.arange(len(c)))
+        items[dt] = p_cot(c, dt), p_cot(exact_c, dt), f"{np.abs(c - exact_c).max():.2e}", rows, round(seconds, 1)
+    if len(results) == 2:
+        h, k = sorted(results)
+        m = round(k/h)
+        c = (m**2*results[h][0][::m] - results[k][0])/(m**2 - 1)
+        exact_c = pair_correlator(p, args.channel, k*np.arange(len(c)))
+        items[0.0] = p_cot(c, k), p_cot(exact_c, k), f"{np.abs(c - exact_c).max():.2e}", "", ""
+    for dt, (y, ref, err, rows, seconds) in items.items():
+        for E, u, v in zip(args.energies, y, ref):
+            row = base | dict(channel=args.channel, eps=args.eps, T=args.t_max, delta=args.delta, dt=dt, E=E, n_modes=p.n_modes, rows=rows, err_corr=err,
+                              p_cot=f"{u.real:.6f}", p_cot_exact=f"{v.real:.6f}", seconds=seconds)
+            if not out.has(row):
+                out.append(row)
+            print(f"dt={dt:g} E={E:g} p cot(delta)={u.real:.5f} exact={v.real:.5f} error of C={err} rows={rows} {seconds} s", flush=True)
+
+
 def phase(args):
     p, base = parameters(args)
     out = ResultsFile(ROOT/"data/explore_cubic_phase.csv", ["a", "L", "scale", "channel", "eps", "E"])
@@ -123,7 +205,7 @@ def phase(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
-    for name in ("rows", "separate", "phase"):
+    for name in ("rows", "separate", "operators", "propagate", "phase"):
         s = sub.add_parser(name)
         s.add_argument("L", type=int)
         s.add_argument("--a", type=float, default=2.0)
@@ -143,9 +225,22 @@ if __name__ == "__main__":
             s.add_argument("--fields", nargs="+", choices=FIELDS, default=["vacuum", "state"])
             s.add_argument("--dt", type=float, default=0.005)
             s.add_argument("--t-max", type=float, default=0.15)
+        elif name == "operators":
+            s.add_argument("A", type=int)
+            s.add_argument("--ranks", type=int, nargs="+", default=[1, 2])
+            s.add_argument("--fields", nargs="+", choices=["vacuum", "separate"], default=["separate"])
+            s.add_argument("--dt", type=float, default=0.0025)
+            s.add_argument("--t-max", type=float, default=0.15)
+            s.add_argument("--spread", action="store_true")
+            s.add_argument("--max-states", type=int, default=1000000)
         else:
+            if name == "propagate":
+                s.add_argument("--dt", type=float, nargs="+", default=[0.01, 0.005], help="the larger step has to be a multiple of the smaller one")
+                s.add_argument("--t-max", type=float, default=1.5)
+                s.add_argument("--delta", type=float, default=1e-6)
+                s.add_argument("--seconds", type=float, default=1500.0)
             s.add_argument("--channel", choices=["1S0", "3S1"], default="3S1")
             s.add_argument("--eps", type=float, default=4.0)
             s.add_argument("--energies", type=float, nargs="+", default=[1.0, 2.0, 5.0, 10.0])
     args = ap.parse_args()
-    dict(rows=rows, separate=separate, phase=phase)[args.part](args)
+    dict(rows=rows, separate=separate, operators=operators, propagate=propagated, phase=phase)[args.part](args)

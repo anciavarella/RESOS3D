@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 import pytest
+import scipy.sparse as sp
 from scipy.sparse.linalg import expm_multiply
 
 from rlm3d.basis import HBARC, M_N
@@ -11,10 +12,12 @@ from rlm3d.cubic import (N_DOWN, N_UP, P_UP, WATSON, CubicParams, contact_coupli
                          one_body_terms, pair_correlator, pair_source, pair_spectrum, point_nucleons, product_source, quantum_number_codes,
                          relative_levels, site_terms, trotter_step, trotter_terms)
 from rlm3d.estimator import p_cot_delta_complex
+from rlm3d.prop_cubic import CubicPropagation
 from rlm3d.prop_dict import compile_step
 from rlm3d.prop_mean_field import propagate
 from rlm3d.prop_numba import NucleonBasis
 from rlm3d.prop_numba import propagate as propagate_state
+from rlm3d.separate_cubic import SeparateOperators
 from rlm3d.separate_field import SparseSectors, evolve
 from .helpers import SX, SY, SZ, Fock, max_abs
 
@@ -173,3 +176,77 @@ def test_separate_operators():
     err = {(r, f): np.abs(evolve(S, modes[::-1], (1, 1), r, f, 0.0025, 10) - ref).max() for r, f in ((2, "vacuum"), (1, "vacuum"), (1, "state"))}
     assert err[2, "vacuum"] < 1e-6      # error of the Runge-Kutta steps, proportional to dt^4
     assert err[1, "state"] < 0.5*err[1, "vacuum"]
+
+
+@pytest.mark.parametrize("source,L", [("3S1", 2), ("1S0", 3), ("1S0", 4), (3, 2)])
+def test_translation_engine(source, L):
+    """The engine for total momentum zero agrees with the state, with one monomial for each set of translated amplitudes."""
+    p = lattice_params(2.0, L, d_3=500.0)
+    s = pair_source(p, source) if isinstance(source, str) else product_source(p, point_nucleons(source))
+    B = basis(p, s)
+    v = B.vector(s)
+    ref = propagate_state(B.compile(trotter_terms(p, 0.02)), v, 3)[0][:, 0]
+    for local, factor in (("all", 1), ("paired", 2**B.A)):
+        out, record = CubicPropagation(p, 0.02, local).propagate(s, 3)
+        assert np.abs(out - ref).max() < 1e-12
+        assert record.final_rows <= factor*B.dim/(1 if L % 2 else (L//2)**3)
+    assert np.abs(ref - ref[0]).max() > 1e-2
+
+
+def test_translation_engine_truncation():
+    """The replacement by the vacuum value has no error at the end of a group, and the deletion has one."""
+    p = lattice_params(2.0, 2)
+    s = pair_source(p, "3S1")
+    ref, _ = CubicPropagation(p, 0.01, "all").propagate(s, 8)
+    P = CubicPropagation(p, 0.01, None, width=4)
+    out, record = P.propagate(s, 8, k_max=2, replace="mean")
+    assert np.abs(out - ref).max() < 1e-12 and record.n_replaced > 0
+    out, record = P.propagate(s, 8, k_max=2)
+    assert np.abs(out - ref).max() > 0.05 and record.n_deleted > 0
+    errors = [np.abs(CubicPropagation(p, 0.01).propagate(s, 8, delta=d)[0] - ref).max() for d in (1e-2, 1e-4)]
+    assert errors[1] < 0.1*errors[0] and errors[0] > 1e-5
+    with pytest.raises(ValueError):
+        P.propagate(pair_source(p, "3S1", False), 1)
+
+
+@pytest.mark.parametrize("A,spread", [(2, False), (3, False), (3, True)])
+def test_separate_operators_without_the_state(A, spread):
+    """separate_cubic.py against separate_field.py for all fields and ranks. The difference is the error of the Runge-Kutta steps."""
+    p, dt = lattice_params(3.0, 2), 0.0025
+    nucleons = [((0, 0, 0), 0), ((0, 0, 1), 1), ((0, 1, 0), 1)] if spread else point_nucleons(A)
+    modes = next(iter(product_source(p, nucleons, False)))
+    S = SparseSectors(hamiltonian_terms(p), p.n_modes, A)
+    for rank, field in ((1, "vacuum"), (1, "separate"), (2, "vacuum"), (2, "separate")):
+        psi = evolve(S, modes[::-1], (1,)*A, rank, field, dt/2, 8)[-1]
+        X = SeparateOperators(p, modes[::-1], rank, field)
+        for _ in range(4):
+            X.step(dt)
+        states = np.argsort(-np.abs(psi))[[0, 1, 5, 20, 60]]
+        out = np.array([X.vacuum_element(S.sets[A][k]) for k in states])
+        assert np.abs(out - psi[states]).max() < 1e-5
+        assert np.abs(psi[states[:4]]).min() > 1e-4 or rank == 1
+
+
+def test_vacuum_element():
+    """The product of four operators with random coefficients against the state of four nucleons."""
+    p, rng = lattice_params(2.0, 2), np.random.default_rng(3)
+    modes = next(iter(product_source(p, point_nucleons(4), False)))
+    S = SparseSectors([t for t in one_body_terms(p)], p.n_modes, 4)
+    X = SeparateOperators(p, modes[::-1])
+    psi = np.ones(1, complex)
+    for j in range(4):
+        X.x1[j] = rng.normal(size=8) + 1j*rng.normal(size=8)
+        first = np.zeros((1, p.n_modes), complex)
+        first[0, X.kinds[j]::4] = X.x1[j]
+        second = np.zeros((p.n_modes, S.dim[2]), complex)
+        for k, m, l in X.x2[j]:
+            v = rng.normal(size=(8, 8, 8)) + 1j*rng.normal(size=(8, 8, 8))
+            X.x2[j][k, m, l] = v - v.transpose(0, 2, 1) if m == l else v
+        for q, (a, b) in enumerate(S.sets[2]):
+            for k in range(4):
+                x, sign = X._antisymmetric(X.x2[j], k, a % 4, b % 4)
+                if x is not None:
+                    second[k::4, q] = sign*x[:, a//4, b//4]
+        psi = S.multiply(1, psi, j, {1: sp.csr_matrix(first), 2: sp.csr_matrix(second)})
+    for k in np.argsort(-np.abs(psi))[:6]:
+        assert X.vacuum_element(S.sets[4][k]) == pytest.approx(psi[k], rel=1e-10)
