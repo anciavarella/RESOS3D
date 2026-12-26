@@ -139,6 +139,7 @@ rlm3d/
   separate_cubic.py  separate operators c(t) on the lattice up to weight 3 without the state (2026-12-26)
   separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
   pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
+  dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -3021,6 +3022,47 @@ so that these transforms are not complete.
 
 **Consequence.** The pair operators with a field do not give the energy dependence at `epsilon` of 1 to 2 MeV. At the threshold their error is 2 to 13 percent at these values. This is the error of the amplitude for two deuterons with zero momentum, since the deuterons are exact and the factors of the LSZ reduction contain no error. **Proposal, not decided.** An estimator for two deuterons on the lattice
 is written and applied to the exact correlators, in order to determine whether the amplitude at the threshold and `epsilon` of 1 to 2 MeV gives the scattering length for the accessible sizes, and what an error of 10 percent of the amplitude implies.
+
+## RESOS estimator for two deuterons on the cubic lattice with exact correlators (2026-12-26)
+
+Anthony agreed to the test of an estimator for two deuterons on the lattice with exact correlators, in order to determine whether the amplitude at the threshold for `epsilon` of 1 to 2 MeV gives the scattering length for `S = 2`. The code is `rlm3d/dd_cubic.py`, with `tests/test_dd_cubic.py`, `scripts/measure_dd_cubic.py`, `data/explore_dd_cubic.csv`, and the Lanczos coefficients in `data/explore_dd_cubic_*.npz`.
+
+**Estimator.** The source contains two deuterons with zero momentum, which are exact bound states on the lattice. The LSZ reduction gives `T(z)` for `z = E + i epsilon` relative to the threshold, and `1/a_dd(z) = 4 pi/(M T(z)) - i sqrt(M z)`. The norm of the source is smaller than 2 because of the exchange of nucleons. This gives a term of the amplitude that is linear in `z` and
+larger than the rest above about 1 MeV. It is subtracted, which gives the form `C + C^2 G` with the interaction in the source. The form for an infinite volume is used without a correction for the box. The Lanczos coefficients give the correlator at all times. For `a = 4 fm` boxes of up to 24 fm (`L = 6`, `10^7` amplitudes) were computed in 2 minutes.
+
+**Tests.** The normalization agrees with the exact amplitude of two particles with a contact interaction. The correlators agree with those of `rlm3d/pair_cubic.py`, and the two forms of the amplitude agree with each other.
+
+**Kinetic mass.** The mass of the deuteron on the lattice is 1.89, 1.64, 1.53, and 1.41 times `2 m` for `a` = 4, 3, 2.5, and 2 fm. It is used in the estimator. The binding energy for `a_s = 5.42 fm` is 1.29 to 1.31 MeV on the infinite lattice. A second coupling is fitted to 2.2246 MeV.
+
+**Results with exact correlators at all times.** Scattering length in fm from fits to `1/a_dd(z)` at `z = i epsilon` with `1/a + c z` (first value) and with an additional term `(-M z)^(3/2)` (second value).
+
+| `a` (fm) | `L` | coupling | `epsilon` = 0.25, 0.5 | 0.5, 1 | 1, 2 | 1, 2, 4 | 2, 4 |
+|---|---|---|---|---|---|---|---|
+| 4 | 4 | `a_s` | 5.0, 5.2 | 4.0, 5.0 | 3.1, 4.3 | 2.6, 3.8 | 2.3, 3.5 |
+| 4 | 5 | `a_s` | 5.0, 6.0 | 4.0, 5.3 | 3.1, 4.4 | 2.6, 3.9 | 2.3, 3.5 |
+| 4 | 6 | `a_s` | 4.7, 5.9 | 3.8, 5.1 | 3.0, 4.3 | 2.6, 3.8 | 2.3, 3.4 |
+| 3 | 5 | `a_s` | 5.1, 4.6 | 4.1, 4.8 | 3.2, 4.3 | 2.7, 3.9 | 2.4, 3.5 |
+| 4 | 5 | binding | 4.0, 4.8 | 3.3, 4.3 | 2.6, 3.6 | 2.3, 3.3 | 2.0, 3.0 |
+
+- The dependence on the box is small for `epsilon >= 1 MeV` (about 3 percent between 16 and 24 fm). The dependence on the fit and on `epsilon` is large. The values increase as `epsilon` decreases and do not reach a constant. The range for `epsilon` of 1 to 4 MeV is 2.3 to 4.4 fm.
+- The imaginary part of `1/a_dd(z)` would vanish for an amplitude at the threshold. It is -0.19 fm^-1 for a real part of 0.29 fm^-1 at `epsilon = 1 MeV`, and -0.29 for 0.37 fm^-1 at 2 MeV (`a = 4 fm`, `L = 6`), so that these values of `epsilon` are not close to the threshold.
+- The probable reason is the size of the deuteron. Its breakup is at 1.3 MeV (2.2 MeV for the second coupling), and the corresponding length is 4 to 6 fm. An expansion in `z` requires `epsilon` well below the breakup energy. The boxes would then have to be larger than those that are accessible, since the values for `epsilon = 0.25 MeV` still depend on `L`.
+
+**Control.** The amplitude was multiplied by a factor, and it was removed (`1/T = 0`), so that the result contains only the kinematic term and the fit. The values are those for `a = 4 fm` and `L = 6`.
+
+| fit, `epsilon` (MeV) | exact | amplitude times 0.5 | times 2 | `1/T = 0` |
+|---|---|---|---|---|
+| linear, 1 and 2 | 3.0 | 2.5 | 3.4 | 3.9 |
+| linear, 1, 2, and 4 | 2.6 | 2.2 | 2.9 | 3.2 |
+| with `(-M z)^(3/2)`, 1, 2, and 4 | 3.8 | 2.9 | 4.5 | 5.4 |
+| with `(-M z)^(3/2)`, 2 and 4 | 3.4 | 2.7 | 4.0 | 4.7 |
+
+- The interaction contributes 0.07 fm^-1 to `1/a_dd(z)`, and the kinematic term contributes 0.2 to 0.4 fm^-1. A change of the amplitude by a factor of 2 changes the scattering length by 10 to 30 percent.
+- Therefore, an error of 10 percent of the amplitude changes the scattering length by at most about 4 percent, and the correlators of the pair operators with a field in both operators reproduce the exact fits for the same `epsilon` within 10 percent, except for one fit with a deviation of 18 percent (`epsilon` of 1 and 2 MeV at `L = 4`, where the runs end at 2 MeV^-1). This is not evidence for the accuracy of a scattering length, since these fits are not sensitive to the amplitude.
+- Values near 3.25 fm, which is 0.6 times 5.42 fm as expected for two deuterons without a range, occur in some of the fits. This agreement depends on the fit.
+
+**Consequence.** Exact correlators of two deuterons at the threshold with `epsilon >= 1 MeV` do not determine the scattering length in boxes of up to 24 fm. The pair operators cannot do so either, independent of their accuracy. The amplitude `T(z)` at a fixed `epsilon` of 2 MeV or more is determined, and its dependence on the box is small. An observable that is defined at a finite `epsilon` is therefore
+a more suitable target. **Proposal, not decided.** Such an observable is a response function that is averaged over an energy of several MeV, which was proposed before for the basis `|r l m>`.
 
 ## After the milestone (not planned in detail)
 
