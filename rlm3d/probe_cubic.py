@@ -1,0 +1,158 @@
+"""Heisenberg evolution of a one-body operator with a cutoff of the rank and a mean field from the nucleus.
+
+The operator does not depend on the spin and the isospin of the nucleons, and the interaction V[x, y] of two nucleons is diagonal in the sites. The evolved operator is
+
+    Theta(t) = sum theta[k, k'] c^dag_{k s} c_{k' s} + (1/2) sum Y[k, l, k', l'] c^dag_{k s} c^dag_{l s'} c_{l' s'} c_{k' s} + ...,
+
+where s and s' are the four components, Y[k, l, k', l'] = Y[l, k, l', k'], and the terms above the rank 1 or 2 are removed. The number of coefficients does not depend on the number of nucleons.
+
+The removal is that of separate_field.py for an operator with equal numbers of c^dag and c. With the density rho[l, o] = <c^dag_l c_o> of one component, a term z of rank R + 1 is replaced by exp(-C) P_R exp(C) z, where C
+contracts one pair of c^dag and c. For rank 1 this is C z, and for rank 2 it is C z - C^2 z/2. Without the field the removed terms are deleted. The rank 1 without a field is the free evolution of the struck nucleon, and the
+rank 2 without a field is the exact evolution of two nucleons in the absence of the others. In contrast to the operators c(t), Theta(t) acts on the nucleus at the time zero, so that rho does not depend on the time.
+
+The commutator of V with Y has terms of rank 3 with one contraction, i [V(1, 3) + V(2, 3), Y(1, 2)] for a third nucleon. All contractions with rho are products of rho with one index of Y or traces, and the cost is N^5.
+"""
+import numpy as np
+
+COMPONENTS = 4
+
+
+class Probe:
+    def __init__(self, h, V, rho=None, rank=2):
+        """h is the one-body Hamiltonian for the sites, and rho is None if no field is used."""
+        if rank not in (1, 2):
+            raise ValueError("rank has to be 1 or 2")
+        self.h, self.V, self.rho, self.rank, self.N = h, V, rho, rank, len(h)
+        self.levels = np.linalg.eigh(h)
+        if rho is not None:
+            self.n = V @ np.diag(rho).real
+
+    def one_from_two(self, W):
+        """The contraction of (1/2) sum W c^dag c^dag c c with rho, for W[k, l, k', l'] that is symmetric under the exchange of the two nucleons."""
+        return COMPONENTS*np.einsum("kalb,ab->kl", W, self.rho, optimize=True) - np.einsum("kaol,ao->kl", W, self.rho, optimize=True)
+
+    def field_one(self, theta):
+        """The contraction of i [V, theta] with rho."""
+        V, r, n = self.V, self.rho, self.n
+        direct = 1j*theta*(n[:, None] - n[None, :])
+        w = theta*r
+        direct = direct + 1j*np.diag(V @ (w.sum(axis=1) - w.sum(axis=0)))
+        # exchange: theta[k, o] rho[l, o] (V[k, l] - V[o, l]) and theta[a, l] rho[a, k] (V[k, a] - V[k, l])
+        exchange = 1j*(V*(theta @ r.T) - theta @ (V*r).T) + 1j*((V*r).T @ theta - V*(r.T @ theta))
+        return COMPONENTS*direct - exchange
+
+    def field_two(self, Y):
+        """W, the contraction of the terms of rank 3 in i [V, Y] with rho."""
+        V, r, n = self.V, self.rho, self.n
+        out = 1j*Y*(n[:, None, None, None] + n[None, :, None, None] - n[None, None, :, None] - n[None, None, None, :])*COMPONENTS
+        # the index k' of Y is replaced by that of the third nucleon, rho[k', o] Y[k, l, o, l']
+        a = np.einsum("klop,qo->klqp", Y, r, optimize=True)
+        b = np.einsum("klop,qo->klqp", Y, V*r, optimize=True)
+        E = -1j*(a*(V[:, None, :, None] + V[None, :, :, None] - V[None, None, :, :]) - b)
+        # the index k of Y is replaced, rho[o, k] Y[o, l, k', l']
+        a = np.einsum("olqp,ok->klqp", Y, r, optimize=True)
+        b = np.einsum("olqp,ok->klqp", Y, V*r, optimize=True)
+        E += -1j*(b + a*(V[:, :, None, None] - V[:, None, :, None] - V[:, None, None, :]))
+        # both indices of one nucleon of Y are contracted, which leaves the other one and the third nucleon at the site x
+        X = self._spectator(Y)
+        s = np.arange(self.N)
+        E[:, s, :, s] += X
+        return out + E + E.transpose(1, 0, 3, 2)
+
+    def _spectator(self, Y):
+        """X[x, l, l'] of the terms in which the third nucleon is at the site x."""
+        V, r = self.V, self.rho
+        left = np.einsum("alop,ao->alp", Y, r, optimize=True)               # summed over the index k'
+        right = np.einsum("alop,ao->olp", Y, r, optimize=True)              # summed over the index k
+        M = left.sum(axis=0)
+        X = COMPONENTS*1j*(np.einsum("ax,alp->xlp", V, left - right, optimize=True) + M[None]*(V[:, :, None] - V[:, None, :]))
+        left = np.einsum("alpo,ao->alp", Y, r, optimize=True)               # the index k of one and l' of the other nucleon
+        right = np.einsum("alpo,ao->olp", Y, r, optimize=True)
+        M = left.sum(axis=0)
+        return X - 1j*(np.einsum("ax,alp->xlp", V, left - right, optimize=True) + M[None]*(V[:, :, None] - V[:, None, :]))
+
+    def derivative(self, theta, Y):
+        """The derivative from the interaction."""
+        if self.rank == 1:
+            return (np.zeros_like(theta) if self.rho is None else self.field_one(theta)), None
+        V, s = self.V, np.arange(self.N)
+        dY = 1j*Y*(V[:, :, None, None] - V[None, None, :, :])
+        lead = 1j*theta[None]*(V[:, :, None] - V[:, None, :])               # [l, k, k'] for the second nucleon at l
+        dY[:, s, :, s] += lead
+        dY[s, :, s, :] += lead
+        if self.rho is None:
+            return np.zeros_like(theta), dY
+        W = self.field_two(Y)
+        return -self.one_from_two(W)/2, dY + W
+
+    def free(self, theta, Y, u):
+        """Theta -> exp(i h tau) Theta exp(-i h tau) for u = exp(-i h tau)."""
+        theta = u.conj().T @ theta @ u
+        if Y is not None:
+            N = self.N
+            for v in (u.conj(), u.conj(), u, u):        # each product moves the first index to the end
+                Y = (Y.reshape(N, -1).T @ v).reshape((N,)*4)
+        return theta, Y
+
+    def evolve(self, theta, dt, n_steps, every=1):
+        """Generator of (theta, Y) at the times k every dt."""
+        e, w = self.levels
+        u = (w*np.exp(-1j*e*dt/2)) @ w.conj().T
+        x = (theta.astype(complex), np.zeros((self.N,)*4, complex) if self.rank == 2 else None)
+        add = lambda a, b, z: tuple(None if q is None else q + z*p for q, p in zip(a, b))
+        for i in range(n_steps + 1):
+            if i % every == 0:
+                yield x
+            if i == n_steps:
+                return
+            k1 = self.free(*self.derivative(*x), u)
+            y = self.free(*x, u)
+            k2 = self.derivative(*add(y, k1, dt/2))
+            k3 = self.derivative(*add(y, k2, dt/2))
+            k4 = self.derivative(*self.free(*add(y, k3, dt), u))
+            x = add(self.free(*add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3), u), k4, dt/6)
+
+
+class NucleusResponse:
+    """C(t) of alpha_cubic.py from the evolved probe for the ground state f of Alpha.
+
+    The nucleus has the total momentum zero, and its density is uniform. The state is therefore divided into parts Psi_R with the nucleus at the site R, sum_R Psi_R = Psi, with the weights w_R(x_1, ..., x_4) = g_R/sum_R g_R and
+    g_R = prod_i G(x_i - R) for a Gaussian function G. By translation invariance, C(t) = N <Psi_0| Theta(t) Theta^dag |Psi>, and the field is computed with the density of Psi_0. The result with all ranks does not depend on
+    this choice.
+    """
+
+    def __init__(self, alpha, f, q, width=2.0):
+        self.alpha, self.p = alpha, alpha.p
+        p, N = alpha.p, alpha.p.n_sites
+        c = np.array(p.coordinates())
+        d = np.minimum(c, p.L - c)*p.a
+        G = np.exp(-(d**2).sum(axis=1)/(2*width**2))
+        index = lambda x: (x % p.L) @ np.array([p.L**2, p.L, 1])
+        shifted = np.array([G[index(c - R)] for R in c])            # [R, x]
+        pair = np.einsum("Rx,Ry->Rxy", shifted, shifted).reshape(N, -1)
+        weight = np.outer(pair[0], pair[0])/(pair.T @ pair)
+        psi = alpha.full(f)
+        local = psi.reshape(N*N, N*N)*weight
+        phase = np.exp(2j*np.pi*(c @ np.array(q))/p.L)
+        chi = (psi*(phase[:, None, None, None] + phase[:, None, None] + phase[:, None] + phase)).reshape(N*N, N*N)
+        self.theta = np.diag(phase.conj())
+        self.two = N*(local @ chi.T).reshape((N,)*4)                # <Psi_0| c^dag_k c^dag_l c_l' c_k' Theta^dag |Psi> for two components
+        self.one = N*local.reshape(N, -1) @ chi.reshape(N, -1).T
+        x = local.reshape(N, -1)
+        self.rho = x @ x.T/np.sum(x**2)
+        self.share = float(N*np.sum(local*psi.reshape(N*N, N*N)))
+
+    def correlator(self, rank, field, dt, n_steps, every=1):
+        p, N = self.p, self.p.n_sites
+        k = 2*np.pi*np.array(p.coordinates())/p.L
+        x = np.array(p.coordinates())
+        w = np.exp(1j*x @ k.T)/np.sqrt(N)
+        h = ((w*(2*p.hopping*(3 - np.cos(k).sum(axis=1)))) @ w.conj().T).real
+        P = Probe(h, self.alpha.V, self.rho if field else None, rank)
+        out = []
+        for theta, Y in P.evolve(self.theta, dt, n_steps, every):
+            v = COMPONENTS*np.sum(theta*self.one)
+            if Y is not None:
+                v += COMPONENTS*(COMPONENTS - 1)/2*np.sum(Y*self.two)
+            out.append(v)
+        return np.array(out)
