@@ -138,6 +138,7 @@ rlm3d/
   prop_cubic.py   Majorana propagation on the lattice at total momentum zero (2026-12-26)
   separate_cubic.py  separate operators c(t) on the lattice up to weight 3 without the state (2026-12-26)
   separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
+  pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -2932,6 +2933,53 @@ The two values are those for `a = 2` and 1.5 fm.
 The second quantity that limits the method is the interpolation. If the amplitude at the momentum of the energy could be obtained at `epsilon = 8 MeV`, a time of 0.5 to 1 MeV^-1 would be sufficient.
 
 **Limits.** The added errors are independent in time, and the errors of a truncated propagation are not. The neutron-deuteron correlators are those of the basis `|r l m>`, since the estimator for this system has not been written for the cubic lattice.
+
+## Pair operators with a mean field on the cubic lattice (exploratory, 2026-12-26)
+
+Anthony decided that the work in the basis `|r l m>` is done and asked for the test of the pair operators with a mean field (section "Pair operators with a mean field from the other pair") on the cubic lattice. The code is `rlm3d/pair_cubic.py`, with `tests/test_pair_cubic.py`, `scripts/measure_pair_cubic.py`, and `data/explore_pair_cubic.csv`.
+
+**Formulation.** The system is two deuterons with `S = 2`, for which only protons and neutrons with spin up are required. The deuterons are the bound states of a proton and a neutron on the lattice for all total momenta, so that the evolution of one deuteron is known exactly. The operator is `sum_R F(R) D(0) D(R)`, and the sink has total momentum zero.
+`D(R)(t)` contains the terms `c c` and `c^dag c c c` (rank 3, weight 4). The terms of rank 4 are deleted (`none`), or replaced by their contractions with the density of the other deuteron in the second operator (`second`) or in both operators (`both`). The contact interaction changes only elements with equal sites. The number of elements is `L^12`, which limits this form to `L = 4`.
+
+**Tests.** The equations of motion agree with `PairRankThree` of `rlm3d/pair_field.py` to a relative accuracy of `1e-12`, and with the general form of `rlm3d/separate_field.py` for rank 2. The exact reference agrees with the state of four nucleons for `L = 2`. The error of all forms starts at the order `t^2`, and its coefficient is smaller by a factor of about 20 with the field at `L = 2`.
+
+**Measures.** The connected correlator is the exact one minus that of two deuterons without an interaction and without an exchange of nucleons. `t10` is the largest time with an error below 10 percent of it. The transform error is the largest relative error of `int_0^T dt exp(i (E + 2 E_d + i epsilon) t) C(t)` for the connected correlator at `E` = 0, 2, 5, and 10 MeV, and it is the
+measure that is relevant for RESOS. The integrated error is `int dt exp(-epsilon t) |error|` divided by the same integral of the connected correlator, as in the section on `|r l m>`. It contains no phases and is not a bound on the transform error. The connected correlator also contains the exchange at `t = 0`, which is exact in all forms, and this decreases both measures.
+
+The source is a Gaussian function of the distance with the given center, or two deuterons with zero momentum. The runs end at `T = 1 MeV^-1`, except for `a = 2 fm` (0.4) and for `a = 3 fm` with `L = 4` (0.5), so that the transforms of these two cases cannot be compared with the others.
+
+| `a` (fm) | `L` | source | form | `t10` (MeV^-1) | transform error, `epsilon = 4` (percent) | 10 MeV | integrated error, 4 MeV | 10 MeV |
+|---|---|---|---|---|---|---|---|---|
+| 4 | 3 | 6 fm | `none` | 0.19 | 47 | 6.8 | 27 | 6.4 |
+| | | | `second` | 0.27 | 29 | 4.2 | 9.0 | 2.7 |
+| | | | `both` | 0.28 | 35 | 2.9 | 15 | 3.4 |
+| 4 | 3 | zero momentum | `none` | 0.18 | 28 | 6.5 | 22 | 6.3 |
+| | | | `second` | 0.27 | 18 | 3.3 | 9.1 | 2.6 |
+| | | | `both` | 0.33 | 12 | 2.0 | 8.3 | 2.7 |
+| 4 | 4 | 8 fm | `none` | 0.24 | 20 | 3.9 | 17 | 3.8 |
+| | | | `second` | 0.34 | 18 | 3.0 | 8.0 | 2.0 |
+| | | | `both` | 0.35 | 23 | 3.1 | 12 | 2.2 |
+| 4 | 4 | zero momentum | `none` | 0.22 | 18 | 4.5 | 16 | 4.4 |
+| | | | `second` | 0.32 | 16 | 2.3 | 7.3 | 1.9 |
+| | | | `both` | running | | | | |
+| 3 | 3 | 4.5 fm | `none` | 0.12 | 63 | 15 | 31 | 12 |
+| | | | `second` | 0.17 | 30 | 8.4 | 11 | 5.3 |
+| | | | `both` | 0.17 | 52 | 8.8 | 16 | 6.9 |
+| 3 | 4 | 6 fm | `none` | 0.18 | 41 | 6.7 | 15 | 6.2 |
+| | | | `second` | 0.21 | 38 | 6.5 | 8.8 | 3.9 |
+| 2 | 3 | 3 fm | `none` | 0.063 | 45 | 30 | 26 | 19 |
+| | | | `second` | 0.083 | 13 | 13 | 12 | 9.4 |
+| | | | `both` | 0.085 | 20 | 16 | 13 | 10 |
+
+- The field in the second operator increases `t10` by a factor of 1.2 to 1.5 and decreases the integrated error at 4 MeV by a factor of 1.7 to 3 in all cases.
+- The transform error at `epsilon = 4 MeV` decreases only from 20 to 18 percent and from 18 to 16 percent at `L = 4` and `a = 4 fm`, and from 41 to 38 percent at `a = 3 fm`. The field removes the error at early times, and the error at later times determines the transform.
+- `t10` increases with the size of the box, from 0.27 to between 0.32 and 0.34 MeV^-1 at `a = 4 fm` and from 0.17 to 0.21 at `a = 3 fm` with the field. The distance of the source increases with the box. It decreases with the spacing, as for the single operators.
+- The integrated error at 4 MeV is 7 to 12 percent with the field, compared with 23 to 24 percent in the basis `|r l m>` for `l_max = 1`. The walls, the distances, the couplings, and the size of the exchange at `t = 0` are different, so that this comparison is qualitative.
+- The field in both operators has no consistent advantage over the field in the second one.
+
+**Consequence.** The mean field in pair operators is more accurate on the lattice than in the basis `|r l m>` in the integrated measure. It does not give the transform at `epsilon = 4 MeV` to better than 16 percent at `L = 4` with the field in the second operator, and it is accurate to 2 to 7 percent at 10 MeV. The scattering length requires `epsilon` of 1 to 2 MeV (section "Accuracy of the RESOS estimator for correlators at short times"), which has not been tested here.
+
+**Limits.** The boxes are 6 to 16 fm, and the deuterons overlap at the smaller sizes. The amplitudes were not computed, since an estimator for two deuterons on the lattice has not been written. The dependence on `L` was tested only between 3 and 4. The sources with zero momentum were evaluated with the field of a deuteron at a fixed position, which is one choice for this source.
 
 ## After the milestone (not planned in detail)
 
