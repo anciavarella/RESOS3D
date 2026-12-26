@@ -2682,6 +2682,34 @@ The integrated error `int dt exp(-epsilon t) |error|`, divided by the same integ
 
 **Consequence.** The mean field in pair operators is the most accurate form with a low weight that was tested for two deuterons at `l_max = 1`, and it extends the time with an error below about 10 percent only to `0.2 MeV^-1`. The estimator requires `T` of 4 to 8 divided by `epsilon`, i.e. 1 to `2 MeV^-1` for `epsilon = 4 MeV`. The method is accurate to 2 to 10 percent only for `epsilon` of 10 to 20 MeV.
 
+### Pair operators with a mean field at `l_max = 2` and larger walls (2026-12-26)
+
+**Faster evolution.** The equations of motion of the pair operator with the rank 3 and the field are written explicitly (`PairRankThree` and `FastPairFields` in `rlm3d/pair_field.py`). The isospin of the pair is zero, so that only one block of the tensor of `c^dag c c c` is stored. The conservation of the magnetic quantum number and of the parity reduces every term to products of small matrices.
+The result agrees with the general form to a relative accuracy of `1e-12` for the derivative and to `1e-9` for the correlator, and it is 20 times faster for 48 modes. The runs with walls at 6, 8, and 10 fm required 10, 55, and 67 minutes for one form.
+
+The table contains the error divided by the connected correlator at the same time for `l_max = 2` (`data/explore_pair_field.csv`). The distance of the deuterons increases with the wall.
+
+| wall, distance (fm) | `t` (MeV^-1) | weight 5, single `c` | rank 3, deleted | rank 3, `second` | rank 3, `both` |
+|---|---|---|---|---|---|
+| 6, 5 | 0.1 | 0.14 | 0.36 | 0.20 | 0.27 |
+| 6, 5 | 0.2 | 0.59 | 0.86 | 0.62 | 0.64 |
+| 6, 5 | 0.4 | 1.1 | 1.1 | 0.64 | 1.0 |
+| 6, 5 | 0.6 | 0.73 | 2.7 | 1.4 | 2.0 |
+| 8, 6 | 0.1 | 0.07 | 0.14 | 0.09 | |
+| 8, 6 | 0.2 | 0.35 | 0.54 | 0.36 | |
+| 8, 6 | 0.4 | 1.0 | 0.90 | 0.71 | |
+| 8, 6 | 0.6 | 1.1 | 1.2 | 0.90 | |
+| 10, 7 | 0.1 | 0.06 | 0.04 | 0.09 | |
+| 10, 7 | 0.2 | 0.12 | 0.26 | 0.17 | |
+| 10, 7 | 0.3 | 0.38 | 0.62 | 0.45 | |
+
+- The error of all forms decreases with the distance of the deuterons and the wall. The field reduces the error of the pair operators by a factor of 1.3 to 1.8 in most cases, which is less than for `l_max = 1` at early times. At 10 fm and `0.1 MeV^-1` the field increases the error.
+- The field in the second operator is not more accurate than weight 5 up to `0.2 MeV^-1`. It is more accurate at 6 and 8 fm between about 0.3 and `0.5 MeV^-1`, and it is less accurate at 10 fm up to `0.3 MeV^-1`, where this run ends.
+- The integrated error for `epsilon` of 4, 10, and 20 MeV at 8 fm is 0.61, 0.31, and 0.12 with the field, 0.91, 0.44, and 0.18 with the deletion, and 0.74, 0.37, and 0.12 with weight 5 (runs up to `1 MeV^-1`). For `l_max = 1` at the same wall it is 0.23, 0.10, and 0.03 with the field.
+
+**Consequence.** The advantage of the mean field in pair operators at `l_max = 1` is mostly lost at `l_max = 2`, and a larger wall does not restore it relative to weight 5. For `epsilon = 4 MeV` no form with a low weight gives the interaction of two deuterons at `l_max = 2` with an error below 60 percent at 8 fm in this measure. **Proposal, not decided.** This confirms the proposal of the section
+"Two deuterons with separately evolved operators of weight 5" to end the work on low-energy scattering with a cutoff of the weight.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
