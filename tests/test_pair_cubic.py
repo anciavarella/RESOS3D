@@ -6,7 +6,7 @@ import pytest
 from scipy.sparse.linalg import expm_multiply
 
 from rlm3d.cubic import hamiltonian_terms, lattice_params, quantum_number_codes
-from rlm3d.pair_cubic import PairField, TwoDeuterons, correlator, value
+from rlm3d.pair_cubic import PairField, TwoDeuterons, correlator, momentum_correlator, value
 from rlm3d.pair_field import PairRankThree
 from rlm3d.prop_numba import NucleonBasis
 from rlm3d.separate_field import SparseSectors, derivative
@@ -81,3 +81,19 @@ def test_correlator(system):
     single = correlator(D, F, 3, "second", 0.005, 8, 4, source, dtype=np.complex64)
     assert np.abs(np.abs(single - exact) - err["second"]).max() < 1e-5
     assert np.abs(value(D.bra((0, 0, 0)), D.bra((0, 0, 1)), None, source)) > 0
+
+
+def test_momentum_form(system):
+    """A deuteron with a definite momentum is stationary with a uniform density, and the correlator without a field is that of the sum over the positions."""
+    p, D, _, _, _, _ = system
+    for P in ((0, 0, 0), (0, 1, 1)):
+        x, y = D.momentum_bra(P), D.momentum_bra(P, 0.3)
+        assert np.abs(y - np.exp(-0.3j*D.energy[P])*x).max() < 1e-14 and np.sum(np.abs(x)**2) == pytest.approx(1)
+        assert np.allclose(np.diag(x @ x.conj().T).real, 1/D.N)
+    F = np.ones(D.N)
+    for rank in (2, 3):
+        a = momentum_correlator(D, (0, 0, 0), rank, "none", 0.01, 4)
+        assert np.abs(a - correlator(D, F, rank, "none", 0.01, 4)).max() < 1e-12
+    exact = D.exact(D.source(F), 0.01*np.arange(5), 4)
+    error = {f: np.abs(momentum_correlator(D, (0, 0, 0), 3, f, 0.01, 4) - exact)[-1] for f in ("none", "second", "both")}
+    assert error["second"] < error["none"]

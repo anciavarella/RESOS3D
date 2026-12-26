@@ -17,6 +17,8 @@ picture.
 field   none     the terms above the rank are deleted
         second   the density of <0| D(0)(t) in D(R)
         both     also the density of <0| D(R)(t) in D(0)
+The function momentum_correlator uses D_P D_(-P) in place of the sum over R. The density of the other deuteron is then uniform, and the two operators are equivalent for P = 0.
+
 rank    2: only x is kept. 3: x and y are kept. The rank 4 is exact
 """
 import itertools
@@ -59,14 +61,23 @@ class TwoDeuterons:
 
     def bra(self, R, t=0.0):
         """x[i, m] of <0| D(R)(t) with the site i of the proton and m of the neutron."""
+        L = self.p.L
+        return self._pair(np.exp(-1j*self.energy*t)*np.exp(-2j*np.pi*sum(np.indices((L,)*3)[i]*R[i] for i in range(3))/L)/L**1.5)
+
+    def momentum_bra(self, P, t=0.0):
+        """The same for the bound state D_P with the total momentum 2 pi P/(L a)."""
+        weight = np.zeros((self.p.L,)*3, complex)
+        weight[tuple(np.array(P) % self.p.L)] = np.exp(-1j*self.energy[tuple(np.array(P) % self.p.L)]*t)
+        return self._pair(weight)
+
+    def _pair(self, weight):
+        """The matrix x[i, m] of sum_P weight[P] <0| D_P."""
         L, N = self.p.L, self.N
-        phase = np.exp(-1j*self.energy*t)*np.exp(-2j*np.pi*sum(np.indices((L,)*3)[i]*R[i] for i in range(3))/L)
         # the momenta of the proton and the neutron are k and P - k
         full = np.zeros((L,)*6, complex)
         k = np.indices((L,)*6)
-        full[k[3], k[4], k[5], (k[0] - k[3]) % L, (k[1] - k[4]) % L, (k[2] - k[5]) % L] = phase[k[0], k[1], k[2]]*self.wave
-        x = np.fft.ifftn(full)*L**6/L**4.5
-        return x.reshape(N, N)
+        full[k[3], k[4], k[5], (k[0] - k[3]) % L, (k[1] - k[4]) % L, (k[2] - k[5]) % L] = weight[k[0], k[1], k[2]]*self.wave
+        return (np.fft.ifftn(full)*L**3).reshape(N, N)
 
     def shift(self, x, R):
         """The matrix x of a pair translated by R."""
@@ -220,22 +231,27 @@ class PairField:
 
     def contribution(self, R, source, rank, field, n_steps, every=1):
         """<0| D(0)(t) D(R)(t) S for the amplitudes S of TwoDeuterons.source at the times k every dt."""
+        return self.product(lambda t: self.D.bra((0, 0, 0), t), lambda t: self.D.bra(R, t), source, rank, field, n_steps, every)
+
+    def product(self, first, second, source, rank, field, n_steps, every=1):
+        """<0| A(t) B(t) S, where first(t) and second(t) are the matrices x[i, m] of <0| A(t) and <0| B(t)."""
         if rank not in (2, 3) or field not in FIELDS:
             raise ValueError(f"rank has to be 2 or 3, and field one of {FIELDS}")
-        D, out = self.D, []
+        out = []
 
-        def density(R, t):
-            x = D.bra(R, t)
+        def density(other, t):
+            x = other(t)
             return (x @ x.conj().T/np.sum(np.abs(x)**2)).astype(self.dtype)
 
         zero = lambda: np.zeros((self.N,)*4, self.dtype) if rank == 3 else None
-        bra = lambda R: D.bra(R).astype(self.dtype)
-        jobs = [[(0, 0, 0), bra(R), zero()]] + ([[R, bra((0, 0, 0)), zero()]] if field == "both" else [])
+        start = lambda pair: [pair(0.0).astype(self.dtype), zero()]
+        same = first is second          # both operators are then evolved in the same way
+        jobs = [[first, *start(second)]] + ([[second, *start(first)]] if field == "both" and not same else [])
         rho = [density(job[0], 0.0) if field != "none" else None for job in jobs]
         for i in range(n_steps + 1):
             if i % every == 0:
-                first = jobs[1][1] if field == "both" else D.bra((0, 0, 0), i*self.dt)
-                out.append(value(first, jobs[0][1], jobs[0][2], source))
+                a = jobs[-1][1] if field == "both" else first(i*self.dt)
+                out.append(value(a, jobs[0][1], jobs[0][2], source))
             if i == n_steps:
                 return np.array(out)
             for q, job in enumerate(jobs):
@@ -262,3 +278,14 @@ def correlator(deuterons, F, rank, field, dt, n_steps, every=1, source=None, map
     jobs = [(R, n*F[deuterons.p.site(R)]) for R, n in deuterons.orbits()]
     total = sum(w*c for (_, w), c in zip(jobs, map(lambda job: E.contribution(job[0], source, rank, field, n_steps, every), jobs)))
     return total/total[0] if relative else total
+
+
+def momentum_correlator(deuterons, P, rank, field, dt, n_steps, every=1, dtype=complex):
+    """The correlator of D_P D_(-P) relative to t = 0 with the field of deuterons with a definite momentum, whose density is uniform."""
+    D = deuterons
+    first, second = (lambda t: D.momentum_bra(P, t)), (lambda t: D.momentum_bra([-q for q in P], t))
+    if not np.any(np.array(P)):
+        second = first
+    F = np.cos(2*np.pi*D.coordinates @ np.array(P)/D.p.L)
+    c = PairField(D, dt, dtype).product(first, second, D.source(F).astype(np.zeros(1, dtype).real.dtype), rank, field, n_steps, every)
+    return c/c[0]
