@@ -6,6 +6,18 @@ source directory has been removed, so every detail that is needed for an impleme
 here and no file of that project has to be consulted. The note was assembled on 2026-12-22 from the
 two summary notes of that project and from the source of its rotation engine.
 
+The note was written before the engines of this project. The design points that it lists as open were settled
+later as follows (`PLAN.md`, "Results of Stage 4" and "Results of Stage 14").
+
+- `rlm3d/prop_rows.py` is the fast engine for Majorana monomials. It uses rows of 64-bit words, a hash index with open addressing, and
+  one scan per factor for the rows that share an index with the factor. The cutoff is applied after every
+  rotation, and not after the last rotation of a term as in Section 2.1.
+- `rlm3d/prop_numba.py` is the fast engine for the amplitudes of `A` nucleons. Its set of states is fixed, and it uses neither the
+  hash index nor the row storage of Section 2.
+- `rlm3d/prop_dict.py` is the reference without optimization.
+
+The label **[untested]** below refers to the state of 2026-12-22 unless a later result is given.
+
 Each statement carries one of three labels where the distinction matters.
 
 - **[measured]** The number was measured in StatePrep2D. The setting was a variational circuit
@@ -14,12 +26,12 @@ Each statement carries one of three labels where the distinction matters.
   Pauli weight and `c` is the coefficient cutoff. The times are for one evaluation of the cost and
   its reverse-mode gradient unless stated otherwise.
 - **[checked]** The statement is a Majorana identity that was confirmed with dense matrices on 4
-  modes on 2026-12-22. The check has to be repeated as a unit test of the new code.
+  modes on 2026-12-22. The identities are also tested in `tests/test_majorana.py`.
 - **[untested]** The statement is an adaptation to this project that has not been run.
 
 The engine of StatePrep2D was written in Python with Numba kernels (`@njit(parallel=True)`).
-Numba 0.67.0 is installed in the `stateprep` environment. The language of this project is still an
-open decision, and Sections 1 to 3 do not depend on it, except for Section 2.7.
+Numba 0.67.0 is installed in the `stateprep` environment. This project also
+uses Python with Numba kernels.
 
 ## 1. Correspondence between the two problems
 
@@ -306,8 +318,11 @@ other mode carries none or both. Two consequences follow.
   until the last step, so this pruning acts only inside the last step and its gain is small.
 
 This pruning uses only the absence of later gates. It is not the vacuum-aware pruning in the basis
-`{c, c^dag, n, 1-n}`, which the settled decisions exclude from the method under study and use for
-the exact reference.
+`{c, c^dag, n, 1-n}`, which is used for the exact reference.
+
+A stronger rule was found in Stages 14 and 15. Since every factor conserves the number of nucleons, a monomial with more
+than `A` singly occupied modes can be removed at the end of every Trotter step without an error of the vacuum correlator.
+This cap is part of the method since 2026-12-25 (`u_step` in `rlm3d/prop_rows.py`). A cap within a step is not exact.
 
 ### 3.2 Weighted length [untested here]
 
@@ -358,7 +373,7 @@ project.
 
 ## 4. Parts that do not carry over as built
 
-These are design points to settle with Anthony before the engine is written.
+These were the design points before the engines were written. The choices are given at the beginning of this note.
 
 ### 4.1 Number of rotations per Trotter step
 
@@ -397,13 +412,13 @@ the number of Majoranas is `8 N_r (l_max + 1)^2`, so a bit mask has many words (
 words for `N_r = 20`, `l_max = 2`), while a monomial has at most `k_max` indices. The alternative is
 a sorted list of `k_max` 16-bit indices. With the list, the anticommutation test and the sign are
 computed by a merge of two short sorted lists in place of population counts. The choice sets the
-memory per row and the cost of the scan, and it is open.
+memory per row and the cost of the scan. The bit mask is used in `rlm3d/prop_rows.py`.
 
 ### 4.3 Language and external packages
 
 The comparison of the Numba engine with PauliPropagation.jl (and with the GPU packages cuPauliProp
 and PADO-Pauli) was proposed in StatePrep2D and was never made. No published throughput figure was
-found. This bears on the open decision on the language.
+found. No existing propagation package is used in this project.
 
 ## 5. Findings on truncation that apply to the scans of `delta`, `k_max` and `dt`
 
@@ -501,5 +516,5 @@ be checked before they are cited.
   arXiv:2610.17755 (read), `qiskit-addon-obp` (listing), which truncates against an explicit error
   budget.
 
-No reference on Majorana propagation was collected in StatePrep2D. The literature for it has to be
-searched separately.
+No reference on Majorana propagation was collected in StatePrep2D. The literature for it was
+searched on 2026-12-24 (`reports/path_propagation/literature.md`).
