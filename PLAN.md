@@ -2645,6 +2645,43 @@ was also compared with its tensors.
 **Consequence.** Separately evolved operators with weight 5 do not give the scattering of two deuterons at low energy. Together with the result for three nucleons, the truncation gives the scattering of bound states only if the weight is sufficient for the exact evolution. The expansion in the number of nucleons that interact with one operator is an expansion at short times (up to about 0.1 to `0.2 MeV^-1` here), while the
 estimator requires times of about `1/epsilon`. **Proposal, not decided.** The work on low-energy scattering with a cutoff of the weight ends here. Quantities that require only short times, i.e. `epsilon` of 10 MeV or more, are the remaining application of this method.
 
+## Pair operators with a mean field from the other pair (exploratory, 2026-12-26)
+
+Anthony proposed to evolve products of two operators and to apply the mean field to both. For two deuterons with `S = 2` the operator is `sum_a A_a B_a`, where `A_a` and `B_a` are products `c c` of a proton and a neutron with the wavefunction of the deuteron (`rlm3d/pair_field.py`, `tests/test_pair_field.py`, `scripts/measure_pair_field.py`, `data/explore_pair_field.csv`).
+`B(t)` contains the terms `c c` and `c^dag c c c` (rank 3, weight 4), and the terms `c^dag c^dag c c c c` are deleted or replaced by their contractions with the density of the other pair. `A(t)` acts on the vacuum and is exact without a field. In the form `second` only `B` contains the field, and in the form `both` each operator contains the field of the other one.
+With rank 4 the correlator is exact, and with rank 3 without a field it is that of weight 4 of the previous section (`1e-4`, from the time step).
+
+The table contains the error divided by the connected correlator at the same time. The source is a Gaussian function of the distance of the deuterons with the center given in the table.
+
+| `l_max`, wall, distance (fm) | `t` (MeV^-1) | weight 5, single `c` | rank 3, deleted | rank 3, `second` | rank 3, `both` | rank 2, `second` | rank 2, `both` |
+|---|---|---|---|---|---|---|---|
+| 1, 4, 4 | 0.2 | 0.57 | 0.53 | 0.20 | 0.34 | 0.46 | 0.29 |
+| 1, 4, 4 | 0.4 | 1.6 | 0.23 | 0.49 | 0.86 | 0.78 | 1.6 |
+| 1, 6, 5 | 0.2 | 0.28 | 0.28 | 0.11 | 0.21 | 0.67 | 0.28 |
+| 1, 6, 5 | 0.4 | 0.22 | 0.41 | 0.27 | 0.45 | 0.79 | 0.48 |
+| 1, 6, 5 | 0.8 | 1.2 | 0.54 | 0.35 | 0.35 | | |
+| 1, 8, 6 | 0.2 | 0.23 | 0.33 | 0.11 | 0.15 | 0.89 | |
+| 1, 8, 6 | 0.4 | 0.46 | 0.41 | 0.30 | 0.28 | 0.80 | |
+| 1, 8, 6 | 0.8 | 0.17 | 0.50 | 0.50 | | | |
+| 2, 4, 4 | 0.1 | 0.39 | 0.77 | 0.54 | 0.66 | 1.3 | 0.70 |
+| 2, 4, 4 | 0.2 | 1.2 | 1.4 | 0.98 | 1.0 | 1.1 | 0.60 |
+
+The integrated error `int dt exp(-epsilon t) |error|`, divided by the same integral of the connected correlator, measures the error of the Fourier transform with the full weight of late times. It contains no cancellation. For the runs up to 1.2 and `1.0 MeV^-1` with walls at 6 and 8 fm (`l_max = 1`) it is
+
+| form | 6 fm, `epsilon = 4` | 10 | 20 MeV | 8 fm, `epsilon = 4` | 10 | 20 MeV |
+|---|---|---|---|---|---|---|
+| weight 5, single `c` | 0.29 | 0.13 | 0.04 | 0.29 | 0.17 | 0.05 |
+| rank 3, deleted | 0.40 | 0.18 | 0.06 | 0.32 | 0.22 | 0.09 |
+| rank 3, `second` | 0.24 | 0.08 | 0.02 | 0.23 | 0.10 | 0.03 |
+| rank 3, `both` | 0.33 | 0.14 | 0.04 | | | |
+
+- For `l_max = 1` the field in the second operator reduces the error of the rank 3 by a factor of 2.5 to 4 up to about `0.2 MeV^-1` and gives a smaller error than weight 5 in this range. After 0.4 to `0.6 MeV^-1` the reduction is small or absent.
+- For `l_max = 2` the reduction is a factor of about 1.4, and the error is as large as the connected correlator at `0.2 MeV^-1`. Only a wall at 4 fm was computed, where the deuterons overlap. The dependence on `l_max` at a larger wall is not known.
+- With the rank 3 the field in both operators is less accurate than in the second one in most cases. The second operator contains a part of the interaction between the pairs explicitly, so that a field in the first one counts it twice. With the rank 2, where the field is the only interaction between the pairs, the field in both operators is more accurate up to 0.2 to `0.3 MeV^-1`.
+- For `epsilon = 4 MeV` the integrated error is 23 to 24 percent of the connected part, compared with 32 to 40 percent without the field. The amplitudes were not computed, since the walls are too close for scattering.
+
+**Consequence.** The mean field in pair operators is the most accurate form with a low weight that was tested for two deuterons at `l_max = 1`, and it extends the time with an error below about 10 percent only to `0.2 MeV^-1`. The estimator requires `T` of 4 to 8 divided by `epsilon`, i.e. 1 to `2 MeV^-1` for `epsilon = 4 MeV`. The method is accurate to 2 to 10 percent only for `epsilon` of 10 to 20 MeV.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
