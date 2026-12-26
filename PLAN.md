@@ -2870,7 +2870,7 @@ The hopping terms in different directions commute, so that the Trotter error com
 
 **Separated nucleons.** Four nucleons at different sites with the distance `sqrt(2) a`, for `a = 4 fm` and `L = 2`. The run for weight 5 with `delta = 1e-4` uses `dt = 0.02`, which is sufficient since the Trotter error is small for this source.
 
-| time (MeV^-1) | `\|C\|` | error, weight 5, `delta = 1e-4` |
+| time (MeV^-1) | `|C|` | error, weight 5, `delta = 1e-4` |
 |---|---|---|
 | 0.2 to 0.32 | 0.17 to 0.035 | below 0.001 |
 | 0.34 | 0.031 | 0.002 |
@@ -2981,6 +2981,46 @@ The source is a Gaussian function of the distance with the given center, or two 
 **Consequence.** The mean field in pair operators is more accurate on the lattice than in the basis `|r l m>` in the integrated measure. At `L = 4` the smallest transform error at `epsilon = 4 MeV` is 11 percent (zero momentum, field in both operators), compared with 18 percent without a field. At 10 MeV the errors with a field are 2 to 7 percent. The scattering length requires `epsilon` of 1 to 2 MeV (section "Accuracy of the RESOS estimator for correlators at short times"), which has not been tested here.
 
 **Limits.** The boxes are 6 to 16 fm, and the deuterons overlap at the smaller sizes. The amplitudes were not computed, since an estimator for two deuterons on the lattice has not been written. The dependence on `L` was tested only between 3 and 4. The sources with zero momentum were evaluated with the field of a deuteron at a fixed position, which is one choice for this source.
+
+## Pair operators on the cubic lattice at small `epsilon`, and with definite momenta (exploratory, 2026-12-26)
+
+Anthony asked for two continuations of the previous section, which are longer times for `epsilon` of 1 to 2 MeV and operators with definite momenta. The runs use two deuterons with zero momentum. The results are in `data/explore_pair_cubic_eps.csv`, and the correlators are saved in `data/explore_pair_cubic_corr_*.npz`.
+
+**Small `epsilon`.** The transform error is the largest one at `E` = 0, 2, 5, and 10 MeV, as before. The error at the threshold is that at `E = 0`. All values are in percent. For `a = 4 fm` the runs end at 3 MeV^-1 (`L = 3`) and 2 MeV^-1 (`L = 4`), and for `a = 3 fm` at 2 MeV^-1. For `epsilon = 1 MeV` and `T = 2 MeV^-1` the factor `exp(-epsilon T)` is 0.14,
+so that these transforms are not complete.
+
+| `a` (fm), `L` | form | transform, `epsilon = 1` | 2 | 4 | 10 MeV | threshold, 1 | 2 | 4 | 10 MeV |
+|---|---|---|---|---|---|---|---|---|---|
+| 4, 3 | `none` | 103 | 63 | 28 | 6.5 | 38 | 38 | 24 | 6.4 |
+| | `second` | 109 | 49 | 19 | 3.2 | 13 | 11 | 7.7 | 2.2 |
+| | `both` | 118 | 38 | 11 | 2.1 | 1.7 | 5.3 | 6.6 | 2.1 |
+| 4, 4 | `none` | 97 | 54 | 20 | 4.5 | 53 | 38 | 19 | 4.5 |
+| | `second` | 66 | 47 | 16 | 2.3 | 2.0 | 3.5 | 5.5 | 1.4 |
+| | `both` | 47 | 29 | 9.8 | 1.8 | 13 | 13 | 7.9 | 1.3 |
+| 3, 3 | `none` | 337 | 139 | 47 | 12 | 33 | 30 | 25 | 11 |
+| | `second` | 238 | 76 | 24 | 7.3 | 9.1 | 10 | 11 | 5.2 |
+| | `both` | 354 | 109 | 30 | 3.8 | 11 | 4.9 | 4.8 | 3.5 |
+
+- The error of the correlator does not saturate. With the field it is 10 to 35 percent of the connected correlator between 0.4 and 1.5 MeV^-1 at `L = 4`, and it increases to 40 percent at 2 MeV^-1. At `L = 3` it is larger than the connected correlator at 3 MeV^-1.
+- The transform error for `epsilon` of 1 and 2 MeV is 29 to more than 100 percent. The largest values are at energies at which the transform of the connected correlator is small.
+- At the threshold the field reduces the error by a factor of 3 to 26 for `epsilon` of 1 to 4 MeV. It is 2 to 13 percent, compared with 19 to 53 percent without the field. Neither of the two forms with the field is the more accurate one in all cases, and the error does not decrease systematically with `epsilon`. The difference between the two forms of up to 11 percent
+  indicates that the smallest values contain a cancellation of errors at different times.
+- Half the time step changes the transform errors at `L = 3` and `a = 4 fm` by at most 3 percent of the connected part.
+
+**Definite momenta** (`momentum_correlator` in `rlm3d/pair_cubic.py`). The product `D_P D_(-P)` is evolved in place of the sum over the positions, which could reduce the storage by a factor `L^3`. The density of each deuteron is then uniform. This was tested with the existing code before a reduced storage was written, for `P = 0`, `a = 4 fm`, and `T = 1 MeV^-1`.
+
+| `L` | form | transform error, `epsilon = 4` | error at 1 MeV^-1 relative to the connected correlator | the same for operators at fixed positions |
+|---|---|---|---|---|
+| 3 | `second` | 21 | 37 | 18, 20 |
+| 3 | `both` | 27 | 49 | 12, 19 |
+| 4 | `second` | 15 | 45 | 16, 11 |
+| 4 | `both` | 17 | 56 | 11, 27 |
+
+- With definite momenta the field in both operators is less accurate than in the operators at fixed positions, and close to the result without a field at `L = 3` (28 percent). The field in the second operator gives a similar transform error at `L = 4`, and the error at late times is larger by a factor of 2 to 4.
+- The field depends on the form in which the operator is written, although the operator is the same. The localized density contains the position of the other deuteron, and the uniform density does not. A form with reduced storage was therefore not written.
+
+**Consequence.** The pair operators with a field do not give the energy dependence at `epsilon` of 1 to 2 MeV. At the threshold their error is 2 to 13 percent at these values. This is the error of the amplitude for two deuterons with zero momentum, since the deuterons are exact and the factors of the LSZ reduction contain no error. **Proposal, not decided.** An estimator for two deuterons on the lattice
+is written and applied to the exact correlators, in order to determine whether the amplitude at the threshold and `epsilon` of 1 to 2 MeV gives the scattering length for the accessible sizes, and what an error of 10 percent of the amplitude implies.
 
 ## After the milestone (not planned in detail)
 
