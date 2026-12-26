@@ -28,7 +28,7 @@ quantities (see the last table).
 | `a` | radial lattice spacing | | Sec. III |
 | `r_n` | radial lattice point | `n a`, `n = 1, 2, ...` | Sec. III |
 | `u(r)` | reduced radial wavefunction | `r` times the radial wavefunction, `u_n` at `r_n` | Sec. III |
-| `N_r` | number of radial points occupied in a calculation | | Sec. III |
+| `N_r` | number of radial points up to the wall | | Sec. III |
 | `l, m` | orbital angular momentum and projection | `l <= l_max` | Sec. III |
 | `l_max` | angular cutoff | one value at all radii | Sec. III |
 | `ell` | shorthand for the pair `(l, m)` | `ell_i = (l_i, m_i)` | Sec. III |
@@ -63,7 +63,7 @@ quantities (see the last table).
 | `calG(E)` | Fourier transform of the correlator | | Sec. V |
 | `epsilon` | RESOS regulator | | Sec. V |
 | `E, p` | relative energy and momentum | `E = p^2/m_N` | Sec. V |
-| `calT(E)` | scattering amplitude estimator | `C_ch + C_ch^2 calG(E)` | Sec. V |
+| `calT(E)` | scattering amplitude estimator | `C_ch + C_ch^2 calG(E)` for a constant coupling, Eq. (amplitudeProfile) for `C_ch(r_n)` | Sec. V |
 | `delta(p)` | phase shift | | Sec. V |
 | `gamma_kappa` | Majorana operator, `kappa = 0, ..., 2N-1` | `c_j = (gamma_{2j} + i gamma_{2j+1})/2` | Sec. VI |
 | `calA, calQ` | sets of Majorana indices | | Sec. VI |
@@ -71,17 +71,21 @@ quantities (see the last table).
 | `h_calQ` | real coefficient of `Gamma_calQ` in `H` | | Sec. VI |
 | `h_0` | constant term of `H` in Majorana form | drops out of `O(t)` | Sec. VI |
 | `U_calQ(theta)` | rotation `exp(-i theta Gamma_calQ)` | | Sec. VI |
-| `H_1, H_2` | quadratic and quartic parts of `H` | | Sec. VI |
+| `H_1, H_2` | quadratic and quartic parts of `H` | in the Trotter step, the one-body and the two-body terms | Sec. VI |
 | `o_calA(t)` | coefficient of `Gamma_calA` in `O(t)` | complex | Sec. VI |
 | `theta` | rotation angle | `h_calQ` times the time of the factor | Sec. VI |
 | `s_{calQ calA}` | sign of the partner in a rotation | `+1` or `-1` | Sec. VI |
 | `dt` | Trotter step | | Sec. VI |
 | `delta_c` | coefficient cutoff | | Sec. VI |
-| `k_max` | maximum Majorana length | | Sec. VI |
+| `k_max` | maximum Majorana length | not used in the settled truncation | Sec. VI |
 | `W` | discarded Hilbert-Schmidt weight | sum of `|o|^2` of dropped monomials | Sec. VI |
 | `N_calQ^(0), N_calQ^(1)` | number of quartic monomials at one radial point and for one pair of different radial points | Table I | Sec. VII |
+| `K` | operator of a fermion term with coefficient `v` | `v K` is one Hermitian term of `H` | App. A |
+| `w_max` | maximum number of modes with an operator other than `1` | second operator basis | App. A |
 
 ## Differences from `CLAUDE.md`
+
+The symbols of the two files differ as follows.
 
 | `CLAUDE.md` | note | reason |
 |---|---|---|
@@ -93,3 +97,4 @@ quantities (see the last table).
 | `delta` (cutoff) | `delta_c` | `delta` is the phase shift |
 | `(spin, isospin)` | `alpha = (s_z, t_z)` | `t` is the time |
 | `k` (multipole) | `lambda` | distinct from `k_max` |
+| `H_pen` | `H_CM` | |

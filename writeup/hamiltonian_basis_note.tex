@@ -42,7 +42,7 @@ rule, the vacuum readout, and the exact two-body reference are then
 described. A second operator basis for the propagation, with the identity, the annihilation
 operator, the creation operator, and the number operator on each mode, is also defined. The number of
 quartic Majorana monomials in the Hamiltonian is determined for $l_{max}\leq2$, and the design
-decisions of the propagation code that depend on this number are listed.
+of the propagation code is described.
 \end{abstract}
 
 \maketitle
@@ -52,17 +52,18 @@ decisions of the propagation code that depend on this number are listed.
 The goal of this project is to compute time-ordered correlators of nucleons in $3D$ and to extract
 scattering observables from them with Real-time Estimators for Scattering Observables
 (RESOS)~\cite{Burbano:2025pef,Briceno:2026hbx,Burbano:2026hom}. The time evolution is performed with
-Majorana propagation~\cite{Miller:2025zzb,DAnna:2025zic}. The accuracy and the cost of
-this method for these correlators are to be determined, and the first test is the two-nucleon
+the propagation of operators, either as sums of Majorana monomials~\cite{Miller:2025zzb,DAnna:2025zic} or
+in the operator basis of Section~\ref{sec:opbasis}. The accuracy and the cost of
+Majorana propagation for these correlators are determined, and the first test is the two-nucleon
 problem with the leading-order contact interaction of pionless
 EFT~\cite{Kaplan:1998tg,Kaplan:1998we,vanKolck:1998bw,Hammer:2019poc}.
 
-This note fixes the formulas that the code will implement. The continuum Hamiltonian and the
+This note contains the formulas that the code implements. The continuum Hamiltonian and the
 single-particle basis are defined. The second-quantized Hamiltonian in this basis is derived,
 including the matrix elements of one pion exchange. The interpolating operators and the estimator
-of the phase shift are stated. A sketch of the Majorana propagation is given, together with a
-second operator basis in which the propagation will also be performed. The design decisions that
-remain open are listed. Natural units with $\hbar=c=1$ are used.
+of the phase shift are stated. The Majorana propagation is described, together with the
+second operator basis. The design of the propagation code is given at the end. The results are in separate
+notes. Natural units with $\hbar=c=1$ are used.
 
 \section{Continuum Hamiltonian}
 \label{sec:continuum}
@@ -108,8 +109,8 @@ where $\bm{\tau}$ are the Pauli matrices acting on the isospin index, $\hat{\bm{
 \end{align}
 The constants are the axial coupling $g_A=1.27$, the pion decay constant $f_\pi=92.2$ MeV, and the
 isospin-averaged pion mass $m_\pi=138$ MeV. The local regulator $f_{R_0}$ is the one used for local chiral
-interactions~\cite{Gezerlis:2013ipa,Gezerlis:2014zia}, and its range $R_0$ is taken between $1.0$
-and $1.2$ fm, as in Ref.~\cite{Gezerlis:2014zia}. The delta function in the
+interactions~\cite{Gezerlis:2013ipa,Gezerlis:2014zia}, and its range is $R_0=1.2$ fm, which is in the interval
+from $1.0$ to $1.2$ fm of Ref.~\cite{Gezerlis:2014zia}. The delta function in the
 $\bm{\sigma}_1\cdot\bm{\sigma}_2$ term of one pion exchange is omitted. On two nucleons at the same
 point, $\bm{\tau}_1\cdot\bm{\tau}_2\,\bm{\sigma}_1\cdot\bm{\sigma}_2$ is equal to $-3$ in both channels
 of Eq.~\eqref{eq:channels}, so this term is absorbed into $C_S$.
@@ -147,9 +148,8 @@ and integrals are replaced by
 The factor $1/r_n$ in Eq.~\eqref{eq:field} corresponds to the reduced radial wavefunction $u(r)$,
 which is $r$ times the radial wavefunction. The operator $\hat{c}^\dagger_{nlm\alpha}$ creates a
 nucleon with $u$ equal to $1/\sqrt{a}$ at $r_n$ and zero at the other points. A mode is labeled by
-$(n,l,m,\alpha)$. The lattice is not terminated at a finite radius. The number of radial points
-that are occupied in a calculation is set by the evolution time and by the truncation of the
-propagation, and is denoted by $N_r$. The number of modes is
+$(n,l,m,\alpha)$. The lattice is terminated at a wall after $N_r$ radial points, where the reduced wavefunction vanishes. The wall is
+placed such that its effect is small for the evolution time or the regulator of a calculation, and the dependence on its position is studied. The number of modes is
 \begin{equation}
 N = 4 N_r (l_{max}+1)^2 \ \ \ .
 \label{eq:Nmodes}
@@ -163,8 +163,9 @@ radii, and the delta function in this basis is
 \delta^3(\bm{r}-\bm{r}') \rightarrow \frac{\delta_{nn'}}{a\,r_n^2} \sum_{l\leq l_{max}}\sum_m Y_{lm}(\hat{\bm{r}})Y^*_{lm}(\hat{\bm{r}}') \ \ \ ,
 \label{eq:delta}
 \end{equation}
-so the resolution in the transverse directions at $r_n$ is $r_n/l_{max}$, and the dependence of the
-results on $l_{max}$ has to be determined.
+so the resolution in the transverse directions at $r_n$ is $r_n/l_{max}$. Since this resolution depends on the
+radius, constant couplings do not give the same scattering length at every radius. Therefore, the couplings $C_S$ and $C_T$ are replaced
+by functions $C_S(r_n)$ and $C_T(r_n)$ (Section~\ref{sec:correlator}).
 
 \section{Hamiltonian in the Basis}
 \label{sec:Hbasis}
@@ -241,7 +242,7 @@ Eqs.~\eqref{eq:field} and~\eqref{eq:measure}, its matrix element is
 \label{eq:Vcontact}
 \end{align}
 where $\bm{\sigma}_{\alpha\alpha'}$ acts on the spin projection and is diagonal in the isospin
-projection, and
+projection, the couplings are evaluated at $r_n$, and
 \begin{equation}
 G^{lm}_{LM_L,\lm'} = \int d\Omega \ Y^*_{LM_L}Y_{lm}Y_{l'm'} = \sqrt{\frac{(2l+1)(2l'+1)}{4\pi(2L+1)}} \ \braket{l\,0\,l'\,0|L\,0}\braket{l\,m\,l'\,m'|L\,M_L}
 \label{eq:Gpair}
@@ -349,7 +350,7 @@ C(t) = \bra{0}\hat{O}_{ST}(t)\,\hat{O}^\dagger_{ST}(0)\ket{0} \ \ \ , \ \ \ \mat
 \end{equation}
 where $\hat{O}_{ST}(t)=e^{i\hat{H}t}\hat{O}_{ST}e^{-i\hat{H}t}$, $\ket{0}$ is the state without
 nucleons, $E=p^2/m_N$ is the energy of the relative motion with momentum $p$, and $\epsilon$ is the
-RESOS regulator~\cite{Burbano:2025pef}. The estimator of the scattering amplitude and of the phase
+RESOS regulator~\cite{Burbano:2025pef}. For a coupling that does not depend on the radius and for $\epsilon\to0$, the estimator of the scattering amplitude and of the phase
 shift $\delta(p)$ in a channel is
 \begin{equation}
 \mathcal{T}(E) = C_{ch} + C_{ch}^2 \, \mathcal{G}(E) \ \ \ , \ \ \ p\cot\delta(p) = -\frac{4\pi}{m_N}\text{Re}\,\mathcal{T}^{-1}(E) \ \ \ ,
@@ -357,9 +358,30 @@ shift $\delta(p)$ in a channel is
 \end{equation}
 which is the $3D$ form of the relation between the pair correlator and the amplitude used in
 $1+1D$~\cite{Briceno:2026hbx,Burbano:2026hom}. The relation
-$\text{Im}\,\mathcal{T}^{-1}=m_Np/(4\pi)$ follows from unitarity and is used as a check.
+$\text{Im}\,\mathcal{T}^{-1}=m_Np/(4\pi)$ follows from unitarity.
 
-\section{Sketch of Majorana Propagation}
+The calculations use a modified form of this estimator for two reasons. The first is that the coupling depends on the
+radius. The factor $C_{ch}(r_n)$ is then included in the sum over $n$ in Eq.~\eqref{eq:sourceBasis}, and the amplitude is
+\begin{equation}
+\mathcal{T}(E) = \braket{\phi_{0s}|C_{ch}|\phi_{0s}} + \mathcal{G}(E) \ \ \ ,
+\label{eq:amplitudeProfile}
+\end{equation}
+where $\mathcal{G}(E)$ is obtained from the correlator with this source. For a constant coupling this is equal to
+Eq.~\eqref{eq:estimator}. The second reason is that $-(4\pi/m_N)\,\text{Re}\,\mathcal{T}^{-1}$ contains a shift at finite
+$\epsilon$, since the momentum at the energy $E+i\epsilon$ is complex. Therefore, the phase shift is obtained from
+\begin{equation}
+p\cot\delta(p) = \text{Re}\left[-\frac{4\pi}{m_N}\mathcal{T}^{-1}(E) + i\sqrt{m_N(E+i\epsilon)}\right] \ \ \ ,
+\label{eq:pcotComplex}
+\end{equation}
+and the imaginary part of the bracket measures the violation of unitarity.
+
+The coupling $C_{ch}(r_n)$ is determined on the exact two-nucleon problem in the same truncated basis. The condition is that the
+$0s$ state of the center of mass has the amplitude of the scattering length $a_s$ at $E=-5$ MeV without a transition to other states of the
+center of mass. The scattering lengths are $5.42$ fm for $^3S_1$ and $-23.7$ fm for $^1S_0$. The profile depends on $a$, $l_{max}$, and
+$\omega$. With one pion exchange, sources with a finite relative separation are required. This estimator is derived in the note
+{\tt ope\_estimator\_note.tex}, and that for the scattering of a neutron and a deuteron in {\tt nd\_estimator\_note.tex}.
+
+\section{Majorana Propagation}
 \label{sec:majorana}
 This section describes how $\hat{O}_{ST}(t)$ is computed. In Majorana
 propagation~\cite{Miller:2025zzb,DAnna:2025zic,Facelli:2026ate}, the operator is evolved in the
@@ -463,7 +485,7 @@ different partners. Fig.~\ref{fig:rotation} shows these rules.
 \node[box] (B) at (6.2,1.9) {$o_{\mathcal{A}}\,\hat{\Gamma}_{\mathcal{A}}$};
 \node[box] (C) at (6.2,0.3) {$\cos(2\theta)\,o_{\mathcal{A}}\,\hat{\Gamma}_{\mathcal{A}}$};
 \node[box] (D) at (6.2,-1.6) {$s_{\mathcal{Q}\mathcal{A}}\sin(2\theta)\,o_{\mathcal{A}}\,\hat{\Gamma}_{\mathcal{A}\triangle\mathcal{Q}}$\\ length $|\mathcal{A}|$ for $|\mathcal{Q}|=2$, \ $|\mathcal{A}|\pm2$ for $|\mathcal{Q}|=4$};
-\node[box] (E) at (12.9,-0.6) {removed if the new\\ coefficient is below $\delta_c$\\ or the length exceeds $k_{max}$};
+\node[box] (E) at (12.9,-0.6) {removed if the new\\ coefficient is below $\delta_c$};
 \draw[->] (A.east) -- node[above, sloped] {$|\mathcal{A}\cap\mathcal{Q}|$ even} (B.west);
 \draw[->] (A.east) -- node[above, sloped, pos=0.55] {odd} (C.west);
 \draw[->] (A.east) -- node[below, sloped] {odd} (D.west);
@@ -477,20 +499,24 @@ keeps its index set with the coefficient multiplied by $\cos(2\theta)$ and contr
 partner with index set $\mathcal{A}\triangle\mathcal{Q}$, with the sign
 $s_{\mathcal{Q}\mathcal{A}}=\pm1$ of Eq.~\eqref{eq:rotation}. The contribution to the partner is added
 to the coefficient of that monomial if it is already stored. The truncation with the coefficient
-cutoff $\delta_c$ and the maximum length $k_{max}$ is applied to the coefficients after the
-rotation.}
+cutoff $\delta_c$ is applied to the coefficients after the rotation.}
 \label{fig:rotation}
 \end{figure}
 
 \subsection{Trotter step and truncation}
-A symmetric second-order Trotter step of size $dt$ with the split of Eq.~\eqref{eq:HMajorana} is
-used,
+A symmetric second-order Trotter step of size $dt$ is used. In this step $\hat{H}_1$ contains only the one-body terms of
+Eq.~\eqref{eq:Honebody}, and the quadratic monomials from the two-body terms in Eq.~\eqref{eq:HMajorana} are assigned to $\hat{H}_2$. The step is
 \begin{equation}
 e^{-i(\hat{H}-h_0)dt} \approx e^{-i\hat{H}_1dt/2} \ e^{-i\hat{H}_2dt} \ e^{-i\hat{H}_1dt/2} \ \ \ ,
 \label{eq:trotter}
 \end{equation}
-where each of the three factors is applied as a product of the rotations of its monomials, and
-each rotation acts on the stored monomials according to Eq.~\eqref{eq:rotation}. The monomials of
+where each of the three exponentials is applied as a product of rotations, and
+each rotation acts on the stored monomials according to Eq.~\eqref{eq:rotation}. A single quartic monomial does not conserve
+the particle number. Therefore, the rotations are grouped into factors that are exponentials of sums of Hermitian fermion terms. The terms of
+one factor commute and share monomials, and equal monomials are merged into one rotation. The groups are the terms on the same four modes, the terms
+$\hat{n}_b(\hat{c}^\dagger_a\hat{c}_c+\text{h.c.})$ with equal $a$ and $c$, and all terms $\hat{n}_a\hat{n}_b$, with $\hat{n}_j=\hat{c}^\dagger_j\hat{c}_j$. Each factor
+conserves the particle number and gives zero on the vacuum, and the number of rotations is equal to the number of merged monomials. The
+rotations of different factors are not interleaved. The monomials of
 the contact interaction at different radii commute. The monomials within $\hat{H}_1$ and within
 $\hat{H}_2$ do not all commute. The step is of second order if the sequence of rotations of the whole step is the same when read
 in reverse. Therefore, the rotations of $\hat{H}_2$ are ordered symmetrically and the two factors of
@@ -498,10 +524,13 @@ $\hat{H}_1$ are in opposite order~\aitodo{cite: second-order Trotter-Suzuki form
 monomials of length $2$, which follow from Eqs.~\eqref{eq:sourceBasis} and~\eqref{eq:majorana}.
 
 The number of stored monomials grows with the rotations of both $\hat{H}_1$ and $\hat{H}_2$, and
-the rotations of $\hat{H}_2$ also increase the length. Therefore, the sum is truncated. A monomial
-is removed if $|o_{\mathcal{A}}|<\delta_c$ or if its length exceeds $k_{max}$, where $\delta_c$ is the
-coefficient cutoff and $k_{max}$ is the maximum length. Both rules have been used in previous
-applications of Majorana propagation~\cite{Miller:2025zzb,DAnna:2025zic}. The coefficient of a new
+the rotations of $\hat{H}_2$ also increase the length. Therefore, the sum is truncated. The rules used in previous
+applications of Majorana propagation~\cite{Miller:2025zzb,DAnna:2025zic} remove a monomial
+if $|o_{\mathcal{A}}|<\delta_c$ or if its length exceeds $k_{max}$, where $\delta_c$ is the
+coefficient cutoff and $k_{max}$ is the maximum length. The cutoff $\delta_c$ is applied after every rotation. The maximum length gave
+errors of order one for every value that was tested and is not used. In addition, a monomial is removed at the end of each Trotter step if more than $A$ modes carry exactly one of their two
+Majorana operators. This rule does not change the correlator, since every factor conserves the particle number and
+such a monomial does not contribute to the vacuum matrix element at any later time. The coefficient of a new
 partner is proportional to $\sin(2\theta)$, and $2\theta=dt/(4m_Na^2)$ for a monomial of the radial
 hopping in a factor $e^{-i\hat{H}_1dt/2}$, so $\delta_c$ and $dt$ are varied together. The discarded
 weight
@@ -513,7 +542,9 @@ is recorded for each rule and reported with every result. It is the squared norm
 part of the operator in the inner product defined below Eq.~\eqref{eq:monomial}, which is a
 normalized trace over all states of the $N$ modes. The correlator is a matrix element between two
 specific states, so $W$ does not bound its error, and the error is determined by comparison with
-the exact reference described below.
+the exact reference described below. If no reference exists, the coefficients of the removed monomials with exactly $A$ such modes are multiplied by
+their value in the readout and added. This record estimates the error within a factor of $3$ in about $90$ percent of the
+cases that were tested, and it is not a bound.
 
 \subsection{Readout and exact reference}
 The correlator is obtained from the stored coefficients as
@@ -532,14 +563,14 @@ $\{\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j,1-\hat{c}^\dagger_j\ha
 operators of one mode, every product that contains $\hat{c}^\dagger_j$ or
 $\hat{c}^\dagger_j\hat{c}_j$ on some mode gives zero in Eq.~\eqref{eq:readout} at all later times.
 Removing these products is exact, and the remaining evolution is the Schr\"{o}dinger evolution of
-the state $\bra{0}\hat{O}_{ST}$. This removal is not applied in the Majorana propagation, since the propagation without it is the method under study. For two nucleons this state has $N(N-1)/2$ amplitudes and is
+the state $\bra{0}\hat{O}_{ST}$. For two nucleons this state has $N(N-1)/2$ amplitudes and is
 evolved without truncation. It is evolved with the Trotter step of Eq.~\eqref{eq:trotter}, where
 the difference from the Majorana propagation is the truncation error, and in continuous time, where
-the difference is the Trotter error. For this reference the radial lattice is terminated at a finite
-number of points.
+the difference is the Trotter error.
 
 \subsection{Second operator basis}
-The propagation will also be performed in a second operator basis. In this basis the operator on
+\label{sec:opbasis}
+The propagation is also performed in a second operator basis. In this basis the operator on
 each mode is one of $\{1,\hat{c}_j,\hat{c}^\dagger_j,\hat{c}^\dagger_j\hat{c}_j\}$, and
 $\hat{O}_{ST}(t)$ is stored as a sum of products of these operators over the modes. The two bases
 are related by a linear transformation on each mode,
@@ -557,14 +588,13 @@ has the value $-1$. The truncation uses the coefficient cutoff $\delta_c$ and a 
 modes with an operator different from $1$. The products of this basis are not all Hermitian and do
 not square to $1$, so Eq.~\eqref{eq:rotation} does not apply, and a factor of the Trotter step maps
 one product to a sum of several products. This action is derived in
-Appendix~\ref{sec:appOpBasis}. The accuracy and the cost of the propagation in the two
-bases are compared at an equal number of stored terms, with the exact reference as the measure of
-the error.
+Appendix~\ref{sec:appOpBasis}, where it is also shown that a maximum number of modes equal to $A$ does not change the correlator. The
+propagation is then the evolution of the state $\bra{0}\hat{O}$ of $A$ nucleons. The time evolution of the project is performed in this basis.
 
-\section{Open Design Points}
+\section{Design of the Propagation Code}
 \label{sec:open}
-This section lists the decisions on the propagation code that have not been made. The quantity
-that determines them is the number of rotations in one Trotter step. From Table~\ref{tab:counts},
+This section describes the propagation code. The quantity
+that determines its cost is the number of rotations in one Trotter step. From Table~\ref{tab:counts},
 the monomials of $\hat{H}_2$ for the contact interaction and the penalty number
 \begin{equation}
 N_r \, N_{\mathcal{Q}}^{(0)} + \frac{N_r(N_r-1)}{2} \, N_{\mathcal{Q}}^{(1)} \ \ \ ,
@@ -579,26 +609,25 @@ penalty by more than an order of magnitude. The number of monomials of $\hat{H}_
 and is small in comparison. Each quartic rotation acts on $4$ of the $2N$ Majorana indices, so a
 monomial with a length much smaller than $2N$ commutes with most rotations.
 
-The following points are open.
+The code is written in Python with Numba kernels and is the package {\tt rlm3d}. The following choices were made.
 \begin{itemize}
-\item \textit{Selection of the monomials that a rotation changes.} Testing every stored monomial
-for every rotation has a cost proportional to the product of the two numbers. The options are to
-skip a rotation whose indices do not occur in any stored monomial, to keep lists of the stored
-monomials that contain each index, or to apply a block of commuting rotations to each monomial and
-merge equal index sets afterwards. An index of the terms that
-anticommute with a rotation has been
-described in Ref.~\cite{Miller:2026fcq}.
-\item \textit{Representation of a monomial.} A bit mask over the $2N$ Majorana indices allows the
-overlap $|\mathcal{A}\cap\mathcal{Q}|$ to be computed with population counts and requires $2N$ bits
-per monomial. A sorted list of at most $k_{max}$ indices requires less memory when $2N$ is large.
+\item \textit{Engine for the second operator basis.} The amplitudes of all states of $A$ nucleons with fixed
+$M_L$, $S_z$, and $T_z$ are stored in an array ({\tt prop\_numba.py}). The set of states does not change, and the pairs of states that
+are coupled by each fermion term are determined once. No coefficient is removed.
+\item \textit{Engine for Majorana monomials.} A monomial is stored as a bit mask over the $2N$ Majorana indices, which allows the
+overlap $|\mathcal{A}\cap\mathcal{Q}|$ to be computed with population counts, and the monomials are found with a hash index ({\tt prop\_rows.py}).
+Testing every stored monomial for every rotation has a cost proportional to the product of the two numbers. Therefore, the monomials that
+share an index with a factor are selected once for each factor, and its rotations act only on these monomials and on those created in the factor. An index of the terms that
+anticommute with a rotation has been described in Ref.~\cite{Miller:2026fcq} and is not used here.
+\item \textit{References.} Both propagations are also implemented with dictionaries and without
+optimization ({\tt prop\_dict.py} and {\tt prop\_opbasis.py}). The fast engines agree with them and with the exact evolution at small sizes.
 \item \textit{Treatment of $\hat{H}_1$.} The factor $e^{-i\hat{H}_1dt/2}$ is an orthogonal
-transformation of the Majorana operators and can be
-applied exactly, without the Trotter error from the splitting of $\hat{H}_1$ into rotations and
-without a change of length. It maps one monomial to a sum of many monomials, in contrast to
-Eq.~\eqref{eq:rotation}.
-\item \textit{Language and numerical parameters.} The programming language, the values of $a$,
-$l_{max}$, $\omega$, $\epsilon$, $dt$, $\delta_c$, and $k_{max}$, the evolution time, and the
-number of radial points of the exact reference are to be chosen.
+transformation of the Majorana operators and could be
+applied exactly. This is not done, since the Trotter error is dominated by the commutator of $\hat{H}_1$ and $\hat{H}_2$.
+\item \textit{Numerical parameters.} The accurate reference for the contact interaction uses $a=1$ fm, $l_{max}=16$, $\omega=4$ MeV,
+$\epsilon=2$ MeV, and a wall at $24$ fm. The first comparison with the Majorana propagation uses $a=2$ fm, $N_r=5$, $l_{max}=1$, $\omega=4$ MeV, $\epsilon=4$ MeV, an
+evolution time of $1$ MeV$^{-1}$, and $dt=0.005$ MeV$^{-1}$. No value of $\delta_c$ that was tested gives an accurate
+correlator at this size beyond a few steps.
 \end{itemize}
 
 \section{Summary}
@@ -608,8 +637,9 @@ regulated one-pion-exchange potential, and a center-of-mass penalty has been wri
 harmonics. All two-body terms are diagonal in the radial indices, and their angular matrix
 elements are sums of products of the
 coefficients in Eq.~\eqref{eq:Gaunt}. The number of quartic Majorana monomials in the Hamiltonian
-has been determined for $l_{max}\leq2$, and the penalty between different radii provides most of the rotations of a Trotter step for the contact interaction and the penalty. The design of the propagation code will be chosen
-with these numbers.
+has been determined for $l_{max}\leq2$, and the penalty between different radii provides most of the rotations of a Trotter step for the contact interaction and the penalty. The estimator, the truncation rules,
+and the design of the propagation code have been described. The results for two nucleons and for the Majorana propagation are in the notes {\tt milestone\_note.tex} and
+{\tt majorana\_note.tex}.
 
 \appendix
 

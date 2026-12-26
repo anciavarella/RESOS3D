@@ -1,0 +1,112 @@
+# Commands of the scripts
+
+All commands are run from the root of the repository with the environment of `CLAUDE.md`. The scripts append to files in `data/` or
+write new ones there. The sections named below are those of `PLAN.md`. The commands for the tests, for `scripts/ope_separable.py`, and for
+`writeup/check_matrix_elements.py` are in `CLAUDE.md`.
+
+## Two nucleons with the contact interaction (Stages 1 to 6)
+
+- `python scripts/count_rotations.py [--out FILE]` counts the factors and rotations of `H_2` for
+  `l_max <= 2`. An existing file is not overwritten.
+- `python scripts/scan_reference.py PART` with `basis`, `time`, or `settled` produces the scans of
+  Stage 2 in `data/`. Rows that are already in the files are skipped. Set
+  `OMP_NUM_THREADS=1` when several scripts run at the same time.
+- `python scripts/measure_dict.py PART L_MAX N_R [options]` with `error` or `rows` measures the
+  dictionary engine and appends to `data/stage3_*.csv` (`--help` lists the options). The part `bound`
+  gives the number of monomials without truncation.
+- `python scripts/measure_opbasis.py L_MAX N_R [options]` does the same for the basis
+  `{1, c, c^dag, c^dag c}` and appends to `data/stage5_error.csv`.
+- `python scripts/measure_fast.py error L_MAX N_R [options]` and
+  `python scripts/measure_fast.py speed A L_MAX N_R` measure the fast engine and append to
+  `data/stage4_*.csv`.
+- `python scripts/milestone.py PART` with `phase SET`, `time`, `cm`, `omega0`, or `engine` computes the
+  results of the first milestone and appends to `data/stage6_*.csv`.
+  `python scripts/plot_milestone.py` draws the figures and does not overwrite existing files.
+- `python scripts/fit_complex_energy.py [options]` fits `p cot(delta)` of two nucleons at complex energies with `epsilon` up to 8 MeV, with errors added to the exact correlator, and appends to `data/explore_complex_energy.csv`.
+
+## Majorana propagation (Stages 14 and 15)
+
+- `python scripts/measure_rows.py error L_MAX N_R [options]`, `python scripts/measure_rows.py scan L_MAX N_R --rules NAME ... --deltas DELTA ...`, and
+  `python scripts/measure_rows.py speed L_MAX N_R [options]` measure the Majorana propagation with the engine `rlm3d/prop_rows.py` and append to
+  `data/stage14_error.csv` and `data/stage14_speed.csv` (`--help` lists the rules of the truncation). The part `ratio` prints the number of rows for an error of 0.01.
+- `python scripts/measure_mean_field.py scan L_MAX N_R --rules NAME ... --deltas DELTA ... [--processes N]` measures the replacement of removed Majorana monomials by shorter ones with a mean field (`rlm3d/prop_mean_field.py`) and appends to
+  `data/explore_mean_field.csv` (`--help` lists the options, and the rules are in `RULES`). The part `ratio` prints the number of rows for an error of 0.01.
+- `python scripts/measure_mean_field_triton.py N_R [options]` applies these rules to the operator `c c c` of the triton and appends to `data/explore_mean_field_triton.csv`.
+- `python scripts/plot_majorana.py` draws the figures of `writeup/majorana_note.tex` from the data of Stages 14 and 15 and `data/explore_mean_field.csv` and does not overwrite existing files.
+- `python scripts/measure_lost.py run [--seconds S] [--processes N]` repeats the runs of Stage 14 at `l_max = 0` with the record of the removed vacuum amplitudes and appends to `data/stage15_lost.csv` (about 25 minutes with 3 processes). The part `check` does this for 1S0 and for `l_max = 1` and appends to `data/stage15_lost_check.csv` (about 7 minutes). The part `summary [--check]` prints the comparison with the error.
+
+## One pion exchange (Stages 7 to 9)
+
+- `python scripts/scan_ope.py CHANNEL SET [--tuning forward|tau]` computes the scans with one pion
+  exchange and appends to `data/stage7_ope_<channel>.csv`. `python scripts/plot_ope.py` draws the figure.
+- `python scripts/measure_ope.py error A_FM N_R L_MAX [options]` and
+  `python scripts/measure_ope.py cost A N_R L_MAX` measure the fast engine with one pion exchange and
+  append to `data/stage8_ope_*.csv`.
+- `python scripts/ope_results.py CHANNEL [options]` computes the phase shifts with one pion exchange with and
+  without the excited states of the center of mass and appends to `data/stage9_ope_<channel>.csv`.
+  `python scripts/plot_ope_results.py` draws the figures and does not overwrite existing files.
+
+## Triton (Stages 10 and 11)
+
+- `python scripts/scan_triton.py FORM A_FM L_MAX [options]` tunes the three-body coupling of the triton in the exact
+  reference (`constant`, `profile`, or `raw`) and appends to `data/stage11_triton.csv`. With `--cutoff LAMBDA` the angular momenta are
+  restricted to `l <= LAMBDA r`, and the file is `data/stage11_triton_cutoff.csv`. The files of Stages 10 and 12
+  contain profiles with a wrong weight (`PLAN.md`, "Correction of the three-body tuning").
+- `python scripts/triton_free.py A_FM LAMBDA WALL [options]` computes the triton with the cutoff `l <= LAMBDA r` and the
+  three-body coupling tuned without the penalty, and appends to `data/stage11_triton_free.csv`.
+- `python scripts/triton_kinetic.py A_FM LAMBDA WALL [--momentum K]` computes the kinetic energy of the center of mass of the triton and
+  appends to `data/stage11_kinetic.csv`.
+- `python scripts/measure_triton.py engine A_FM N_R L_MAX [options]` and `python scripts/measure_triton.py majorana N_R [options]` measure the
+  propagation of the triton and append to `data/stage11_engine.csv` and `data/stage11_majorana.csv`.
+- `python scripts/scan_three_body_cutoff.py A_FM L_MAX [--wall W]` computes the three-body coupling at the first radius
+  and appends to `data/stage11_cutoff.csv`.
+
+## Neutron-deuteron scattering (Stages 12, 13, and 15)
+
+- `python scripts/scan_nd.py COUPLING A_FM L_MAX WALL [options]` computes the neutron-deuteron amplitude of the quartet
+  channel (`pair` or `radial` coupling) and appends to `data/stage12_nd.csv`.
+- `python scripts/nd_phase.py A_FM L_MAX WALL [options]` computes `k cot(delta)` of the quartet channel at `omega = 1 MeV`
+  and saves the amplitudes in `data/stage12_matrix_*.npz`. An existing file is read.
+- `python scripts/check_nd_sources.py A_FM L_MAX WALL [options]` compares the neutron-deuteron amplitude of different
+  operators, computes the overlap with the deuteron on the lattice, and appends to `data/stage12_sources.csv`.
+- `python scripts/nd_results.py` computes the scattering length and `k cot(delta)` from the files `data/stage12_matrix_*.npz` and
+  appends to `data/stage13_nd_results.csv`. `python scripts/plot_nd.py` draws the figures of Stage 13 and does not overwrite existing files.
+- `python scripts/measure_nd.py A_FM N_R L_MAX [options]` measures the fast engine for the quartet channel and appends to
+  `data/stage13_nd_engine.csv`.
+- `python scripts/extend_correlators.py PART T_MAX ...` with `nn` or `nd` extends exact correlators from `T_MAX` and appends the scattering observables to `data/stage15_extend_nn.csv` or `data/stage15_extend_nd.csv`. The part `compute` writes the two-nucleon spectra, and `summary` prints the tables.
+- `python scripts/fit_nd_complex_energy.py [options]` does the same for the neutron-deuteron amplitude of the quartet channel in the continuum with three forms of the fit and appends to `data/explore_nd_complex_energy.csv`.
+- `python scripts/nd_correlator_errors.py PART A_FM L_MAX WALL [options]` with `compute` saves the neutron-deuteron correlators of the quartet channel as Lanczos coefficients in `data/explore_nd_lanczos_*.npz` (5 to 10 minutes), and with `analyze` adds errors to them,
+  applies the LSZ reduction at `epsilon` up to 8 MeV, and appends to `data/explore_nd_correlator_errors.csv`.
+- `python scripts/scan_nd_size.py A_FM L_MAX WALL [options]` computes the neutron-deuteron scattering length of the quartet channel at small sizes and appends to `data/explore_nd_size.csv`.
+
+## Two deuterons and products of pairs (exploratory)
+
+- `python scripts/measure_factorized.py A_FM N_R L_MAX [options]` compares the correlator of two deuterons with `S = 2` from separately evolved operators `c(t)` with the exact
+  evolution and appends to `data/explore_dd_factorized.csv`. The part `counts` writes the numbers of coefficients.
+- `python scripts/measure_dd_integral.py A_FM N_R L_MAX [options]` solves the integral equation in time for two deuterons with `S = 2` and appends to `data/explore_dd_integral.csv`.
+- `python scripts/dd_trap.py A_FM N_R L_MAX --trap W` computes their scattering length from the energy in a harmonic trap and appends to `data/explore_dd_trap.csv`.
+- `python scripts/measure_dd.py A_FM N_R L_MAX [options]` propagates the product of four operators `c` for two deuterons with `S = 2` with the cutoff `delta` and appends to `data/explore_dd_propagation.csv`.
+- `python scripts/measure_pair_blocks.py A_FM N_R L_MAX [options]` multiplies separately evolved products `c c` for two deuterons after the removal of small coefficients and appends to `data/explore_pair_blocks.csv`.
+  `python scripts/measure_three_pairs.py A_FM N_R L_MAX PAIRS [options]` does the same with a cutoff of the rank for two or three pairs and appends to `data/explore_three_pairs.csv`.
+- `python scripts/measure_pair_powers.py A_FM N_R L_MAX [options]` multiplies the pairs with a cutoff of the rank for up to four pairs and several values of `epsilon`, appends to `data/explore_pair_powers.csv`, and saves the correlators in `data/explore_pair_powers_*.npz`.
+- `python scripts/measure_pair_exponent.py A_FM N_R L_MAX [options]` evolves up to four pairs with a truncated exponent, compares it with the Trotter step for different numbers and lengths of the segments, and appends to `data/explore_pair_exponent.csv`.
+- `python scripts/count_four_nucleons.py [--a A_FM] [--l-max L ...] [--wall W ...] [--cutoff LAMBDA]` counts the amplitudes of two deuterons with `S = 2` and total orbital angular momentum zero and appends to `data/explore_dd_count.csv`.
+- `python scripts/count_pair_blocks.py [--l-max L ...] [--n-r N ...]` counts the coefficients of the separately evolved products `c c` coupled to a total angular momentum and appends to `data/explore_pair_blocks_coupled.csv`.
+- `python scripts/dd_reference.py compute A_FM L_MAX WALL [options]` computes the correlators of two deuterons with `S = 2` from the exact state of four nucleons and saves the Lanczos coefficients in `data/explore_dd_reference_*.npz` (4 to 30 minutes),
+  and `python scripts/dd_reference.py analyze A_FM L_MAX WALL` computes the scattering length from this file and appends to `data/explore_dd_reference.csv`. With `--operators deuteron` the pairs contain the wavefunction of the deuteron, and the files are `data/explore_dd_deuteron*`. `--lattice-mass` uses the kinetic mass of the lattice in the analysis, and the part `energies` prints the norms and the lowest energies of the sources.
+
+## Separately evolved operators (exploratory, ended on 2026-12-26)
+
+- `python scripts/measure_separate_field.py scan N_R A [options]` computes correlators of `A` nucleons from separately evolved operators with a cutoff of the rank and a mean field from the other nucleons (`rlm3d/separate_field.py`) and appends to `data/explore_separate_field.csv`.
+  The part `summary` prints the times up to which the error is small.
+- `python scripts/measure_pair_scattering.py N_R A [options]` compares the mean field, the projection, and the common exponent (`rlm3d/pair_scattering.py`) for the correlator of `A` nucleons with `l_max = 1` by default and appends to `data/explore_pair_scattering.csv`.
+- `python scripts/measure_weight.py PART N_R A WEIGHT [options]` with `scan` or `cutoff` measures the error of the correlator of `A` nucleons as a function of the largest weight of the separate operators `c(t)` and the number of products above a cutoff `delta`, and appends to `data/explore_weight.csv` or `data/explore_weight_cutoff.csv`. The part `count` prints the numbers of products.
+- `python scripts/measure_separated.py N_R WEIGHT ORBITAL ... [options]` measures the error of the separate operators `c(t)` for pairs that are separated in space, with a cutoff of the weight and of the coefficients, compares it with the contribution of the interaction between the pairs, appends to `data/explore_separated.csv`, and saves the correlators in `data/explore_separated_*.npz`.
+- `python scripts/measure_operator_product.py N_R WEIGHT ORBITAL ... [options]` computes the correlator from the separate operators `c(t)` without the state of `A` nucleons (`rlm3d/operator_product.py`), compares it with the exact evolution in the sector of the source, appends to `data/explore_operator_product.csv`, and saves the correlators in `data/explore_operator_product_*.npz`.
+- `python scripts/measure_residual.py N_R WEIGHT ORBITAL ... [options]` compares the error of the correlator from the separate operators with an estimate that requires no exact reference (`residual` in `rlm3d/operator_product.py`) and appends to `data/explore_residual_phase.csv`.
+- `python scripts/measure_tuned.py N_R WEIGHT ORBITAL ... [--reference] [--no-trap] [options]` computes the correlator from the separate operators with the tuned couplings and the estimate of the error, appends to `data/explore_tuned.csv` or `data/explore_tuned_free.csv` (without the penalty), and saves the correlators. `python scripts/transform_error.py [--energies MIN MAX] [--trap]` prints the error of their Fourier transform.
+- `python scripts/measure_nd_separate.py compute A_FM L_MAX WALL [options]` computes the neutron-deuteron correlators of the quartet channel from separate operators `c(t)` with weight 3 (`rlm3d/nd_separate.py`) and the exact ones, and saves them in `data/explore_nd_separate_*.npz` (5 to 30 minutes). The part `analyze` applies the LSZ reduction for pairs at a point and for sources with the deuteron and appends to `data/explore_nd_separate.csv`.
+- `python scripts/measure_nd_field.py N_R L_MAX [--weight5]` compares the deletion of the terms of rank 3 with the mean field of the pair for these correlators and appends to `data/explore_nd_field.csv`. Set `OMP_NUM_THREADS=1` when several of these scripts run at the same time.
+- `python scripts/measure_dd_separate.py compute A_FM L_MAX WALL [options]` computes the correlators of two deuterons with `S = 2` from separate operators with weight 3, 4, and 5 (`rlm3d/dd_separate.py`) and the exact ones, and saves them in `data/explore_dd_separate_*.npz` (7 to 40 minutes). The part `analyze` applies the LSZ reduction and appends to `data/explore_dd_separate.csv`.
+- `python scripts/measure_pair_field.py N_R L_MAX DISTANCE [options]` computes the correlator of two deuterons with `S = 2` from two pair operators with a mean field from the other pair (`rlm3d/pair_field.py`) and appends to `data/explore_pair_field.csv` (a few seconds to 70 minutes). Set `OMP_NUM_THREADS=1`, since the script uses several processes.
+- `python scripts/plot_separate.py` draws the figures of `writeup/separate_note.tex` from the data of the separately evolved operators and does not overwrite existing files.

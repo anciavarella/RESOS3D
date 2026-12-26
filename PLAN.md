@@ -2,32 +2,20 @@
 
 ## Context
 
-The repository contains the project instructions (`CLAUDE.md`), the note on the propagation engine
-(`PROPAGATION_OPTIMIZATIONS.md`), and the note that fixes the formulas
-(`writeup/hamiltonian_basis_note.tex`, with the check script `writeup/check_matrix_elements.py`).
-No simulation code exists. This plan divides the code for the first milestone (the NN two-body
-problem with the leading-order contact interaction, compared with an exact two-body calculation)
-into stages. Each stage is the work of one cloud session, which sees only the GitHub repository
-`anciavarella/RESOS3D`. Therefore, everything a session needs has to be committed before the first
-cloud session starts (Stage 0).
+This file contains the plan of the stages, the rules for cloud sessions, and the results of every stage and of the exploratory
+studies after them. The plan was written on 2026-12-22, before the code existed, for the first milestone (the NN two-body
+problem with the leading-order contact interaction, compared with an exact two-body calculation). The later stages and studies
+were added when they were agreed with Anthony. The sections with plans and results are a dated record. A statement
+in them can be replaced by a later section, and the decisions that are valid now are in `CLAUDE.md`.
 
-Decisions made on 2026-12-22 with Anthony.
-
-- Language. Python with Numba kernels for the fast engine.
-- Engine structure. A dictionary engine without optimization is written first and validated. The
-  row statistics measured with it are used to settle the structure of the fast engine and the
-  representation of a monomial with Anthony.
-- Skills. Copies of the `mimic` and `plotstyle` skills are committed under `.claude/skills/`.
-- Delivery. Each cloud session pushes one branch `stage-N-<name>`. It does not open a pull request
-  and does not write to `main`. Anthony reviews and merges.
-
-Open decisions that remain are assigned to the stage that produces the numbers for them (numerical
-parameters in Stage 2, engine structure in Stage 3). A session stops at such a point, reports the
-numbers, and does not choose for Anthony.
+Each piece of work is done in one cloud session, which sees only the GitHub repository `anciavarella/RESOS3D`. Therefore,
+everything that a session needs has to be committed before it starts. If a decision is open, the session reports the
+numbers and does not choose for Anthony.
 
 ## Status
 
-Each session updates the line of its stage on its branch.
+Each session updates the line of its stage on its branch. The branches named in this file were merged into `main` and deleted on
+2026-12-26.
 
 - Stage 0 (preparation of the repository). Files prepared on 2026-12-22.
 - Stage 1 (basis, Hamiltonian, and Majorana form). Code and tests completed on 2026-12-22 on the
@@ -37,8 +25,8 @@ Each session updates the line of its stage on its branch.
   2026-12-22 on the branch `stage-2-reference`. Anthony settled the coupling `C(r)`, the tuning
   targets, and the numerical parameters (section "Results of Stage 2").
 - Stage 3 (dictionary engine and measurement). Code, tests, and measurements completed on 2026-12-22
-  on the branch `stage-3-dict-engine`. The truncation parameters of the Majorana propagation
-  are open (section "Results of Stage 3").
+  on the branch `stage-3-dict-engine`. The truncation of the Majorana propagation was
+  settled on 2026-12-25 after Stage 14 (sections "Results of Stage 3" and "Decisions of 2026-12-25").
 - Stage 4 (fast engine). Anthony chose the basis `{1, c, c^dag, c^dag c}` for the fast engine. Code,
   tests, and measurements completed on 2026-12-22 on the branch `stage-4-numba-engine`, after Stage 5
   (section "Results of Stage 4").
@@ -58,8 +46,8 @@ Each session updates the line of its stage on its branch.
   `stage-10-triton-reference` and merged (section "Results of Stage 10"). The proposal in this section was accepted by Anthony on
   2026-12-23.
 - Stage 12 (estimator for neutron-deuteron scattering). The estimator, tests, and scans for the quartet channel were completed
-  on 2026-12-23 on the branch `stage-12-nd-estimator` (section "Results of Stage 12"). The doublet channel is not
-  started. The proposal was accepted on 2026-12-23, and the remaining steps were done on the branches `stage-12b-nd-interpolation` and
+  on 2026-12-23 on the branch `stage-12-nd-estimator` (section "Results of Stage 12"). The doublet channel is
+  paused. The proposal was accepted on 2026-12-23, and the remaining steps were done on the branches `stage-12b-nd-interpolation` and
   `stage-12c-triton`, which are merged.
 - Stage 13 (results for neutron-deuteron scattering). The quartet channel was completed on 2026-12-23 on the branch
   `stage-13-nd-results` and merged (section "Results of Stage 13" and `writeup/nd_results_note.tex`). The doublet channel is paused.
@@ -68,6 +56,13 @@ Each session updates the line of its stage on its branch.
 - Stage 14 (fast engine for Majorana monomials and scan of the truncation rules). Code, tests, and measurements completed on 2026-12-24 on the branch `claude/clever-keller-5ypnbt` (section "Results of Stage 14").
   The criterion of the scan is not met. The cap `u <= A` at the end of a step was admitted on 2026-12-25 (D1).
 - Stage 15 (truncation record for the vacuum sector and extension of the correlators in time). Code, tests, and measurements completed on 2026-12-25 on the branch `claude/clever-keller-5ypnbt`. The criterion of item 4 is met, and that of item 5 is not met (section "Results of Stage 15").
+
+The following work was not done as a numbered stage. Each item has its own section below.
+
+- Four nucleons and products of separately evolved pairs (2026-12-23 to 2026-12-25). Exploratory calculations, and the exact reference for two deuterons with `S = 2`. Ended with the decisions D3 and D4.
+- Replacement of removed Majorana monomials by a mean field (2026-12-25). Completed. Whether these rules are admitted as Majorana propagation is open.
+- Separately evolved operators with a cutoff of the weight and a mean field (2026-12-25 and 2026-12-26). Ended by Anthony on 2026-12-26 (`writeup/separate_note.tex`).
+- Propagation on a cubic lattice. In progress on the branch `claude/amazing-euler-xnj6km`, which is not merged.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -141,29 +136,58 @@ rlm3d/
   prop_rows.py    fast engine in the Majorana basis with further truncation rules (Stage 14)
   extension.py    extension of correlators in time (Stage 15)
   io.py           data file names, results files that are written after every finished item
-tests/            pytest, one file per module
-scripts/          one script per scan or figure
+  cm_mixing.py    amplitudes between the lowest states of the center of mass (Stage 9)
+  three_body_continuum.py  STM equation for three nucleons in the continuum (Stage 10)
+  exact3b.py      exact reference for three nucleons (Stage 10)
+  triton_propagation.py  triton with the operator propagation (Stage 11)
+  nd_estimator.py  LSZ reduction for the neutron and the deuteron (Stage 12)
+  pair_coupling.py  couplings C(L, r_n), cutoff l <= Lambda r, D(r_n) without the penalty (Stage 12)
+  nd_propagation.py  quartet channel with the fast engine (Stage 13)
+  prop_mean_field.py  Majorana propagation with removed monomials replaced by a mean field
+  exact4b.py      exact reference for two deuterons with S = 2
+  dd_estimator.py  LSZ reduction for two deuterons from the correlators of exact4b.py
+  dd_lsz.py       LSZ reduction for two deuterons on the lattice
+  dd_integral.py  integral equation in time for two deuterons
+  four_body_continuum.py  two deuterons in the continuum
+  dd_propagation.py  propagation of the product of four operators c
+  factorized.py   two deuterons from separately evolved operators c(t)
+  pair_blocks.py  separately evolved products c c
+  pair_powers.py  products of up to four pairs with a cutoff of the rank
+  pair_exponent.py  evolution of pairs with a truncated exponent
+  separate_field.py  separately evolved operators with a cutoff of the rank and a mean field
+  contractions.py  products of normal-ordered operators for separate_field.py
+  pair_scattering.py  projection and common exponent for the scattering of pairs
+  operator_product.py  vacuum matrix elements without the state of A nucleons, residual
+  nd_separate.py  quartet channel from separately evolved operators
+  dd_separate.py  two deuterons from separately evolved operators
+  pair_field.py   two deuterons from two pair operators with a mean field
+tests/            pytest, one file per module or study
+scripts/          one script per scan or figure, with the commands in scripts/README.md
+writeup/          notes in LaTeX
 data/  figures/   outputs (never deleted, looked at before overwriting)
 reports/          reports of analyses by agents, with their scripts and logs (not part of the package)
 requirements.txt  numpy, scipy, numba, matplotlib, pytest
-PLAN.md           this plan, with a status line per stage
+PLAN.md           this plan, with a status line per stage, and the results
 ```
 
 Data files are named `<quantity>_<channel>_a<a>_l<l_max>_Nr<N_r>_om<omega>_dt<dt>_T<T>_<method>[_del<delta>_k<k_max>].npz`
-and store all parameters, the correlator, and the truncation record.
+and store all parameters, the correlator, and the truncation record. The tables of a stage are in `data/stage<N>_<name>.csv`, and the files of the exploratory studies are
+`data/explore_<name>.csv` and `data/explore_<name>_<parameters>.npz`.
 
 ## Rules for every cloud session
 
-1. Read `CLAUDE.md`, `PLAN.md`, `PROPAGATION_OPTIMIZATIONS.md`, and
-   `writeup/hamiltonian_basis_note.tex` with its notation file before writing code.
+1. Read `CLAUDE.md`, the status and the relevant sections of `PLAN.md`, and
+   `writeup/hamiltonian_basis_note.tex` with its notation file before writing code. Read
+   `PROPAGATION_OPTIMIZATIONS.md` before changing a propagation engine.
 2. Load the `mimic` skill before writing any comment, docstring, or note, and `plotstyle` before
    any figure.
-3. Work on one stage only, on the branch `stage-N-<name>` created from the current `main`.
+3. Work on one topic only, on one branch created from the current `main`. The name of the branch describes the work. The
+   form `stage-N-<name>` is used only if the work is a numbered stage.
 4. Install only `requirements.txt`. Ask before adding a package.
 5. Every propagation routine is tested against an exact result before it is used at a larger size,
    and every result is stored with its truncation record (hard rule 2).
 6. Run `pytest` before the push. Report failures with their output.
-7. Update the status line of the stage in `PLAN.md` and the commands in `CLAUDE.md` on the branch.
+7. Update the status and the results in `PLAN.md` and the commands in `scripts/README.md` on the branch.
    Push the branch. Do not open a pull request, do not merge, and do not push to `main`.
 8. Set `NUMBA_NUM_THREADS` to at most the number of cores of the session
    (`PROPAGATION_OPTIMIZATIONS.md`, Section 2.7).
@@ -2717,17 +2741,17 @@ The method, the scattering of a neutron and a deuteron, that of two deuterons, a
 
 ## After the milestone (not planned in detail)
 
-Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
-length, and stochastic rounding at the cutoff.
+Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic
+rounding at the cutoff are not pursued ("Analysis of the propagation results and plan of improvements"). The reference for `A > 2` is the fast engine of Stage 4. The weighted length was not tested.
 
 ## Order of the stages
 
-`0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6 -> 7 -> 8 -> 9 -> 10 -> 12 -> 11 -> 13`. Stages 1, 2, 3, 5, 7, 10, and 12 each end with a decision by
-Anthony, so the next session is started after the branch is merged and the decision is recorded.
+The stages were done in the order `0 -> 1 -> 2 -> 3 -> 5 -> 4 -> 6 -> 7 -> 8 -> 9 -> 10 -> 12 -> 13 -> 11 -> 14 -> 15`. If a session ends with a decision by
+Anthony, the next one is started after the branch is merged and the decision is recorded.
 
 ## Verification
 
-- Each stage. `pytest` passes on the stage branch in a fresh cloud session with only
+- Each session. `pytest` passes on its branch in a fresh cloud session with only
   `pip install -r requirements.txt`.
 - Stage 1. The counts of Table I are reproduced, and `python writeup/check_matrix_elements.py`
   still runs.
