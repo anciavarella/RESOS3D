@@ -2870,7 +2870,7 @@ The hopping terms in different directions commute, so that the Trotter error com
 
 **Separated nucleons.** Four nucleons at different sites with the distance `sqrt(2) a`, for `a = 4 fm` and `L = 2`. The run for weight 5 with `delta = 1e-4` uses `dt = 0.02`, which is sufficient since the Trotter error is small for this source.
 
-| time (MeV^-1) | `|C|` | error, weight 5, `delta = 1e-4` |
+| time (MeV^-1) | `\|C\|` | error, weight 5, `delta = 1e-4` |
 |---|---|---|
 | 0.2 to 0.32 | 0.17 to 0.035 | below 0.001 |
 | 0.34 | 0.031 | 0.002 |
