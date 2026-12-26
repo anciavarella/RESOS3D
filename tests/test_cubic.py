@@ -1,0 +1,175 @@
+"""The periodic cubic lattice against its definition in the Fock space, the solution of the pair, and the propagation engines."""
+import itertools
+import math
+
+import numpy as np
+import pytest
+from scipy.sparse.linalg import expm_multiply
+
+from rlm3d.basis import HBARC, M_N
+from rlm3d.cubic import (N_DOWN, N_UP, P_UP, WATSON, CubicParams, contact_coupling, hamiltonian_terms, inverse_amplitude, lattice_params, loop,
+                         one_body_terms, pair_correlator, pair_source, pair_spectrum, point_nucleons, product_source, quantum_number_codes,
+                         relative_levels, site_terms, trotter_step, trotter_terms)
+from rlm3d.estimator import p_cot_delta_complex
+from rlm3d.prop_dict import compile_step
+from rlm3d.prop_mean_field import propagate
+from rlm3d.prop_numba import NucleonBasis
+from rlm3d.prop_numba import propagate as propagate_state
+from rlm3d.separate_field import SparseSectors, evolve
+from .helpers import SX, SY, SZ, Fock, max_abs
+
+P2 = lattice_params(2.0, 2, d_3=500.0)
+
+
+def basis(p, source):
+    return NucleonBasis(p, next(iter(source)), codes=quantum_number_codes(p))
+
+
+def test_interaction_in_the_fock_space():
+    """The terms of one site are (C_S/2) :N^2: + (C_T/2) :S.S: + D n n n with the spin on the first factor of the components."""
+    p, F = P2, Fock(4)
+    H = F.total(F.term(t) for t in site_terms(p)[0])
+    ref = 0
+    for coef, matrices in ((p.c_s, [np.eye(2)]), (p.c_t, [SX, SY, SZ])):
+        for s in matrices:
+            m = np.kron(s, np.eye(2))
+            for a, b, c, d in itertools.product(range(4), repeat=4):    # normal order c^dag_a c^dag_c c_d c_b
+                if m[a, b]*m[c, d] != 0:
+                    ref = ref + coef/(2*p.a**3)*m[a, b]*m[c, d]*(F.cd[a] @ F.cd[c] @ F.c[d] @ F.c[b])
+    n = [F.cd[j] @ F.c[j] for j in range(4)]
+    for a, b, c in itertools.combinations(range(4), 3):
+        ref = ref + p.d_3/p.a**6*(n[a] @ n[b] @ n[c])
+    assert max_abs(H - ref) < 1e-11
+    parts = [F.total(F.term(t) for t in g) for g, _ in trotter_terms(p, 1.0) if len(g[0].cre) > 1 and max(g[0].cre) < 4]
+    assert len(parts) >= 2
+    for A, B in itertools.combinations(parts, 2):
+        assert max_abs(A @ B - B @ A) < 1e-11
+
+
+@pytest.mark.parametrize("L", [2, 3, 4])
+def test_kinetic_term(L):
+    p = CubicParams(1.7, L, 0.0, 0.0)
+    h = np.zeros((p.n_modes,)*2)
+    for t in one_body_terms(p):
+        i, j = t.cre[0], t.ann[0]
+        h[i, j] += t.coef
+        if i != j:
+            h[j, i] += t.coef
+    e = 2*p.hopping*(1 - np.cos(2*np.pi*np.arange(L)/L))
+    ref = np.repeat([sum(x) for x in itertools.product(e, repeat=3)], 4)
+    assert np.allclose(np.linalg.eigvalsh(h), np.sort(ref), atol=1e-10)
+    # the links of one group share no mode
+    last, group = None, set()
+    links = [t for t in one_body_terms(p) if not t.diagonal]
+    n_groups = 1
+    for t in links:
+        if group & {t.cre[0], t.ann[0]}:
+            n_groups, group = n_groups + 1, set()
+        group |= {t.cre[0], t.ann[0]}
+    assert n_groups <= (9 if L % 2 else 6) and len(links) == 12*L**3
+
+
+def test_coupling_and_scattering_length():
+    """WATSON is the integral over the zone, and the amplitude of a large lattice has the scattering length of the fit."""
+    x = (np.arange(200) + 0.5)/200
+    c = np.cos(2*np.pi*x)
+    lam = 2*(3 - c[:, None, None] - c[None, :, None] - c[None, None, :])
+    # the midpoint rule converges as 1/n for the singularity at k = 0, and the next value removes this term
+    half = lam_mean(100)
+    assert 2*np.mean(1/lam) - half == pytest.approx(WATSON, abs=1e-6)
+    p = lattice_params(2.0, 80)
+    z = np.array([-1.5, -2.0, -2.5, -3.0])
+    for name, a_s in (("1S0", -23.7), ("3S1", 5.42)):
+        c = p.c_s - 3*p.c_t if name == "1S0" else p.c_s + p.c_t
+        assert c == pytest.approx(contact_coupling(2.0, a_s))
+        y = p_cot_delta_complex(1/c - loop(p, z), z, 0.0).real
+        assert np.polyfit(z, y, 2)[-1] == pytest.approx(-1/a_s, abs=1e-3)
+
+
+def lam_mean(n):
+    c = np.cos(2*np.pi*(np.arange(n) + 0.5)/n)
+    return np.mean(1/(2*(3 - c[:, None, None] - c[None, :, None] - c[None, None, :])))
+
+
+@pytest.mark.parametrize("name", ["1S0", "3S1"])
+def test_pair_solution(name):
+    """The spectrum of the relative motion against the state of two nucleons and the amplitude 1/(1/C - I)."""
+    for L in (2, 3):
+        p = lattice_params(2.0, L)
+        source = pair_source(p, name)
+        B = basis(p, source)
+        v = B.vector(source)
+        assert v @ v == pytest.approx(1)
+        times = np.linspace(0, 0.3, 7)
+        y = expm_multiply(-1j*B.hamiltonian(hamiltonian_terms(p)), v.astype(complex), start=0, stop=0.3, num=7) @ v
+        assert np.abs(pair_correlator(p, name, times) - y).max() < 1e-10
+    p = lattice_params(2.0, 12)
+    c = p.c_s - 3*p.c_t if name == "1S0" else p.c_s + p.c_t
+    E, w = pair_spectrum(p, name)
+    z = np.array([1 + 4j, 5 + 2j, -4])
+    G = np.sum(w/(z[:, None] - E), axis=1)
+    assert np.allclose(inverse_amplitude(p, name, G), 1/c - loop(p, z), rtol=1e-9)
+    assert relative_levels(p)[1].sum() == 12**3
+
+
+def test_sources():
+    p = lattice_params(2.0, 3)
+    for A in range(1, 9):
+        s = product_source(p, point_nucleons(A))
+        assert len(s) == p.n_sites and sum(x*x for x in s.values()) == pytest.approx(1)
+        assert all(len(k) == A and list(k) == sorted(k) for k in s)
+    a, b = ((0, 0, 0), P_UP), ((0, 0, 1), N_UP)
+    assert product_source(p, [a, b], False) == {k: -x for k, x in product_source(p, [b, a], False).items()}
+    with pytest.raises(ValueError):
+        product_source(p, [a, a])
+    with pytest.raises(ValueError):     # two equal nucleons at opposite sites of a lattice with L = 2 have no state with zero momentum
+        product_source(P2, [a, ((0, 0, 1), P_UP)])
+    with pytest.raises(ValueError):
+        CubicParams(2.0, 1, 0.0, 0.0)
+
+
+def test_trotter_error_is_second_order():
+    p = lattice_params(2.0, 2)
+    source = pair_source(p, "1S0")
+    B = basis(p, source)
+    v = B.vector(source)
+    ref = pair_correlator(p, "1S0", [0.2])[0]
+    e = [abs(propagate_state(B.compile(trotter_terms(p, 0.2/n)), v, n)[0][-1, 0] - ref) for n in (10, 20, 40)]
+    assert e[0]/e[1] == pytest.approx(4, rel=0.1) and e[1]/e[2] == pytest.approx(4, rel=0.1)
+
+
+@pytest.mark.parametrize("nucleons,L", [("1S0", 2), ("3S1", 2), ("3S1", 3), (3, 2)])
+@pytest.mark.parametrize("local", ["paired", "all"])
+def test_exact_replacements(nucleons, L, local):
+    """The Majorana propagation without a cutoff agrees with the state, for the source at the origin and both sinks."""
+    p = lattice_params(2.0, L, d_3=500.0)
+    make = (lambda q: pair_source(p, nucleons, q)) if isinstance(nucleons, str) else (lambda q: product_source(p, point_nucleons(nucleons), q))
+    source, sink = make(False), make(True)
+    B, steps = basis(p, source), 2 if nucleons == 3 or L == 3 else 5
+    v, w = B.vector(source), B.vector(sink)
+    ref, _ = propagate_state(B.compile(trotter_terms(p, 0.02)), v, steps, sinks=np.array([v, w]))
+    out, _ = propagate(compile_step(trotter_step(p, 0.02)), source, p.n_modes, steps, local=local, sinks=[source, sink])
+    assert np.abs(out - ref).max() < 1e-11
+    assert abs(ref[0, 1] - p.L**-1.5) < 1e-12 and np.abs(ref[-1] - ref[0]).max() > 1e-3
+
+
+def test_mean_field_reduces_the_error():
+    p = lattice_params(2.0, 2)
+    source = pair_source(p, "3S1", False)
+    B = basis(p, source)
+    v = B.vector(source)
+    ref = propagate_state(B.compile(trotter_terms(p, 0.01)), v, 15)[0][:, 0]
+    f = compile_step(trotter_step(p, 0.01))
+    err = {r: np.abs(propagate(f, source, p.n_modes, 15, k_max=2, delta=1e-6, replace=r)[0][:, 0] - ref).max() for r in (None, "mean")}
+    assert err["mean"] < 0.01 < 0.1 < err[None]
+
+
+def test_separate_operators():
+    """The product of the evolved operators c(t) is exact at the full rank, and the field reduces the error of a cutoff."""
+    p = lattice_params(2.0, 2)
+    modes = [p.mode(x, s) for x, s in point_nucleons(2)]
+    S = SparseSectors(hamiltonian_terms(p), p.n_modes, 2)
+    ref = expm_multiply(-1j*S.h[2], evolve(S, modes[::-1], (1, 1), 2, "vacuum", 0.0025, 0)[0], start=0, stop=0.025, num=11)
+    err = {(r, f): np.abs(evolve(S, modes[::-1], (1, 1), r, f, 0.0025, 10) - ref).max() for r, f in ((2, "vacuum"), (1, "vacuum"), (1, "state"))}
+    assert err[2, "vacuum"] < 1e-6      # error of the Runge-Kutta steps, proportional to dt^4
+    assert err[1, "state"] < 0.5*err[1, "vacuum"]

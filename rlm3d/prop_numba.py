@@ -227,12 +227,13 @@ class NucleonBasis:
     """All states c^dag_{m_1} ... c^dag_{m_A} |0> of one sector, with m_1 < ... < m_A.
 
     The sector is given by any set of A modes that belongs to it. If mask is given, only the states with modes
-    for which it is True are included, and the terms must not contain other modes.
+    for which it is True are included, and the terms must not contain other modes. The argument codes replaces the quantum
+    numbers of the basis |r l m> (cubic.py). In this case the terms and the factors have to be given to hamiltonian and compile.
     """
 
-    def __init__(self, p, modes, max_states=200_000_000, mask=None):
+    def __init__(self, p, modes, max_states=200_000_000, mask=None, codes=None):
         self.p, self.A = p, len(modes)
-        self.codes = quantum_number_codes(p)
+        self.codes = quantum_number_codes(p) if codes is None else codes
         self.target = int(self.codes[list(modes)].sum())
         self.bits = max(1, (p.n_modes - 1).bit_length())
         if self.bits*self.A > 63:

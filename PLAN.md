@@ -134,6 +134,7 @@ rlm3d/
   exact_ope.py    exact reference with one pion exchange for 1S0 and 3S1-3D1 (Stage 7)
   ope_estimator.py  estimators and tuning with one pion exchange (Stage 7)
   spectral.py     correlators from the complete spectrum, one-nucleon correlator (Stage 6)
+  cubic.py        periodic cubic lattice: terms, Trotter step, sources, exact pair, couplings (2026-12-26)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -2360,6 +2361,55 @@ The coefficients become numerous at the same times at which the weight is requir
 
 **Consequence.** A larger weight increases the time in a systematic way, and at `l_max = 1` the time does not depend systematically on `A` or the number of modes in the tested range. At `l_max = 1` and these couplings, the largest weight that was tested gives 0.07 MeV^-1. The estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`, and a linear extrapolation gives a weight above 100, which is larger than the exact weight `2 A - 1` for all systems considered here. Therefore, a larger weight alone does not give the correlator at this coupling. Since the time is inversely proportional to the energy of a pair, a smaller energy of a pair is required in addition.
 The four nucleons of the source are at one point, which is the case with the largest interaction energy. Sources with separated nucleons and the cutoff `delta` applied during the evolution have not been tested.
+
+## Mean field propagation on a cubic lattice (exploratory, 2026-12-26)
+
+Anthony asked for the code that is required to use the mean field propagation on a cubic lattice in place of the basis `|r l m>`. The lattice is in `rlm3d/cubic.py`, with tests in `tests/test_cubic.py` and measurements in `scripts/measure_cubic.py`
+(`data/explore_cubic_rows.csv`, `data/explore_cubic_separate.csv`, `data/explore_cubic_phase.csv`). The code of the basis `|r l m>` is kept.
+
+**Formulation.** The modes are `(x, y, z, spin, isospin)` on `L^3` sites with periodic boundary conditions. The kinetic term is the nearest neighbor stencil, and the contact interaction has the Wigner form at one site with constant `C_S` and `C_T`. A three-body coupling `D` is included and has not been tuned.
+The total momentum is conserved, so that the center of mass separates exactly without a penalty. The interaction is diagonal in the modes apart from one exchange of spins at each site, and its factors commute. Therefore, the Trotter error comes only from the kinetic term.
+The couplings follow from `1/C = m/(4 pi a_s) - 0.252731 m/a`, which is the condition for the scattering length on the infinite lattice.
+
+**Engines.** `prop_mean_field.py`, `prop_rows.py`, and `separate_field.py` are used without a change, since they depend only on the fermion terms and the Trotter factors. `NucleonBasis` in `prop_numba.py` has a new argument `codes` for the quantum numbers of the modes.
+The operator `O` can be placed at the origin with the readout at total momentum zero. This starts from one product of operators in place of `L^3`. The two are equal in continuous time and differ by the Trotter error.
+
+**Tests.** The interaction is compared with its definition in the Fock space, the kinetic term with the dispersion relation, and the correlator of the pair with the solution of the relative motion (`pair_spectrum`), which can be used up to large `L`. The amplitude at `L = 80` gives the two scattering lengths with an error of `1/a_s` below `0.001 fm^-1`. The propagation with the exact replacements agrees with the state to `1e-11` for
+two nucleons (`L` = 2 and 3) and for three nucleons with `D` (`L = 2`).
+
+**Replacement of removed monomials**, for `a = 2 fm`, 3S1, and `dt = 0.005 MeV^-1`. The error is the largest one up to the time `t` for the correlator with total momentum zero and `C(0) = 1`, relative to the state with the same Trotter circuit. For two nucleons the state has the given number of amplitudes.
+
+| `A` | `L` | modes | amplitudes | rule | `delta` | `t` (MeV^-1) | error | mean rows |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 2 | 32 | 64 | `k_max = 2`, deletion | `1e-4` | 0.2 | 1.3 | 210 |
+| 2 | 2 | 32 | 64 | `k_max = 2`, `mean` | `1e-4` | 0.2 | 0.11 | 230 |
+| 2 | 2 | 32 | 64 | `k_max = 2`, `mean` | `1e-6` | 0.2 | 8e-4 | 250 |
+| 2 | 2 | 32 | 64 | `k_max = 4`, `mean` | `1e-6` | 0.095 (limit of the time) | 3e-4 | 6.4e3 |
+| 2 | 3 | 108 | 729 | `k_max = 2`, `mean` | `1e-6` | 0.2 | 0.002 | 2.7e3 |
+| 2 | 4 | 256 | 4096 | `k_max = 2`, `mean` | `1e-6` | 0.15 (limit of the time) | 0.005 | 1.2e4 |
+| 3 | 2 | 32 | 712 | `k_max = 3`, deletion | `1e-6` | 0.1 | 0.99 | 3.6e3 |
+| 3 | 2 | 32 | 712 | `k_max = 3`, `mean` | `1e-6` | 0.1 | 0.002 | 4.7e3 |
+| 3 | 2 | 32 | 712 | `all` | `1e-6` | 0.1 | 1e-4 | 650 |
+
+- The replacement by the mean field reduces the error as in the basis `|r l m>`. The most accurate rules with few rows are again those that store the state of the `A` nucleons, with up to `2^A` monomials for each amplitude.
+- For total momentum zero the errors of the cutoff `delta` add over all sites. At `L = 4` the error is 0.4 to 1.4 for `delta = 1e-4` and all four rules, and `delta = 1e-6` is required.
+
+**Separately evolved operators**, for `A = 3` nucleons at one site, `L = 2`, and the field `state`. The table contains the largest time in MeV^-1 with an error below 0.01 (0.05 in parentheses), with a resolution of 0.005. `V = C_3S1/a^3` is the energy of a pair at one site.
+
+| `a` (fm) | `V` (MeV) | weight 1 | weight 3 | product of `V` and the first time for weight 3 |
+|---|---|---|---|---|
+| 2 | -46 | 0.005 (0.01) | 0.02 (0.03) | 0.9 |
+| 3 | -22 | 0.015 (0.03) | 0.045 (0.065) | 1.0 |
+| 4 | -13 | 0.03 (0.05) | 0.085 (0.12) | 1.1 |
+
+- At `a = 2 fm` the time for weight 3 is that of `l_max = 1` (0.0125 to 0.025), where `V = -36 MeV`. The lattice does not remove the limitation of the separate operators at this spacing, although the interaction is nearly diagonal in the modes. Without the field the time is zero.
+- The time is approximately proportional to `1/V`. On the lattice `V` is approximately proportional to `a^-2` and does not depend on `L`, so that a larger spacing increases the time. With `C_S = C_T = 0` the operators with weight 1 are exact (`1e-13`).
+- For `A = 4` and `a = 2 fm` the time for weight 3 is 0.015 (0.025).
+
+**Exact phase shifts.** For 3S1, `a = 2 fm`, `epsilon = 4 MeV`, and `E` between 1 and 10 MeV, `p cot(delta)` at `L = 16` and 24 differs by less than `0.006 fm^-1`. At `L = 8` the difference is up to `0.025 fm^-1`. Therefore, the estimator requires `L a` of about 32 fm at this `epsilon`, which corresponds to 16384 modes at `a = 2 fm`.
+
+**Limits.** The propagation was tested only for `L <= 4`, which is too small for a phase shift, and the separate operators only for `L = 2`. The results for the separate operators use the density of the state of the preceding nucleons. Neither the symmetry under translations nor the locality of the factors is used in the engines, and every factor
+tests all stored monomials. Larger sizes require these two changes.
 
 ## After the milestone (not planned in detail)
 
