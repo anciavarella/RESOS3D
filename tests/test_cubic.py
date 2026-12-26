@@ -18,6 +18,7 @@ from rlm3d.prop_mean_field import propagate
 from rlm3d.prop_numba import NucleonBasis
 from rlm3d.prop_numba import propagate as propagate_state
 from rlm3d.separate_cubic import SeparateOperators
+from rlm3d.separate_sparse import SparseOperators
 from rlm3d.separate_field import SparseSectors, evolve
 from .helpers import SX, SY, SZ, Fock, max_abs
 
@@ -250,3 +251,46 @@ def test_vacuum_element():
         psi = S.multiply(1, psi, j, {1: sp.csr_matrix(first), 2: sp.csr_matrix(second)})
     for k in np.argsort(-np.abs(psi))[:6]:
         assert X.vacuum_element(S.sets[4][k]) == pytest.approx(psi[k], rel=1e-10)
+
+
+@pytest.mark.parametrize("A,rank,field", [(3, 1, "separate"), (3, 2, "vacuum"), (3, 2, "separate"), (4, 2, "separate"), (4, 3, "separate")])
+def test_sparse_operators(A, rank, field):
+    """separate_sparse.py against separate_field.py or separate_cubic.py. The difference is the error of the Trotter step, which is of second order."""
+    p, T = lattice_params(3.0, 2), 0.01 if rank < 3 else 0.005
+    modes = next(iter(product_source(p, point_nucleons(A), False)))
+    if rank == 2:
+        X = SeparateOperators(p, modes[::-1], 2, field)
+        for _ in range(8):
+            X.step(T/8)
+        states = [modes, tuple(sorted([*modes[:-1], modes[-1] + 4])), tuple(sorted([modes[0] + 4, *modes[1:]]))]
+        ref = np.array([X.vacuum_element(m) for m in states])
+    else:
+        S = SparseSectors(hamiltonian_terms(p), p.n_modes, A)
+        psi = evolve(S, modes[::-1], (1,)*A, rank, field, T/4, 4)[-1]
+        k = np.argsort(-np.abs(psi))[[0, 1, 5, 20]]
+        states, ref = [S.sets[A][i] for i in k], psi[k]
+    errors = []
+    for n in (2, 4):
+        X = SparseOperators(p, modes[::-1], T/n, rank, field, 1e-10)
+        for _ in range(n):
+            X.step()
+        errors.append(np.abs(np.array([X.vacuum_element(m) for m in states]) - ref).max())
+    assert errors[1] < 2e-4 and errors[1] < 0.3*errors[0]
+
+
+def test_sparse_operators_at_the_full_rank():
+    """Without removed products the operators give the state with the same Trotter circuit, and the cutoff has a small error."""
+    p = lattice_params(3.0, 3)
+    nucleons = [((0, 0, 0), 0), ((0, 0, 1), 3), ((2, 1, 0), 1)]
+    source = product_source(p, nucleons, False)
+    modes = next(iter(source))
+    B = basis(p, source)
+    ref = propagate_state(B.compile(trotter_terms(p, 0.01)), B.vector(source), 3)[0][-1, 0]
+    errors = []
+    for delta in (1e-3, 1e-6):
+        X = SparseOperators(p, modes[::-1], 0.01, 3, "separate", delta)
+        for _ in range(3):
+            X.step()
+        errors.append(abs(X.vacuum_element(modes) - ref))
+        assert X.record[0] > 0
+    assert errors[1] < 1e-5 and errors[1] < 0.1*errors[0]

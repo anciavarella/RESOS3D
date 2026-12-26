@@ -3,6 +3,7 @@
     python scripts/measure_cubic.py rows L SOURCE [--rules NAME ...] [--deltas DELTA ...] [options]
     python scripts/measure_cubic.py separate L A [--weights W ...] [--fields F ...] [options]
     python scripts/measure_cubic.py operators L A [--ranks R ...] [--spread] [options]
+    python scripts/measure_cubic.py sparse L A [--rank R] [--delta DELTA] [--spread] [options]
     python scripts/measure_cubic.py propagate L [--channel CH] [--dt DT ...] [--t-max T] [options]
     python scripts/measure_cubic.py phase L [--channel CH] [--eps EPS] [options]
 
@@ -15,6 +16,9 @@ separate  evolves every operator c(t) separately with a cutoff of the weight 2 R
 operators the same as separate for the operator at the origin with rlm3d/separate_cubic.py, which does not use the state of A nucleons, up to weight 3 (rank 2). r05 is the largest time with an error below 0.05 |C(t)|. The exact
           evolution of the state is the reference if it has at most --max-states amplitudes. Rows are appended to data/explore_cubic_operators.csv. With --spread the nucleons (A <= 4)
           are at different sites of a cube with the distance sqrt(2) a.
+sparse    the same as operators with rlm3d/separate_sparse.py for any rank (3 is weight 5) and the cutoff delta. The reference is the evolution of the state with the same Trotter circuit, so that the
+          error contains the truncation and the cutoff. The run ends if the error is larger than 0.05 and 0.05 |C(t)|, or at the limits --seconds and --max-terms. The times t01, t05, and r05
+          are interpolated linearly between the steps, and they are empty if they are not reached. Rows are appended to data/explore_cubic_sparse.csv.
 propagate evolves the pair with total momentum zero with rlm3d/prop_cubic.py, saves the correlator in data/explore_cubic_corr_*.npz, and appends p cot(delta) from it and
           from the exact correlator for the same T to data/explore_cubic_propagated.csv. With two values of --dt the extrapolation in dt^2 is added (dt = 0).
 phase     p cot(delta) of the exact pair on L^3 sites from the estimator for an infinite evolution time, appended to data/explore_cubic_phase.csv.
@@ -48,6 +52,7 @@ from rlm3d.prop_numba import propagate as propagate_state  # noqa: E402
 from rlm3d.records import PropagationStopped  # noqa: E402
 from rlm3d.sources import CHANNELS  # noqa: E402
 from rlm3d.separate_cubic import correlator  # noqa: E402
+from rlm3d.separate_sparse import SparseOperators  # noqa: E402
 from rlm3d.separate_field import FIELDS, SparseSectors, evolve, exact  # noqa: E402
 
 RULES = dict(RULES_2)
@@ -119,6 +124,60 @@ def separate(args):
         print(*(f"{k}={x}" for k, x in row.items() if k not in base), flush=True)
 
 
+def nucleons_of(args):
+    """The nucleons of the options A and --spread."""
+    if not args.spread:
+        return point_nucleons(args.A)
+    if args.A > 4:
+        raise ValueError("the option --spread requires A <= 4")
+    return [(x, s) for x, (_, s) in zip([(0, 0, 0), (1, 1, 0), (1, 0, 1), (0, 1, 1)], point_nucleons(args.A))]
+
+
+def crossing(t, err, limit):
+    """The time at which err exceeds limit for the first time, interpolated linearly, or an empty string."""
+    i = np.flatnonzero(err > limit)
+    if len(i) == 0:
+        return ""
+    k = i[0]
+    return round(float(t[k - 1] + (t[k] - t[k - 1])*(limit - err[k - 1])/(err[k] - err[k - 1])), 5)
+
+
+def sparse(args):
+    p, base = parameters(args)
+    out = ResultsFile(ROOT/"data/explore_cubic_sparse.csv", ["a", "L", "scale", "A", "source", "rank", "field", "dt", "delta", "floor"])
+    item = base | dict(A=args.A, source="spread" if args.spread else "point", rank=args.rank, field=args.field, dt=args.dt, delta=args.delta, floor=args.floor)
+    if out.has(item):
+        return
+    source = product_source(p, nucleons_of(args), False)
+    (modes, x0), = source.items()
+    n = round(args.t_max/args.dt)
+    B = NucleonBasis(p, modes, codes=quantum_number_codes(p))
+    ref = propagate_state(B.compile(trotter_terms(p, args.dt)), B.vector(source), n)[0][:, 0]
+    X, c, stop, start = SparseOperators(p, modes[::-1], args.dt, args.rank, args.field, args.delta, args.floor, args.max_terms), [1.0], "", time.time()
+    for k in range(1, n + 1):
+        try:
+            X.step()
+        except PropagationStopped as e:
+            stop = type(e).__name__
+            break
+        c.append(x0**2*X.vacuum_element(modes))
+        err = abs(c[-1] - ref[k])
+        if args.verbose:
+            print(k*args.dt, f"|C|={abs(ref[k]):.4f} error={err:.4f}", X.counts[-1], f"{time.time() - start:.0f} s", flush=True)
+        if err > max(0.05, 0.05*abs(ref[k])):
+            break
+        if time.time() - start > args.seconds:
+            stop = "seconds"
+            break
+    c = np.array(c)
+    t, err = args.dt*np.arange(len(c)), np.abs(c - ref[:len(c)])
+    row = item | dict(n_modes=p.n_modes, states=B.dim, pair_energy=round(CHANNELS["3S1"].coupling(p)/p.a**3, 2), t_end=round(float(t[-1]), 6), t01=crossing(t, err, 0.01),
+                      t05=crossing(t, err, 0.05), r05=crossing(t, err/np.abs(ref[:len(c)]), 0.05), c_end=f"{abs(ref[len(c) - 1]):.4f}", err_end=f"{err[-1]:.4f}",
+                      counts="+".join(str(x) for x in X.counts[-1]), stopped=stop, seconds=round(time.time() - start, 1), err=" ".join(f"{x:.2e}" for x in err))
+    out.append(row)
+    print(*(f"{k}={x}" for k, x in row.items() if k != "err"), flush=True)
+
+
 def operators(args):
     p, base = parameters(args)
     out = ResultsFile(ROOT/"data/explore_cubic_operators.csv", ["a", "L", "scale", "A", "source", "rank", "field", "dt", "T"])
@@ -127,12 +186,7 @@ def operators(args):
     items = [x for x in items if not out.has(x)]
     if not items:
         return
-    nucleons = point_nucleons(args.A)
-    if args.spread:
-        nucleons = [(x, s) for x, (_, s) in zip([(0, 0, 0), (1, 1, 0), (1, 0, 1), (0, 1, 1)], nucleons)]
-        if args.A > 4:
-            raise ValueError("the option --spread requires A <= 4")
-    source = product_source(p, nucleons, False)
+    source = product_source(p, nucleons_of(args), False)
     n, ref, states = round(args.t_max/args.dt), None, ""
     t = args.dt*np.arange(n + 1)
     try:
@@ -205,7 +259,7 @@ def phase(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
-    for name in ("rows", "separate", "operators", "propagate", "phase"):
+    for name in ("rows", "separate", "operators", "sparse", "propagate", "phase"):
         s = sub.add_parser(name)
         s.add_argument("L", type=int)
         s.add_argument("--a", type=float, default=2.0)
@@ -233,6 +287,18 @@ if __name__ == "__main__":
             s.add_argument("--t-max", type=float, default=0.15)
             s.add_argument("--spread", action="store_true")
             s.add_argument("--max-states", type=int, default=1000000)
+        elif name == "sparse":
+            s.add_argument("A", type=int)
+            s.add_argument("--rank", type=int, default=3)
+            s.add_argument("--field", choices=["vacuum", "separate"], default="separate")
+            s.add_argument("--dt", type=float, default=0.005)
+            s.add_argument("--t-max", type=float, default=0.3)
+            s.add_argument("--delta", type=float, default=1e-5)
+            s.add_argument("--floor", type=float, default=0.1, help="limit of the contributions within a step in units of delta")
+            s.add_argument("--spread", action="store_true")
+            s.add_argument("--seconds", type=float, default=1200.0)
+            s.add_argument("--max-terms", type=int, default=3000000)
+            s.add_argument("--verbose", action="store_true")
         else:
             if name == "propagate":
                 s.add_argument("--dt", type=float, nargs="+", default=[0.01, 0.005], help="the larger step has to be a multiple of the smaller one")
@@ -243,4 +309,4 @@ if __name__ == "__main__":
             s.add_argument("--eps", type=float, default=4.0)
             s.add_argument("--energies", type=float, nargs="+", default=[1.0, 2.0, 5.0, 10.0])
     args = ap.parse_args()
-    dict(rows=rows, separate=separate, operators=operators, propagate=propagated, phase=phase)[args.part](args)
+    dict(rows=rows, separate=separate, operators=operators, sparse=sparse, propagate=propagated, phase=phase)[args.part](args)
