@@ -1,0 +1,240 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{placeins}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\graphicspath{{../figures/}}
+\setlength{\tabcolsep}{8pt}
+
+\begin{document}
+
+\title{Scattering of Bound States from Separately Evolved Operators of Low Weight}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+Real time correlators of several nucleons can be computed from operators that are evolved separately in the Heisenberg picture and
+multiplied at the end of the evolution. In this note, a truncation of these operators by their weight is studied, in which the removed terms are deleted or replaced by terms of a lower weight
+with the mean field of the other nucleons. It is applied to the scattering of a neutron and a deuteron and to the scattering of two deuterons with total spin $2$ in leading-order pionless effective field theory. It is shown that the
+correlator can be evaluated without the state of all nucleons, and that an interpolation of the amplitude to the momentum of the energy exists for sources with the
+wavefunction of the deuteron. For three nucleons, weight $5$ is exact, and weight $3$ does not reproduce the scattering length. For two deuterons, the error of
+weight $5$ is as large as the contribution of the interaction between the deuterons after $0.3$ to $0.4$ MeV$^{-1}$ at $l_{max}=4$. The mean field in pair operators reduces the error by a factor of $2.5$ to $4$ at short times for $l_{max}=1$
+and by a factor of $1.3$ to $1.8$ in most cases for $l_{max}=2$. The estimator of the amplitude requires times of $1$ to $2$ MeV$^{-1}$ for $\epsilon=4$ MeV. Therefore, the truncations studied here do not give the scattering of bound states at low energy.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+Real-time Estimators for Scattering Observables (RESOS)~\cite{Burbano:2025pef,Briceno:2026hbx,Burbano:2026hom} determine scattering amplitudes from the Fourier transform of real time correlators. For the vacuum correlators of $A$ nucleons, the exact evolution
+of $\bra{0}\hat{O}$ is that of a state of $A$ nucleons, and its size increases exponentially with $A$. The propagation of Majorana monomials~\cite{Miller:2025zzb} does not have a lower cost than this state for two nucleons, as shown in the note on the Majorana propagation in this repository.
+
+An operator $\hat{O}$ for $A$ nucleons is a sum of products of annihilation operators, and the evolution of a product is the product of the evolved operators. The operators $\hat{c}_a(t)$ can therefore be evolved separately. The number of terms of a fixed weight in $\hat{c}_a(t)$
+increases as a power of the number of modes and does not depend on $A$. Therefore, a truncation by the weight could be applied to systems for which the state cannot be stored, provided that its error remains small over the time required by the estimator.
+
+In this work, this error is measured for small systems with an exact reference. The truncation and the mean field are defined in Section~\ref{sec:method}. The scattering of a neutron and a deuteron is discussed in Section~\ref{sec:nd}, and that of two deuterons in
+Section~\ref{sec:dd}. In Section~\ref{sec:field}, two deuterons are described by two pair operators with a mean field. The small systems are used only to test the truncation. No reduction of the cost relative to the state is obtained at these sizes.
+
+\section{Separately Evolved Operators}
+\label{sec:method}
+\subsection{Truncation and mean field}
+The Hamiltonian contains the kinetic energy, a contact interaction in the channel $^3S_1$ that is tuned to the energy of the deuteron, and a penalty for the center of mass with the frequency $\omega=1$ MeV, except where another value is stated. The basis consists of the modes $\ket{r,l,m}$ with spin and isospin on a radial lattice
+with the spacing $a=2$ fm. It is defined in the note on the Hamiltonian in this repository. The operator of one mode is
+\begin{equation}
+\hat{c}_a(t) = \sum_{r=1}^{R}\ \sum_{K,M} x^{(r)}_{KM}(t)\, \hat{c}^\dagger_{K}\, \hat{c}_{M} \ \ \ ,
+\label{eq:expansion}
+\end{equation}
+where $K$ contains $r-1$ modes and $M$ contains $r$ modes. The weight of a term is $2r-1$. An operator that acts on $n$ nucleons contains terms up to the rank $r=n+1$, since terms with more annihilation operators give zero.
+In the product
+\begin{equation}
+C(t) = \bra{0} \hat{c}_1(t)\, \hat{c}_2(t) \cdots \hat{c}_A(t)\, \hat{O}^\dagger \ket{0} \ \ \ ,
+\label{eq:product}
+\end{equation}
+the operator $\hat{c}_n(t)$ acts on $n-1$ nucleons and is exact with the weight $2n-1$. Therefore, weight $5$ is exact for three nucleons, and only the last operator is truncated for four nucleons.
+
+The equation of motion generates terms of the rank $R+1$ from those of the rank $R$. The simplest truncation deletes them. Alternatively, the operators are ordered relative to the density $\rho_{lo}=\langle\hat{c}^\dagger_l\hat{c}_o\rangle$ of the other nucleons before the terms are removed. With the contraction
+\begin{equation}
+\left(\mathcal{C}x\right)_{KM} = \sum_{lo} x_{Kl,Mo}\ \rho_{lo} \ \ \ ,
+\label{eq:contraction}
+\end{equation}
+the coefficients after the truncation are $e^{-\mathcal{C}}P_R\,e^{\mathcal{C}}x$, where $P_R$ is the projector on the ranks up to $R$. The contracted parts of the removed terms are added to terms of a lower rank. This is the normal ordering
+relative to a reference state of the in-medium similarity renormalization group~\cite{Hergert:2016etg}, applied here to the operators of the nucleons and not to the Hamiltonian. A related approach is the time-dependent coupled-cluster method~\cite{Pigg:2012sw}, in which the state is evolved with an exponential ansatz.
+
+\subsection{Correlator without the state of all nucleons}
+The state of $A$ nucleons is not required in Eq.~\eqref{eq:product}. The operators $\hat{c}_1(t)\ldots\hat{c}_j(t)$ are applied to $\bra{0}$, and $\hat{c}_A(t)\ldots\hat{c}_{j+1}(t)$ are applied to $\hat{O}^\dagger\ket{0}$. Both results contain $j$ nucleons, and the correlator is their overlap. This
+is exact for the given operators, and it agrees with the evaluation with the full state to $10^{-12}$. For $j=A/2$ the number of amplitudes is at most that of a state of about $A/2$ nucleons. For eight nucleons with $32$ modes and weight $3$, at most $1,580$ amplitudes are required in place of $220,254$. The number still increases exponentially with $A$.
+
+The error can be estimated without an exact reference. The exact correlator fulfills $i\,\partial_t C = \bra{0}\hat{O}(t)\hat{H}\hat{O}^\dagger\ket{0}$, and the integral of the magnitude of the difference of both sides was compared with the error for $4$ to $8$ nucleons. For errors
+between $0.001$ and $0.3$ the ratio is between $0.4$ and $2.4$ at $l_{max}=1$ and between $0.2$ and $2.1$ at $l_{max}=0$. This estimate is not a bound.
+
+\subsection{Error of the truncation at larger sizes}
+The deletion of terms with a weight above a cutoff is equivalent to a combination of evolutions in which only a part of the nucleons interacts. For the last operator with weight $5$ for four nucleons it is
+\begin{equation}
+\hat{c}_4(t) \ \rightarrow \ \sum_{i<j} \hat{U}_{ij} - \sum_i \hat{U}_i + \hat{U}_\emptyset \ \ \ , \ \ \ \hat{U}_S = e^{i\hat{H}_S t}\, e^{-i\hat{H}_{S4} t} \ \ \ ,
+\label{eq:clusters}
+\end{equation}
+where $\hat{H}_S$ is the Hamiltonian of the nucleons in $S\subset\{1,2,3\}$ and $\hat{H}_{S4}$ also contains the nucleon $4$. The analogous relation for three nucleons and weight $3$ is $\hat{U}_1+\hat{U}_2-\hat{U}_\emptyset$. In this form the last nucleon interacts with at most two (one) of the other nucleons in each term.
+The evolutions were applied to states of three or four nucleons with total orbital angular momentum zero. This gives the error of the truncation at sizes at which the coefficients in Eq.~\eqref{eq:expansion} cannot be evolved, but it is not a propagation method since it requires the state. At small sizes the result was compared with the evolution of the coefficients.
+For four nucleons with $16$ modes both agree to better than $10^{-5}$ for the weights $3$ and $5$.
+
+\section{Neutron-Deuteron Scattering}
+\label{sec:nd}
+The quartet channel is described by $\hat{O}_k=\sum F_k\, \hat{c}_p\hat{c}_n\hat{c}_{n'}$, where $k$ is the relative momentum. The estimator, the couplings, and the LSZ reduction are those of the note on this estimator. Two sources were compared, a pair of nucleons at one point and the product
+of the wavefunction of the deuteron and the relative motion of the neutron.
+
+\subsection{Interpolation for sources with the deuteron}
+The correlators are computed at real momenta, and the momentum of the energy $z=E+i\epsilon$ is complex. For a pair at one point the amplitude is interpolated with the functions of the exchange of a nucleon. This interpolation cannot be applied to sources with the wavefunction of the
+deuteron. If it is applied, the amplitude $f$ of the exact correlators is wrong by more than a factor of $10$, although the fit still returns scattering lengths near $5$ fm.
+
+For a deuteron with the binding momentum $\gamma$, every external momentum enters through
+\begin{equation}
+b(k,q) = \frac{m}{2} \int_{-1}^{1} dx\ \frac{1}{\frac{k^2}{4}+q^2+kqx+\gamma^2} \ \ \ ,
+\label{eq:vertex}
+\end{equation}
+which does not depend on the energy, and the exchange of a nucleon between two deuterons is
+\begin{equation}
+B(k',k;z) = \frac{m}{2} \int_{-1}^{1} dx\ \frac{k'^2+k^2+k'kx+\gamma^2-mz}{\left(k'^2+\frac{k^2}{4}+k'kx+\gamma^2\right)\left(\frac{k'^2}{4}+k^2+k'kx+\gamma^2\right)} \ \ \ .
+\label{eq:exchange}
+\end{equation}
+The remainder is interpolated in the form $T-B=\sum_{ij} b(k',q_i)\,m_{ij}\,b(k,q_j)$, where $m_{ij}$ is fitted and one of the $q_i$ is the momentum of the energy. At this momentum $B$ is equal to the exchange of a nucleon for pairs at one point. The right panel of Fig.~\ref{fig:nd} shows the error of this interpolation with the amplitudes of the
+Skorniakov-Ter-Martirosian equation~\cite{Skorniakov:1957} as the input. At $\epsilon=4$ MeV the relative error of $f$ is $0.024$ for sources with the deuteron and $0.38$ for pairs at one point. Therefore, the interpolation itself does not require $\epsilon$ of $1$ MeV if the sources contain the deuteron.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{separate_nd_amplitude_l6_wall18.pdf}
+    \caption{The left panel shows the largest error of the neutron-deuteron amplitude $T(k',k)$ from the truncation to weight $3$ as a function of $\epsilon$ in MeV, divided by the largest amplitude, for four real momenta below $0.42$ fm$^{-1}$. The right panel shows the relative error of the amplitude $f$ at the momentum
+    of the energy from the interpolation, with the exact amplitudes of the continuum at the same momenta. The circles are for a source with a pair at one point and the triangles for a source with the wavefunction of the deuteron. The parameters are $E=0.5$ MeV, $a=2$ fm, $l_{max}=6$, and a wall at $18$ fm. The lines connect the points.}
+    \label{fig:nd}
+\end{figure}
+
+\subsection{Results}
+Weight $5$ is exact for three nucleons, which was confirmed with the evolution of the coefficients. Weight $3$ is the only truncation that can be tested. The left panel of Fig.~\ref{fig:nd} shows its error for the amplitudes at real momenta. The sources with the deuteron reduce this error from $0.51$ to $0.13$ at $\epsilon=4$ MeV and
+from $0.34$ to $0.03$ at $10$ MeV. At $1$ MeV it is $0.72$ and $0.46$.
+
+These errors increase in the continuation to the momentum of the energy. The error of $f$ is of order one for $\epsilon\leq4$ MeV and both sources, with $0.47$ as the smallest value. Table~\ref{tab:length} contains the scattering lengths at $\epsilon=1$ MeV. The exact correlators with a pair at one point give $5.07$ fm, compared with $4.98$ fm for the same fit to the amplitudes of the continuum, and
+weight $3$ gives $1.4$ fm. For the sources with the deuteron the exact correlators give $6.0$ fm, so that these lattices are less accurate for them, and weight $3$ gives $-1.3$ fm. The results for $l_{max}=8$ are similar. Weight $3$ does not contain the repeated scattering of the neutron from both nucleons of the deuteron, which contributes
+to the scattering length.
+
+The mean field of the pair was tested with $l_{max}=1$ and $2$ and up to $72$ modes. It does not reduce the error systematically, and it increases it in most cases after $0.4$ MeV$^{-1}$.
+
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\hline\hline
+Source & Exact (weight $5$) & Weight $3$ & Continuum \\
+\hline
+Pair at one point & $5.07$ & $1.4$ & $4.98$ \\
+Deuteron & $6.0$ & $-1.3$ & $4.98$ \\
+\hline\hline
+\end{tabular}
+\caption{Quartet scattering length in fm from a fit to energies of $0.25$, $0.5$, and $0.75$ MeV at $\epsilon=1$ MeV for $a=2$ fm, $l_{max}=6$, and a wall at $18$ fm. The last column contains the same fit to the amplitudes of the continuum.}
+\label{tab:length}
+\end{table}
+
+The scattering length from the fit is not a sufficient test at a large $\epsilon$. For $\epsilon\geq4$ MeV the fit returns values between $2.4$ and $4.6$ fm even if the connected correlator is set to zero. The truncations are therefore compared with the amplitudes.
+
+\FloatBarrier
+\section{Two Deuterons}
+\label{sec:dd}
+Two deuterons with total spin $2$ consist of two protons and two neutrons with spin up, and the operator is $\hat{O}=\sum F\,\hat{c}_{p_1}\hat{c}_{n_1}\hat{c}_{p_2}\hat{c}_{n_2}$ with the wavefunctions of both deuterons. This is the first system in which weight $5$ is a truncation. A third form was included, in which the second pair is evolved as one operator
+with the terms $\hat{c}\hat{c}$ and $\hat{c}^\dagger\hat{c}\hat{c}\hat{c}$ (weight $4$). In this form the binding of both deuterons is exact, and the second pair interacts with one nucleon of the first pair at a time.
+
+The penalty for the center of mass also acts between the deuterons, and its truncation has an error if no nucleon is exchanged. The disconnected correlator was computed with the same truncation and subtracted. Without the penalty this correlator is exact to $10^{-14}$. The errors are given relative to the largest element of the exact connected correlator
+at the same time.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{separate_dd_weight_l4_wall16.pdf}
+    \caption{The left panel shows the error of the connected correlator of two deuterons with total spin $2$ as a function of time in MeV$^{-1}$, divided by the connected correlator at the same time. The right panel shows the largest error of the amplitude $T(k',k)$ at real momenta below $0.5$ fm$^{-1}$ and $E=0.5$ MeV as a function of $\epsilon$ in MeV, divided by the largest amplitude.
+    Weights $3$ and $5$ are for separately evolved operators $\hat{c}(t)$, and weight $4$ is for the second pair as one operator. The dashed grey line is the error if the interaction between the deuterons is omitted. The parameters are $a=2$ fm, $l_{max}=4$, and a wall at $16$ fm. The lines connect the points.}
+    \label{fig:dd}
+\end{figure}
+
+Fig.~\ref{fig:dd} shows the errors for a wall at $16$ fm. At $0.1$ MeV$^{-1}$ the error decreases from $0.11$ to $0.06$ between the weights $3$ and $5$. After $0.3$ MeV$^{-1}$ weight $5$ is not more accurate than weight $3$, and all errors are comparable to the connected correlator. The amplitudes at $\epsilon$ of $1$ to $4$ MeV
+have errors of $0.4$ to $2.1$, and at $10$ MeV the errors of the weights $3$ and $5$ are $0.16$. The part of the Fourier integral after the end of the evolution at $2$ MeV$^{-1}$ was omitted, which is not negligible for $\epsilon=1$ MeV. The time with a small error does not change for a wall at $12$ fm or for
+$l_{max}=6$, although the strength of the contact interaction at the first radius increases from $87$ to $140$ MeV between $l_{max}=4$ and $6$. Therefore, this strength does not determine the time.
+
+\FloatBarrier
+\section{Pair Operators with a Mean Field}
+\label{sec:field}
+The two deuterons can also be described by two pair operators, $\hat{O}=\sum_\alpha \hat{A}_\alpha\hat{B}_\alpha$, where $\alpha$ labels the angular momentum and the position of a pair. Each $\hat{B}_\alpha(t)$ contains the terms $\hat{c}\hat{c}$ and $\hat{c}^\dagger\hat{c}\hat{c}\hat{c}$, and the contributions of the terms
+$\hat{c}^\dagger\hat{c}^\dagger\hat{c}\hat{c}\hat{c}\hat{c}$ are replaced by their contractions with the density of $\bra{0}\hat{A}_\alpha(t)$. The operator $\hat{A}_\alpha(t)$ acts on the vacuum and is exact without a field. The explicit equations of motion agree with the general form in Eq.~\eqref{eq:contraction}. Without the field the results are those of weight $4$ in the previous section, and with
+all terms they are exact.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{separate_dd_mean_field_wall8.pdf}
+    \caption{Error of the correlator of two deuterons as a function of time in MeV$^{-1}$, divided by the exact connected correlator at the same time, for $l_{max}=1$ (left) and $l_{max}=2$ (right). The circles were computed with separately evolved operators $\hat{c}(t)$ with weight $5$. The triangles and the diamonds were computed with pair operators of
+    weight $4$, where the removed terms are deleted or replaced by the mean field of the other pair. The parameters are $a=2$ fm, a wall at $8$ fm, and a distance of $6$ fm between the deuterons in the source. The dashed grey line is the error if the interaction between the deuterons is omitted. The dashed lines connect the points.}
+    \label{fig:field}
+\end{figure}
+
+Fig.~\ref{fig:field} shows the errors for a wall at $8$ fm. In this section, the errors are those of the full correlator for one source, and they contain the truncation of the penalty. At $l_{max}=1$ the mean field reduces the error of the pair operators by a factor of $4.4$ at $0.1$ MeV$^{-1}$ and $3.1$ at $0.2$ MeV$^{-1}$, and it is more accurate than weight $5$ up to about $0.5$ MeV$^{-1}$.
+For smaller walls at $l_{max}=1$ the factor is $2.7$ to $3.0$ at these times. After about $0.4$ MeV$^{-1}$ the reduction is small or absent.
+
+At $l_{max}=2$ the factor is $1.3$ to $1.6$ up to $0.6$ MeV$^{-1}$, and the mean field is not more accurate than weight $5$ up to $0.2$ MeV$^{-1}$. Table~\ref{tab:walls} contains the errors at $0.2$ MeV$^{-1}$ for four walls. The distance of the deuterons in the source was increased with the wall, and the error of all forms decreases. At this time and $l_{max}=2$, the error with the mean field is
+larger than that of weight $5$ for the walls beyond $4$ fm. It is smaller between about $0.3$ and $0.5$ MeV$^{-1}$ for the walls at $6$ and $8$ fm. For the wall at $10$ fm it is larger up to $0.3$ MeV$^{-1}$, where the evolution with the mean field ends.
+
+\begin{table}
+\centering
+\begin{tabular}{cccccc}
+\hline\hline
+$l_{max}$ & Wall & Distance & $\hat{c}$, weight $5$ & $\hat{c}\hat{c}$, deleted & $\hat{c}\hat{c}$, mean field \\
+\hline
+$1$ & $4$ & $4$ & $0.57$ & $0.53$ & $0.20$ \\
+$1$ & $6$ & $5$ & $0.28$ & $0.28$ & $0.11$ \\
+$1$ & $8$ & $6$ & $0.23$ & $0.33$ & $0.11$ \\
+$2$ & $4$ & $4$ & $1.16$ & $1.44$ & $0.98$ \\
+$2$ & $6$ & $5$ & $0.59$ & $0.86$ & $0.62$ \\
+$2$ & $8$ & $6$ & $0.35$ & $0.54$ & $0.36$ \\
+$2$ & $10$ & $7$ & $0.12$ & $0.26$ & $0.17$ \\
+\hline\hline
+\end{tabular}
+\caption{Error of the correlator of two deuterons at $t=0.2$ MeV$^{-1}$ divided by the exact connected correlator. The wall and the distance of the deuterons in the source are in fm.}
+\label{tab:walls}
+\end{table}
+
+A field in both pair operators was also tested, where each operator contains the density of the other one. With the terms $\hat{c}^\dagger\hat{c}\hat{c}\hat{c}$ this is less accurate than the field in the second operator in most cases. The second operator contains a part of the interaction between the pairs explicitly, so that a field in the first operator counts it twice.
+If only the terms $\hat{c}\hat{c}$ are kept, the field is the only interaction between the pairs, and the field in both operators is more accurate up to $0.2$ to $0.3$ MeV$^{-1}$.
+
+The error of the Fourier transform was estimated with $\int dt\, e^{-\epsilon t}|\delta C(t)|$ divided by the same integral of the connected correlator, up to $1$ MeV$^{-1}$. This measure contains no cancellations. For a wall at $8$ fm and $\epsilon=4$, $10$, and $20$ MeV it is $0.23$, $0.10$, and $0.03$ with the mean field at $l_{max}=1$, and it is
+$0.61$, $0.31$, and $0.12$ at $l_{max}=2$. Weight $5$ gives $0.29$, $0.17$, and $0.05$ at $l_{max}=1$ and $0.74$, $0.37$, and $0.12$ at $l_{max}=2$. Amplitudes were not computed for these walls, which are too close for scattering.
+
+\FloatBarrier
+\section{Required Evolution Time}
+\label{sec:time}
+The correlator is multiplied by $e^{-\epsilon t}$ in the estimator. If the evolution ends at $T$, the omitted part is of the order of $e^{-\epsilon T}$, which is $0.02$ for $T=4/\epsilon$ and $3\times10^{-4}$ for $T=8/\epsilon$. For $\epsilon=4$ MeV this is a time of $1$ to $2$ MeV$^{-1}$, and for $\epsilon=1$ MeV it is $4$ to $8$ MeV$^{-1}$. The truncations of this note have an error below about $20$ percent of the interaction between two
+deuterons only up to $0.1$ to $0.2$ MeV$^{-1}$ in most cases. An error at late times is suppressed by the same exponential. Therefore, the correlator is not required with the same accuracy at all times, and the measures in Sections~\ref{sec:nd} to \ref{sec:field} include this factor.
+
+\section{Discussion}
+\label{sec:discussion}
+In this work, correlators of three and four nucleons were computed from separately evolved operators with a cutoff of the weight. The correlator was evaluated without the state of all nucleons, and an interpolation of the amplitude was derived for sources with the wavefunction of the deuteron. Single operators with the weights $3$ and $5$, pair operators, and the mean
+field of the other nucleons were compared with exact correlators. For two deuterons at $l_{max}\geq2$, the error of all truncations becomes comparable to the contribution of the interaction between the deuterons within a few tenths of a MeV$^{-1}$. The scattering length of a neutron and a deuteron was obtained only with the weight that is exact for three nucleons.
+
+A larger weight reduces the error at short times and not at the times required by the estimator. This is consistent with Eq.~\eqref{eq:clusters}, in which the weight is the number of nucleons that interact with one operator. The omitted terms describe the repeated scattering from more nucleons, and their contribution increases with time. The mean field contains the average of these terms.
+It does not contain the correlation of the nucleons in the deuteron, which may be the reason for its small effect for the neutron and the deuteron. This was not tested.
+
+These conclusions have several limitations. Only contact interactions, the quartet channel of three nucleons, and two deuterons with total spin $2$ were studied. The largest angular momentum was $l_{max}=8$ for three nucleons, $l_{max}=6$ for two deuterons without a field, and $l_{max}=2$ with a field, and the lattice spacing was $2$ fm. The distance of the deuterons was not varied independently of the wall. The coefficients of
+the operators were not coupled to a fixed angular momentum, and the cost was not compared with that of the state at larger sizes.
+
+The remaining application of this method is to quantities that require only short times. For two pairs of nucleons at the same radius of $6$ or $10$ fm at $l_{max}=1$, without the penalty, the error of the Fourier transform at energies of $0$ to $20$ MeV is $2$ to $4$ percent of the interaction between the pairs for $\epsilon=10$ MeV. For two deuterons at $l_{max}=2$ the integrated error is larger.
+A response function of a small nucleus with $\epsilon$ of $10$ MeV or more could be compared with an exact result as the next test.
+
+\bibliographystyle{apsrev4-2}
+\bibliography{hamiltonian_basis_note,nd_results_note,separate_note}
+
+\end{document}

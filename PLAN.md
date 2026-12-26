@@ -2710,6 +2710,10 @@ The table contains the error divided by the connected correlator at the same tim
 **Consequence.** The advantage of the mean field in pair operators at `l_max = 1` is mostly lost at `l_max = 2`, and a larger wall does not restore it relative to weight 5. For `epsilon = 4 MeV` no form with a low weight gives the interaction of two deuterons at `l_max = 2` with an error below 60 percent at 8 fm in this measure. **Proposal, not decided.** This confirms the proposal of the section
 "Two deuterons with separately evolved operators of weight 5" to end the work on low-energy scattering with a cutoff of the weight.
 
+## Note on the separately evolved operators (2026-12-26)
+
+The method, the scattering of a neutron and a deuteron, that of two deuterons, and the pair operators with a mean field are described in `writeup/separate_note.tex`, on Anthony's request. The figures are drawn with `scripts/plot_separate.py`. The proposal to end the work on low-energy scattering with a cutoff of the weight is not decided.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
