@@ -1,4 +1,4 @@
-"""Two deuterons with S = 2 from two separately evolved products c c with a mean field from the other pair (rlm3d/pair_field.py).
+"""Two deuterons with S = 2 from two separately evolved products c c with a mean field from the other pair (rlm3d/pair_field.py). The rank 3 uses the explicit equations of motion of FastPairFields.
 
     python scripts/measure_pair_field.py N_R L_MAX DISTANCE [--t-max T] [--dt DT] [--every K] [--runs RANK:FIELD ...] [--processes N]
 
@@ -28,7 +28,7 @@ from rlm3d.io import ResultsFile  # noqa: E402
 from rlm3d.nd_estimator import lanczos  # noqa: E402
 from rlm3d.nd_propagation import exact_correlators  # noqa: E402
 from rlm3d.pair_coupling import pair_couplings  # noqa: E402
-from rlm3d.pair_field import PairFields  # noqa: E402
+from rlm3d.pair_field import FastPairFields, PairFields  # noqa: E402
 from rlm3d.tuning import E_DEUTERON  # noqa: E402
 
 if __name__ == "__main__":
@@ -65,11 +65,14 @@ if __name__ == "__main__":
     print("connected", *connected.round(4))
     for form, c in zip(("weight5", "weight3", "weight4"), SeparateDeuterons(T, source[None]).correlators(times)):
         write(form, c[:, 0, 0], 0.0, "")
-    P = PairFields(T, [F_K])
+    ranks = {int(run.split(":")[0]) for run in args.runs}
+    P, fast = PairFields(T, [F_K]) if ranks != {3} else None, FastPairFields(T, F_K)
     with get_context("fork").Pool(args.processes) as pool:
         for run in args.runs:
             rank, field = run.split(":")
             if out.has(dict(n_r=args.n_r, l_max=args.l_max, distance=args.distance, form=run, dt=args.dt, t=round(times[-1], 5))):
                 continue
             start = time.time()
-            write(run, P.correlator(int(rank), field, args.dt, n, args.every, map=lambda f, jobs: pool.map(f, jobs, chunksize=1))[:, 0, 0], time.time() - start, args.dt)
+            parallel = lambda f, jobs: pool.map(f, jobs, chunksize=1)
+            c = fast.correlator(field, args.dt, n, args.every, map=parallel) if rank == "3" else P.correlator(int(rank), field, args.dt, n, args.every, map=parallel)[:, 0, 0]
+            write(run, c, time.time() - start, args.dt)
