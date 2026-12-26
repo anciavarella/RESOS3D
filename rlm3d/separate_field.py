@@ -22,13 +22,16 @@ separate   sum of the densities of <0| X_i(t) for the preceding clusters i. It d
 The evolution is continuous in time (fourth order Runge-Kutta). The product is evaluated here as a vector in the space of A nucleons, which limits
 this module to small bases. It tests the truncation and does not avoid the state of A nucleons.
 """
+from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
 import math
 
 import numpy as np
 import scipy.sparse as sp
+from scipy.sparse.csgraph import connected_components
 
 from .basis import HBARC
+from .contractions import Fixed, Space
 
 FIELDS = ("vacuum", "state", "separate")
 
@@ -39,7 +42,7 @@ class Sectors:
     sparse = False
 
     def __init__(self, terms, n_modes, n_max):
-        self.n_modes, self.n_max = n_modes, n_max
+        self.n_modes, self.n_max, self.terms = n_modes, n_max, terms
         self.sets = [list(combinations(range(n_modes), k)) for k in range(n_max + 1)]
         self.index = [{x: i for i, x in enumerate(s)} for s in self.sets]
         self.dim = [len(s) for s in self.sets]
@@ -140,6 +143,23 @@ class SparseSectors(Sectors):
 
     sparse = True
 
+    @property
+    def interaction(self):
+        """The tensor of the two-body terms of the Hamiltonian."""
+        if not hasattr(self, "_v"):
+            v = (self.h[2] - self.lifts(0, self.h[1], 1, 2)[2]).tocsr()
+            v.data[np.abs(v.data) < 1e-13*np.abs(v.data).max(initial=0)] = 0
+            v.eliminate_zeros()
+            self._v = v
+        return self._v
+
+    @property
+    def space(self):
+        if not hasattr(self, "_space"):
+            self._space = Space(self.n_modes, self.n_max, self.terms)
+            self.one_body, self.two_body = Fixed(self._space, 1, 1, self.h[1]), Fixed(self._space, 2, 2, self.interaction)
+        return self._space
+
     def commutator(self, g, m, k):
         return 1j*(self.h[k - g] @ m - m @ self.h[k]).tocsr()
 
@@ -194,12 +214,118 @@ def derivative(sectors, g, x, rank, top, rho):
     return d
 
 
-def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
+def orbital(sectors, amplitudes, rank):
+    """Tensors of sum_j v_j c_j for the dictionary {j: v_j}, with zeros for the larger ranks."""
+    parts = [(v, cluster(sectors, (j,), rank)) for j, v in amplitudes.items()]
+    return {r: sum(v*x[r] for v, x in parts) for r in parts[0][1]}
+
+
+def remove_small(x, delta):
+    """The sparse tensors x without the coefficients with a magnitude below delta."""
+    out = {}
+    for r, v in x.items():
+        v = v.tocsr().copy()
+        v.data[np.abs(v.data) < delta] = 0
+        v.eliminate_zeros()
+        out[r] = v
+    return out
+
+
+def orbitals_of(rho):
+    """Eigenvalues n_i and eigenvectors u_i with rho[l, o] = sum_i n_i u_i[l] conj(u_i[o]), which do not mix modes that are not connected by rho."""
+    n_blocks, block = connected_components(sp.csr_matrix(np.abs(rho) > 1e-14), directed=False)
+    out = []
+    for k in range(n_blocks):
+        m = np.flatnonzero(block == k)
+        e, u = np.linalg.eigh(rho[np.ix_(m, m)])
+        for i in np.flatnonzero(np.abs(e) > 1e-13):
+            v = np.zeros(len(rho), complex)
+            v[m] = u[:, i]
+            out.append((e[i], v))
+    return out
+
+
+def contracted_top(sectors, x, rank, rho, pattern, out):
+    """Add C z to the values out of a pattern for the terms z of rank + 1 in i [H, X], where x is the tensor of X with the largest rank and X contains one more c than c^dag.
+
+    z contains one contraction of the two-body interaction V with x, and C is the contraction of two of the remaining operators with rho. For every eigenvector u of rho with the eigenvalue n and
+    a = sum_l u_l c_l, the contraction is -n {[a, z], a^dag}, which is distributed over V and X. The result contains no tensor with a rank above that of x:
+
+        C z = i ([F, X] + [V, C x]) - i sum_u n ([[a, V], {X, a^dag}] + [[V, a^dag], {a, X}]),
+
+    where F = sum_u n {[a, V], a^dag} is the mean field, and only the terms with one contraction are taken in each commutator.
+    """
+    space, v, c = sectors.space, sectors.interaction, sectors.c
+    fock = sp.csr_matrix((sectors.n_modes,)*2, dtype=complex)
+
+    def add(a, p, q, y, factor):
+        space.add_commutator(a, p, q, y, 1, 1j*factor, pattern, out)
+
+    for n, u in orbitals_of(rho):
+        a = [None] + [sum(u[j]*c[k][j] for j in np.flatnonzero(u)).tocsr() for k in range(1, max(rank, 2) + 1)]
+        v_a = (a[2] @ v).tocsr()
+        fock = fock + n*(v_a @ a[2].conj().T)
+        add(Fixed(space, 1, 2, v_a), rank - 1, rank - 1, x @ a[rank].conj().T, -n)
+        if rank > 1:
+            add(Fixed(space, 2, 1, v @ a[2].conj().T), rank - 2, rank, a[rank - 1] @ x, -n)
+    add(Fixed(space, 1, 1, fock), rank - 1, rank, x, 1)
+    if rank > 1:
+        add(sectors.two_body, rank - 2, rank - 1, sectors.contract(1, x, rank, rho), 1)
+
+
+def fast_derivative(sectors, x, rank, rho=None):
+    """The same as derivative for one operator c(t), a two-body interaction, and SparseSectors, without the tensors of rank + 1.
+
+    With rho = None the terms above the rank are deleted.
+    """
+    space, d = sectors.space, {}
+    charge = space.charge_of(x)
+    if rho is not None and np.any(np.abs(rho[space.mode_charge[:, None] != space.mode_charge[None, :]]) > 1e-14):
+        charge = None
+    for r in range(1, rank + 1):
+        pattern = space.pattern(r - 1, r, charge)
+        out = np.zeros(len(pattern.indices), complex)
+        space.add_commutator(sectors.one_body, r - 1, r, x[r], 1, 1j, pattern, out)
+        if r > 1:
+            space.add_commutator(sectors.two_body, r - 1, r, x[r], 2, 1j, pattern, out)
+            space.add_commutator(sectors.two_body, r - 2, r - 1, x[r - 1], 1, 1j, pattern, out)
+        d[r] = pattern.matrix(out)
+    if rho is None:
+        return d
+    pattern = space.pattern(rank - 1, rank, charge)
+    out = np.zeros(len(pattern.indices), complex)
+    contracted_top(sectors, x[rank], rank, rho, pattern, out)
+    kept, z = {}, pattern.matrix(out)
+    for k in range(rank, 0, -1):
+        kept[k] = z
+        if k > 1:
+            z = sectors.contract(1, z, k, rho)/(rank + 2 - k)
+    for r, z in kept.items():
+        d[r] = d[r] + z
+        for n in range(1, r):
+            z = -sectors.contract(1, z, r - n + 1, rho)/n
+            d[r - n] = d[r - n] + z
+    return d
+
+
+def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1, delta=0.0, after_step=None, states=True, threads=1):
     """Amplitudes of <0| c_{modes[0]}(t) c_{modes[1]}(t) ... at the times k every dt, as an array (time, state).
 
     groups contains the sizes of the clusters from left to right, and rank is the largest rank R. If a run diverges, the
     remaining amplitudes are NaN.
+    An entry of modes can also be a dictionary {mode: amplitude}, which stands for the operator of an orbital. This requires groups of one operator.
+    With delta > 0, the coefficients with a magnitude below delta are removed after every step, which requires SparseSectors.
+    after_step(i, y) is called with the tensors of all clusters after the step i, and at the start with i = 0.
+    With states=False, the state of the nucleons is not computed, and the function returns None. The sectors are then required only up to the rank R (two-body
+    interactions and SparseSectors), and the correlator follows from rlm3d/operator_product.py.
+    threads is the number of operators that are treated at the same time, for SparseSectors and a two-body interaction.
     """
+    if not states and field == "state":
+        raise ValueError("the field state requires the state of the nucleons")
+    if delta and not sectors.sparse:
+        raise ValueError("the cutoff delta requires SparseSectors")
+    if any(isinstance(m, dict) for m in modes) and set(groups) != {1}:
+        raise ValueError("orbitals require clusters of one operator")
     if field not in FIELDS:
         raise ValueError(f"field has to be one of {FIELDS}")
     if sum(groups) != len(modes):
@@ -207,9 +333,11 @@ def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
     before = np.cumsum([0, *groups[:-1]]).tolist()
     ranks = [min(max(rank, g), n + g) for g, n in zip(groups, before)]
     tops = [min(r + sectors.body - 1, n + g) if field != "vacuum" else r for g, n, r in zip(groups, before, ranks)]
-    if max(tops) > sectors.n_max:
-        raise ValueError(f"the sectors are required up to {max(tops)} nucleons")
-    y = [cluster(sectors, modes[n:n + g], r) for g, n, r in zip(groups, before, ranks)]
+    fast = sectors.sparse and sectors.body == 2 and set(groups) == {1}
+    needed = max(max(ranks), 2) if fast else max(tops)
+    if needed > sectors.n_max:
+        raise ValueError(f"the sectors are required up to {needed} nucleons")
+    y = [orbital(sectors, modes[n], r) if isinstance(modes[n], dict) else cluster(sectors, modes[n:n + g], r) for g, n, r in zip(groups, before, ranks)]
 
     def bras(y):
         out = [np.ones(1, complex)]
@@ -219,21 +347,33 @@ def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
 
     def rhs(y):
         psi = bras(y) if field == "state" else None
-        out = []
+        out, jobs = [], []
         for j, (g, n, r, top, x) in enumerate(zip(groups, before, ranks, tops, y)):
             rho = None
             if top > r:
                 rho = (sectors.density(psi[j], n) if field == "state"
                        else sum(sectors.density(sp.csr_matrix(y[i][groups[i]][0]).toarray().ravel(), groups[i]) for i in range(j)))
-            out.append(derivative(sectors, g, x, r, top, rho))
+            if fast:
+                jobs.append((x, r, rho))
+            else:
+                out.append(derivative(sectors, g, x, r, top, rho))
+        if fast:
+            sectors.space                   # it is created before the threads start
+            for charge in {sectors.space.charge_of(x) for x, _, _ in jobs}:
+                for r in range(1, max(ranks) + 1):
+                    sectors.space.pattern(r - 1, r, charge)
+            with ThreadPoolExecutor(threads) as pool:
+                return list(pool.map(lambda job: fast_derivative(sectors, *job), jobs))
         return out
 
     def add(y, h, d):
         return [{r: a[r] + h*b[r] for r in a} for a, b in zip(y, d)]
 
-    out = np.full((n_steps//every + 1, sectors.dim[len(modes)]), np.nan, complex)
+    out = np.full((n_steps//every + 1, sectors.dim[len(modes)]), np.nan, complex) if states else None
+    if after_step is not None:
+        after_step(0, y)
     for i in range(n_steps + 1):
-        if i % every == 0:
+        if states and i % every == 0:
             out[i//every] = bras(y)[-1]
             if not np.isfinite(out[i//every]).all():
                 break
@@ -245,6 +385,10 @@ def evolve(sectors, modes, groups, rank, field, dt, n_steps, every=1):
         k4 = rhs(add(y, dt, k3))
         for h, k in ((dt/6, k1), (dt/3, k2), (dt/3, k3), (dt/6, k4)):
             y = add(y, h, k)
+        if delta:
+            y = [remove_small(x, delta) for x in y]
+        if after_step is not None:
+            after_step(i + 1, y)
     return out
 
 

@@ -149,6 +149,37 @@ class ThreeBody:
         x = np.linalg.solve(A, np.concatenate([B(i, 0, q, right) for i in range(m)]))
         return B(0, 0, left, right) + sum((B(0, j, left, q)*w*tau[j]) @ x[j*n:(j + 1)*n] for j in range(m))
 
+    # amplitude of sources with the wavefunction of the deuteron (quartet) ------------------------------------------------
+
+    def _angle(self, k_left, k_right, f):
+        """(1/2) int dx f(k'^2, k^2, k' k x) for the S wave as a matrix."""
+        x, w = np.polynomial.legendre.leggauss(80)
+        a, b = np.atleast_1d(k_left).astype(complex)[:, None, None], np.atleast_1d(k_right).astype(complex)[None, :, None]
+        return np.sum(w/2*f(a*a, b*b, a*b*x), axis=2)
+
+    def deuteron_vertex(self, k, q):
+        """b(k, q), the exchange of a nucleon between the state of a deuteron and a nucleon with the momentum k and a pair at one point with the momentum q.
+
+        It is B(k, q) at the energy 3 k^2/(4 m), and it does not depend on the energy.
+        """
+        return self.scale*self._angle(k, q, lambda a, b, c: 1/(a/4 + b + c + self.gamma**2))
+
+    def deuteron_exchange(self, k_left, k_right, E):
+        """The exchange of a nucleon between two states of a deuteron and a nucleon, in the normalization of exchange_amplitude. It is equal to B(k, k; E) for the momentum of the energy."""
+        g2 = self.gamma**2
+        return self.scale*self._angle(k_left, k_right, lambda a, b, c: (a + b + c + g2 - self.scale*E)/((a + b/4 + c + g2)*(a/4 + b + c + g2)))
+
+    def amputated_deuteron(self, k, E):
+        """Matrix T(k', k; E) for sources with the product of the deuteron and a nucleon with the momentum k, in the quartet channel.
+
+        Every momentum k enters through b(k, q). It is equal to amputated for the momentum of the energy.
+        """
+        if len(self.pairs) != 1:
+            raise ValueError("only the quartet channel is implemented")
+        q = self.q.astype(complex)
+        x = self.deuteron_vertex(k, q)*self.w*q*q/(2*np.pi**2)*self.pair_propagator(q, E)
+        return self.deuteron_exchange(k, k, E) + x @ self.deuteron_vertex(k, q).T + x @ self.amputated(q, q, E) @ x.T
+
     def scattering_amplitude(self, T):
         """f in fm from the amplitude T at the momentum of the energy, f = -(2 m/3) Z T/(2 pi)."""
         return -self.scale/(3*np.pi)*self.overlap()*T

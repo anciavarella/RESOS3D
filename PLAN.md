@@ -2365,6 +2365,360 @@ The coefficients become numerous at the same times at which the weight is requir
 **Consequence.** A larger weight increases the time in a systematic way, and at `l_max = 1` the time does not depend systematically on `A` or the number of modes in the tested range. At `l_max = 1` and these couplings, the largest weight that was tested gives 0.07 MeV^-1. The estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`, and a linear extrapolation gives a weight above 100, which is larger than the exact weight `2 A - 1` for all systems considered here. Therefore, a larger weight alone does not give the correlator at this coupling. Since the time is inversely proportional to the energy of a pair, a smaller energy of a pair is required in addition.
 The four nucleons of the source are at one point, which is the case with the largest interaction energy. Sources with separated nucleons and the cutoff `delta` applied during the evolution have not been tested.
 
+## Separated nucleons with a cutoff of the weight and of the coefficients (exploratory, 2026-12-25)
+
+Anthony asked for the test of the preceding section with nucleons that are separated in space. The sources contain pairs of a proton and a neutron with spin up. For `l_max = 0` the pairs are at different radii. For `l_max = 1` they are at the same radius on opposite sides of the origin, in the orbitals `(Y_00 + Y_10)/sqrt(2)` and `(Y_00 - Y_10)/sqrt(2)`. This is the channel `S = 2` for two pairs. The comparison is with four different nucleons in one orbital at the
+same radius. The program is `scripts/measure_separated.py`, the results are in `data/explore_separated.csv`, and the correlators are in `data/explore_separated_*.npz`.
+
+The correlator of separated pairs contains a large part without an interaction between the pairs, which the weight 3 can describe. Therefore, the error is also compared with the difference of the exact correlator and the antisymmetrized product of separately evolved pairs, which is called the contribution of the interaction below. The time "10 percent" is the largest time up to which the error is below 0.1 times the largest value of this contribution up to the same time (or below 0.001).
+
+Times in MeV^-1 for the evolution over the full time, followed by those for the correlator from the squares of the amplitudes. "end" denotes the end of the run (1 and 2 MeV^-1). The field is `state`, `separate`, or absent (deleted).
+
+| `l_max`, modes | source | weight | field | error below 0.01 | 10 percent |
+|---|---|---|---|---|---|
+| 1, 32 | four in one orbital at 4 fm | 3 | state | 0.075, 0.10 | 0.115, 0.19 |
+| 1, 32 | four in one orbital at 4 fm | 5 | state | 0.11, 0.20 | 0.19, 0.29 |
+| 1, 32 | pairs on opposite sides at 4 fm | 3 | deleted | 0.035, 0.05 | 0.035, 0.07 |
+| 1, 32 | pairs on opposite sides at 4 fm | 3 | state | 0.12, 0.18 | 0.135, 0.21 |
+| 1, 32 | pairs on opposite sides at 4 fm | 3 | separate | 0.12, 0.18 | 0.135, 0.21 |
+| 1, 32 | pairs on opposite sides at 4 fm | 5 | deleted | 0.16, 0.26 | 0.19, 0.34 |
+| 1, 32 | pairs on opposite sides at 4 fm | 5 | state | 0.19, 0.32 | 0.215, 0.41 |
+| 1, 32 | pairs on opposite sides at 4 fm | 5 | separate | 0.215, 0.40 | 0.225, 0.43 |
+| 1, 48 | pairs on opposite sides at 6 fm | 3 | state | 0.165, 0.34 | 0.33, 0.42 |
+| 1, 48 | pairs on opposite sides at 6 fm | 3 | separate | 0.165, 0.34 | 0.32, 0.42 |
+| 0, 24 | four at 6 fm | 3 | state | 0.32, 0.52 | 0.33, 0.56 |
+| 0, 24 | four at 6 fm | 5 | state | 0.665, 0.70 | 0.675, 0.71 |
+| 0, 24 | pairs at 2 and 10 fm | 3 | state | 0.67, 1.01 | 0.315, 1.06 |
+| 0, 24 | pairs at 2 and 10 fm | 3 | separate | 0.585, 0.81 | 0.36, 0.85 |
+| 0, 24 | pairs at 2 and 10 fm | 5 | state | end, end | end, end |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 3 | deleted | 0.31, 0.56 | 0.23, 0.24 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 3 | state | 0.58, 0.60 | 0.24, 1.34 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 3 | separate | 0.30, 0.58 | 0.24, 0.58 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 5 | deleted | 0.60, 1.08 | 0.68, 1.38 |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 5 | state | end, 1.44 | end, end |
+| 0, 24 | three pairs at 2, 6, and 10 fm | 5 | separate | 0.82, 1.24 | end, end |
+
+- The separation increases the time with an error below 0.01 by a factor of 1.6 to 2 at the same radius for `l_max = 1`. A larger radius increases it further. For `l_max = 1` this also contains the smaller energy of a pair at a larger radius.
+- For `l_max = 0`, the weight 5 with the field gives the correlator of three pairs up to `T = 1 MeV^-1` with an error below 0.01 and below 10 percent of the contribution of the interaction. The exact weight for six nucleons is 11. This time is the one that the estimator uses with `epsilon = 4 MeV`.
+- For `l_max = 1` the largest time is 0.4 MeV^-1 with the weight 5 for `A = 4`, for which the exact weight is 7. This is shorter than `T = 1 MeV^-1` by a factor of 2.5.
+- The field `separate` does not require the state of the preceding nucleons. For `l_max = 1` it gives the same times as `state` with the weight 3 and longer ones with the weight 5. For `l_max = 0` it gives shorter times than `state`, and with the weight 5 the correlator of three pairs has an error below 0.01 up to 0.82 MeV^-1 (1.24 MeV^-1 from the squares of the amplitudes).
+- Half the time step gives the same times for 32 modes and the weight 3 within 0.005 MeV^-1. The runs with three pairs use a time step of 0.01 MeV^-1, and the others 0.005 MeV^-1.
+
+**Cutoff `delta` during the evolution.** Coefficients below `delta` were removed after every step of 0.005 MeV^-1. The table contains the time with an error below 0.01 (full time) and the largest number of products with the largest weight in all `c(t)`.
+
+| source | weight | `delta = 0` | 0.0001 | 0.001 | 0.01 |
+|---|---|---|---|---|---|
+| `l_max = 1`, 4 fm, opposite sides | 3 | 0.12, 2096 | 0.12, 2090 | 0.10, 2062 | 0, 604 |
+| `l_max = 1`, 4 fm, opposite sides | 5 | 0.19, 123228 | | 0.04, 86925 | 0, 5247 |
+| `l_max = 0`, 2 and 10 fm | 3 | 0.67, 2772 | 0.66, 2765 | 0.50, 1999 | 0.025, 331 |
+| `l_max = 0`, 2 and 10 fm | 5 | 1.0, 115968 | | 0.395, 23888 | |
+
+The cutoff removes coefficients that are created in one step with a magnitude proportional to the time step, so that they do not increase later. At these sizes it does not reduce the number of products considerably without a loss of accuracy. The numbers without a cutoff for `l_max = 0` with 80 modes are 2.6e7 products with the weight 5 for each `c(t)`, compared with 2.4e9, 1.1e11, and 3.6e12 states of 8, 10, and 12 nucleons.
+
+**Consequence.** Separated nucleons reduce the weight that is required, and the weight 5 with a field is sufficient for `l_max = 0` at the tested sizes. The case `l_max = 0` contains only spherical shells and is not a physical scattering problem. At `l_max = 1` the time is still too short. The product of the operators was evaluated with the state of `A` nucleons in all runs, and the evaluation without it is open.
+
+## Product of separately evolved operators without the state of `A` nucleons (exploratory, 2026-12-25)
+
+Anthony asked for the evaluation of the correlator without the state of `A` nucleons. The code is `rlm3d/operator_product.py`, `tests/test_operator_product.py`, and `scripts/measure_operator_product.py`, and the results are in `data/explore_operator_product.csv` and `data/explore_operator_product_*.npz`.
+
+**Method.** The operators `c_1(t) ... c_j(t)` are applied to `<0|`, and `c_A(t) ... c_(j+1)(t)` are applied to the source `O^dag |0>`. Both results contain `j` nucleons, and the correlator is their overlap. This is exact for the given operators and agrees with the evaluation with the state of `A` nucleons within 1e-12 for all `j`. With `j = A/2` the final bra and ket have the size of a state of `A/2` nucleons. The ket contains few modes outside the source after few operators, since each operator with the weight `2 R - 1` adds at most `R - 1` nucleons in other modes.
+The operators are evolved with the field `separate`, which requires only the sectors with up to `R + 1` nucleons. The correlator from the squares of the amplitudes contains `2 A` operators and cannot be evaluated in this way. The exact reference is obtained in the sector of the source (`sector_hamiltonian`).
+
+**Results.** The pairs have the spin up and down alternately, for `l_max = 0` at different radii and for `l_max = 1` on opposite sides of the origin and at the first two radii. "states" is the size of the sector of the source, and "largest" is the largest number of amplitudes in the product. The times are in MeV^-1 and for the evolution over the full time.
+
+| `l_max`, modes | `A` | weight | states | largest | error below 0.01 | 10 percent of the interaction between the pairs |
+|---|---|---|---|---|---|---|
+| 0, 24 | 4 | 3 | 1746 | 36 | 0.27 | 0.13 |
+| 0, 24 | 6 | 3 | 11700 | 446 | 0.33 | 0.27 |
+| 0, 24 | 8 | 3 | 79875 | 2690 | 0.79 | 0.33 |
+| 0, 24 | 12 | 3 | 263844 | 52668 | 0.60 | 0.35 |
+| 0, 24 | 4 | 5 | 1746 | 131 | 0.45 | 0.24 |
+| 0, 24 | 6 | 5 | 11700 | 1746 | 0.82 | 0.44 |
+| 0, 24 | 8 | 5 | 79875 | 7892 | 1.0, end | 0.36 |
+| 0, 24 | 12 | 5 | 263844 | 109773 | 0.60 | 0.35 |
+| 1, 32 | 4 | 3 | 1580 | 42 | 0.115 | 0.13 |
+| 1, 32 | 6 | 3 | 18048 | 324 | 0.075 | 0.07 |
+| 1, 32 | 8 | 3 | 220254 | 1580 | 0.03 | 0.035 |
+| 1, 48 | 8 | 3 | | 8154 | no reference | |
+
+- The product requires at most 10 seconds for all times of a run with 8 nucleons or less and at most 270 seconds for 12 nucleons. The evolution of the operators is the largest part of the cost. It requires about 12 seconds for one step with 80 modes, 8 nucleons, and the weight 3.
+- The absolute error is not a sufficient measure for more nucleons. The magnitude of the correlator is between 0.0002 and 0.05 for `A` = 6 to 12 at `t >= 0.2 MeV^-1` and `l_max = 0`, so that an error of 0.01 can be as large as the correlator. The comparison with the interaction between the pairs is the relevant one.
+- With this measure, the time is 0.24 to 0.44 MeV^-1 for `l_max = 0` with the weight 5, and it does not decrease systematically with `A`. This is shorter than for the pairs with equal spin of the previous section, where the error is below 10 percent up to 1 MeV^-1. The interaction between neutrons and protons of different pairs in all spin states is present here.
+- For `l_max = 1` the time decreases from 0.13 to 0.035 MeV^-1 between 4 and 8 nucleons. The sources with 6 and 8 nucleons contain pairs at 2 fm, where the energy of a pair is 4 times larger than at 4 fm, so that this comparison contains both the number of nucleons and the energy.
+
+**Connected parts of the pairs.** The correlator was also expanded in the connected parts of the pairs with the same operators, which requires only products for up to 1 or 2 pairs. With up to 2 pairs the error is below 0.01 up to 0.34 (0.80) MeV^-1 for `A = 6`, 0.44 (0.78) MeV^-1 for `A = 8`, and 0.35 (0.30) MeV^-1 for `A = 12` at `l_max = 0` with the weight 3 (5). For `A = 12` the error after 0.4 MeV^-1 is as large as the correlator. For `l_max = 1` the times are 0.055 MeV^-1 for `A = 6` and 0.025 MeV^-1 for `A = 8`.
+This expansion is therefore not accurate for a larger number of pairs at these distances.
+
+**Consequence.** The state of `A` nucleons is not required for the correlator over the full time, and the number of amplitudes is that of a state of about `A/2` nucleons. This number still increases exponentially with `A`. The truncation of the operators at `l_max = 1` limits the time, and not the evaluation of the product. The next steps for larger systems are a faster evolution with the weight 5 without the terms of the weight 7, which are now computed before the contraction, and the measurement of the error relative to the interaction in all tests.
+
+## Faster evolution with the weight 5 and comparison at the same radius (exploratory, 2026-12-25)
+
+Anthony asked for a faster evolution with the weight 5. In `rlm3d/separate_field.py` the terms above the largest rank `R` were computed as tensors of the rank `R + 1` before they were contracted with the density.
+
+**Method.** The contraction with `rho` is distributed over the two-body interaction `V` and the operator `X`. With the eigenvectors `u` of `rho`, the eigenvalues `n`, and `a = sum_l u_l c_l`, the contraction of the terms `z` of the rank `R + 1` in `i [H, X]` is
+
+`C z = i ([F, X] + [V, C X]) - i sum_u n ([[a, V], {X, a^dag}] + [[V, a^dag], {a, X}])`,
+
+where `F` is the mean field and only the terms with one contraction are taken in each commutator (`contracted_top`). The number of eigenvectors is at most the number of the preceding nucleons for the field `separate`. No tensor with a rank above `R` is computed. The products of operators with one or two contractions are computed by a Numba kernel
+(`rlm3d/contractions.py`), which adds the results to an array with one entry for each pair of sets that is allowed by the conserved quantum numbers. These numbers are obtained from the terms of the Hamiltonian. The result agrees with the explicit tensors within a relative difference of 1e-10 for the ranks 1 to 3, random coefficients, and a random density.
+
+**Cost.** The time for one step with 4 nucleons in 32 modes is 1.0 s in place of 6.9 s on one core. With 48 modes it is about 5 s, and the first step, in which few coefficients are different from zero, requires less than 2 s in place of 31 s. The sectors are required only up to `R` nucleons. The option `--threads` treats several operators at the same time, and it reduces the time only by about 25 percent for 4 nucleons.
+
+**Comparison at the same radius.** In the previous section the time with a small error decreased from 4 to 8 nucleons at `l_max = 1`, but the larger sources contained pairs at a smaller radius. Here all pairs are at the same radius, on opposite sides of the origin and with the spin up and down. The times are in MeV^-1 for the evolution over the full time with the field `separate`, and "interaction" is the largest contribution of the interaction between the pairs.
+
+| radius, modes | `A` | weight | error below 0.01 | 10 percent of the interaction | interaction | evolution (s) |
+|---|---|---|---|---|---|---|
+| 4 fm, 32 | 4 | 3 | 0.115 | 0.13 | 0.30 | 10 |
+| 4 fm, 32 | 6 | 3 | 0.075 | 0.12 | 0.81 | 25 |
+| 4 fm, 32 | 8 | 3 | 0.065 | 0.12 | 1.18 | 41 |
+| 4 fm, 32 | 4 | 5 | 0.175 | 0.21 | 0.30 | 59 |
+| 4 fm, 32 | 6 | 5 | 0.105 | 0.165 | 0.81 | 174 |
+| 4 fm, 32 | 8 | 5 | 0.095 | 0.195 | 1.18 | 315 |
+| 4 fm, 32 | 6 | 7 | 0.12 | 0.17 | 0.81 | 4125 |
+| 4 fm, 32 | 8 | 7 | 0.11 | 0.16 | 1.17 | 7544 |
+| 6 fm, 48 | 4 | 3 | 0.15 | 0.31 | 0.31 | 11 |
+| 6 fm, 48 | 6 | 3 | 0.11 | 0.41 | 0.51 | 26 |
+| 6 fm, 48 | 4 | 5 | 0.28 | 0.36 | 0.31 | 290 |
+| 6 fm, 48 | 6 | 5 | 0.21 | 0.36 | 0.51 | 845 |
+
+- At the same radius, the time with an error below 10 percent of the interaction does not decrease systematically with `A`. The decrease in the previous section is a result of the pairs at 2 fm. With pairs at 2 and 4 fm, the times with the weight 5 are 0.095 MeV^-1 for 6 nucleons and 0.065 MeV^-1 for 8 nucleons.
+- The time with an absolute error below 0.01 decreases with `A`, since the contribution of the interaction increases by a factor of 4 from 4 to 8 nucleons at 4 fm.
+- The weight 5 increases the time by a factor of 1.4 to 1.6 relative to the weight 3 at 4 fm. At 6 fm the increase of the time with the measure of 10 percent is small, and that with the error of 0.01 is a factor of 1.9.
+- The weight 7 was computed up to 0.3 MeV^-1 with the time step 0.01 MeV^-1 and two threads. For 6 nucleons the time increases only from 0.105 to 0.12 MeV^-1 (error below 0.01) relative to the weight 5, with 24 times the time of the calculation. For 8 nucleons the time with an error below 10 percent of the interaction is not longer than with the weight 5.
+- For 8 nucleons and the weight 5, the time step 0.01 gives the same times as 0.005 MeV^-1 within 0.005 MeV^-1. The runs with 48 modes use the time step 0.01 MeV^-1.
+- The expansion in the connected parts of up to 2 pairs fails for 6 and 8 nucleons at the same radius (error below 0.01 only up to 0.01 MeV^-1).
+
+**Relation to other methods.** The contraction with a density corresponds to the normal ordering relative to a reference state in the in-medium similarity renormalization group (arXiv:1612.08315), which transforms the Hamiltonian and not the operators of the nucleons. The common exponent of an earlier section is the time-dependent coupled cluster method (arXiv:1205.4002). In the time-dependent density matrix theory the density matrices are evolved, which do not directly give the amplitude `<0| O(t) O^dag |0>`. This comparison is based on abstracts and is not a complete search of the literature.
+
+**Consequence.** With the energy of a pair fixed, the truncation error relative to the interaction does not increase systematically with the number of nucleons in the tested range. The largest time at `l_max = 1` is 0.36 to 0.41 MeV^-1 for pairs at 6 fm, compared with `T = 1 MeV^-1` for `epsilon = 4 MeV`.
+
+## Estimate of the error without an exact reference (exploratory, 2026-12-25)
+
+Anthony proposed to use conservation laws as an estimate of the accuracy for systems without an exact solution. The number of nucleons and the other additive quantum numbers are conserved exactly by the truncated evolution and contain no information about the error. The norm `<0| O(t) O(t)^dag |0>` and the energy are not conserved, but they contain `2 A` operators and require the state of `A` nucleons.
+
+**Residual of the equation of motion.** Without a truncation, `i dC/dt = <0| O(t) H O^dag |0>`. Both sides are obtained with the bras and kets of about `A/2` nucleons. The estimate is the integral of the magnitude of the difference from zero to `t` (`residual` in `rlm3d/operator_product.py`, `scripts/measure_residual.py`, `data/explore_residual.csv`). It contains only the component of the residual along the source, so that it is not a bound.
+
+**Results.** The estimate is compared with the largest error up to the same time, for errors between 0.001 and 0.3.
+
+| `l_max` | runs | points | median of estimate/error | range | within a factor of 2 | within a factor of 3 |
+|---|---|---|---|---|---|---|
+| 1 | 7 (`A` = 4, 6, 8, weights 3 and 5) | 57 | 1.06 | 0.56 to 2.44 | 95 percent | 100 percent |
+| 0 | 3 (`A` = 6, 8, weights 3 and 5) | 26 | 1.73 | 0.23 to 3.26 | 50 percent | 88 percent |
+
+- For `l_max = 0` the estimate is too small by a factor of up to 4 when the error first becomes large (three pairs, weight 3, `t` = 0.33 to 0.42 MeV^-1).
+- For errors below about 0.001 the estimate is larger than the error by a factor of up to 2000, since the derivative is obtained from the correlator at discrete times. It has a lower limit of about 0.0003 to 0.0005 for the time step 0.005 MeV^-1 at `l_max = 1`, which decreases with the time step.
+- The norm and the energy were computed for four of the runs. At short times their violation has the size of the error, and at later times it increases to values above 1 where the error is 0.1 to 0.2. They are therefore less suitable than the residual and also more expensive.
+- A conserved norm does not imply a small error. The variational determination of the common exponent conserved the norm and had a larger error than the form without this property.
+
+**Consequence.** The residual can be reported with every run of the separate operators that has no exact reference. It has been tested only for the contact interaction with the couplings of the previous sections and up to 8 nucleons.
+
+**Separation of the phase (later on 2026-12-25).** The derivative of the correlator was inaccurate for sources at a large radius, where the energy of the penalty is large. The phase `exp(-i E t)` with the energy of the source is now separated, and the exact derivative at `t = 0` is used (`data/explore_residual_phase.csv`, same runs). For errors between 0.001 and 0.3 the median of the ratio is 1.02 at `l_max = 1` (range 0.44 to 2.43) and 0.91 at `l_max = 0` (0.21 to 2.07).
+For smaller errors the ratio is at most 4 in place of 1850.
+
+## Tuned couplings and the contribution of the penalty (exploratory, 2026-12-25)
+
+Anthony asked for runs with the tuned couplings, with the estimate of the error for sizes without an exact reference. The couplings are those of `wigner_couplings` for two nucleons in the same basis (`scripts/measure_tuned.py`, `data/explore_tuned.csv`). The energy of a pair in 3S1 at `l_max = 1` is -24, -12, and -7.7 MeV at 2, 4, and 6 fm, compared with -36, -9, and -4 MeV for the constant couplings of the previous sections.
+The tuned couplings are therefore weaker only at the first radius. The energies depend slightly on `N_r`.
+
+**The penalty contributes to the interaction between the pairs.** The two-body term `r_i . r_j` of the penalty acts between different pairs, and it increases with the radius. For two pairs on opposite sides, the correlator minus that of separate pairs at `t = 0.1 MeV^-1` is 0.22, 0.33, and 0.70 at 4, 6, and 10 fm. Without the contact interaction it is 0.12, 0.27, and 0.67, and without the penalty it is 0.09, 0.06, and 0.02. The measure "10 percent of the interaction" of the previous sections contains mostly the penalty for the pairs at 6 fm. Therefore, the runs were repeated without the penalty (`--no-trap`, `data/explore_tuned_free.csv`), where only the contact interaction acts between the pairs.
+
+**The measure of 10 percent is not sufficient.** It compares the error with the largest interaction at earlier times. For 8 nucleons at 10 fm it gives 0.87 MeV^-1, although the estimate of the error is as large as the correlator after 0.2 MeV^-1. The relevant quantity for the estimator is the Fourier transform `int dt exp(i E t - epsilon t) C(t)`.
+The table contains the largest error of this integral for `E` between 0 and 20 MeV, divided by the largest contribution of the interaction between the pairs in the same range (`scripts/transform_error.py --energies 0 20`). For runs without a reference it is replaced by a bound from the estimate of the error, which is marked with "<" and is larger than the error by a factor of 1.3 to about 15 in the runs with a reference. This bound is not rigorous, since the estimate is not a bound.
+
+| pairs, no penalty | modes | `A` | weight | time with an error below 0.01 (estimate) | `epsilon = 4 MeV` | 10 MeV | 20 MeV |
+|---|---|---|---|---|---|---|---|
+| 4 fm, opposite sides | 32 | 4 | 3 | 0.095 (0.07) | 0.97 | 0.24 | 0.04 |
+| 4 fm, opposite sides | 32 | 4 | 5 | 0.235 (0.17) | 1.14 | 0.14 | 0.01 |
+| 4 fm, both sides | 32 | 6 | 5 | 0.105 (0.10) | 0.23 | 0.05 | 0.01 |
+| 4 fm, both sides | 32 | 8 | 3 | 0.04 (0.055) | 0.31 | 0.08 | 0.02 |
+| 4 fm, both sides | 32 | 8 | 5 | 0.115 (0.105) | 11 | 1.6 | 0.09 |
+| 6 fm, opposite sides | 48 | 4 | 3 | 0.17 (0.14) | 0.13 | 0.03 | 0.01 |
+| 6 fm, opposite sides | 48 | 4 | 5 | 0.345 (0.35) | 0.20 | 0.02 | 0.00 |
+| 10 fm, opposite sides | 80 | 4 | 3 | 0.55 (0.52) | 0.09 | 0.03 | 0.01 |
+| 10 fm, same side | 80 | 4 | 3 | 0.14 (0.15) | 0.09 | 0.04 | 0.01 |
+| 6 and 10 fm, same side | 80 | 4 | 3 | 0.83 (0.61) | 0.56 | 0.38 | 0.22 |
+| 10 fm, both sides | 80 | 8 | 3 | (0.14) | < 0.82 | < 0.14 | < 0.02 |
+
+The runs end at 0.4 MeV^-1 for 32 modes with 6 and 8 nucleons, at 0.6 MeV^-1 for the other runs with 32 and 48 modes, and at 1 MeV^-1 for 80 modes. The part of the integral after the end is omitted in all correlators, and it is not negligible for `epsilon = 4 MeV` and the shorter runs. The time steps are 0.005 MeV^-1, and 0.01 MeV^-1 for 80 modes.
+
+- The estimate of the error reproduces the time with an error below 0.01 within 30 percent in all runs except one (0.055 in place of 0.04 MeV^-1).
+- With `epsilon = 10 MeV` the error is 2 to 4 percent for two pairs at the same radius of 6 or 10 fm. With `epsilon = 4 MeV` it is 9 to 20 percent.
+- For pairs at 6 and 10 fm on the same side the interaction is small (0.06), and the relative error is 20 to 60 percent.
+- For 8 nucleons at 4 fm the run with the weight 5 diverges before 0.4 MeV^-1, so that the integral over the full time is not useful. A shorter time has to be used in this case.
+- With the penalty and 48 modes, 8 nucleons at 6 fm have an estimated error below 0.01 up to 0.085 MeV^-1 with the weight 3 and 0.13 MeV^-1 with the weight 5. The run with the weight 5 required 53 minutes with other programs on the same machine. At `l_max = 2` and 4 fm the time is 0.095 MeV^-1 for 4 nucleons and 0.025 MeV^-1 (estimate) for 8 nucleons with the weight 3.
+
+**Consequence.** The weights 3 and 5 give the low-energy part of the interaction between separated pairs within a few percent for `epsilon >= 10 MeV` and within 10 to 20 percent for `epsilon = 4 MeV` at 6 to 10 fm. According to "Errors of the correlators in the LSZ reduction at a large epsilon", the estimator for bound states requires a smaller `epsilon`. The sources consist of pairs at one point of the radial lattice and are not deuterons with a momentum. The results at 6 fm in the previous sections have to be read with the contribution of the penalty in mind.
+
+## Neutron-deuteron scattering with separately evolved operators and sources with the deuteron (exploratory, 2026-12-25)
+
+Anthony asked for sources with the wavefunction of the deuteron, and for the scattering of a neutron and a deuteron with this method and the RESOS estimator. The quartet channel is used, with the couplings `C(L, r_n)` and `omega = 1 MeV` of Stage 12. The code is `rlm3d/nd_separate.py`, with `tests/test_nd_separate.py`,
+`scripts/measure_nd_separate.py`, and `scripts/measure_nd_field.py`.
+
+**Weight.** The operators `c(t)` of the pair act first and are exact with weight 3. The operator of the other neutron acts on two nucleons, so that it is exact with weight 5. This was checked (error of `1e-5` from the time step). Therefore, weight 5 has no truncation for three nucleons, and weight 3 is the only truncation that can be tested with this system.
+
+**Correlator with weight 3 at the size of a scattering calculation.** With weight 3 and the deletion of the terms of rank 3, the neutron interacts with one nucleon of the pair at a time. The product of the operators is then a product of evolutions in which one pair interacts, which are computed from the levels of two nucleons with a fixed total angular momentum.
+This is the same truncation without the tensors of `c(t)`, and it agrees with the operators to `1e-5` to `1e-3` (time step of the operators) for up to 72 modes. The form `half` is `<0| O(t/2) O^dag(-t/2) |0>`, in which each operator is evolved for half of the time. It requires the state of three nucleons.
+
+**Mean field of the pair.** The field is the density of the pair, averaged over the sources. The table contains the largest error divided by the connected correlator at the same time (`data/explore_nd_field.csv`).
+
+| `N_r`, `l_max` | source | `t` (MeV^-1) | terms deleted | mean field | `half` |
+|---|---|---|---|---|---|
+| 6, 1 | point | 0.2 | 0.34 | 0.37 | 0.18 |
+| 6, 1 | deuteron | 0.2 | 0.26 | 0.27 | 0.14 |
+| 6, 1 | deuteron | 0.4 | 0.83 | 0.83 | 0.53 |
+| 4, 2 | point | 0.2 | 0.58 | 0.52 | 0.21 |
+| 4, 2 | deuteron | 0.2 | 0.15 | 0.12 | 0.09 |
+| 4, 2 | deuteron | 0.4 | 0.28 | 0.33 | 0.26 |
+| 4, 2 | deuteron | 0.6 | 0.35 | 0.44 | 0.41 |
+
+The field does not reduce the error systematically, and it increases the error in most cases for `t >= 0.4 MeV^-1`. This differs from the pairs at one radius of the previous sections. A likely reason is that the deuteron contains only two nucleons, whose correlation is not contained in a density, and that the bare contact interaction in the field is much stronger than the scattering of two nucleons. This was not tested.
+
+**Interpolation for sources with the deuteron.** The interpolation of Stage 12 to the momentum of the energy is valid for the pair operator at one point. If it is applied to sources with the deuteron, the amplitude of the exact correlators is wrong by a factor of 10 or more, while the fit still gives scattering lengths near 5 fm. These values are not results. For sources with the deuteron the external
+momenta enter through `b(k, q) = (m/2) int dx 1/(k^2/4 + q^2 + k q x + gamma^2)`, which does not depend on the energy, and the exchange of a nucleon contains the wavefunctions of both deuterons (`on_shell_weights` in `rlm3d/nd_estimator.py`). With the amplitudes of the STM equation at the three or four momenta of a wall at 18 fm and `E = 0.5 MeV`, the relative error of `f` is
+
+| | `epsilon = 1` | 2 | 4 MeV |
+|---|---|---|---|
+| pair at one point | 0.009 | 0.030 | 0.38 |
+| deuteron | 0.003 | 0.008 | 0.024 |
+
+Therefore, with sources that contain the deuteron, the interpolation itself does not require `epsilon` of 1 MeV. This removes one of the two obstacles of "Errors of the correlators in the LSZ reduction at a large epsilon". The increase of the errors of the amplitudes by the interpolation remains.
+
+**Amplitudes** for `a = 2 fm`, `l_max = 6`, and a wall at 18 fm with four momenta below 0.42 fm^-1 (`data/explore_nd_separate.csv`). The fifth momentum does not create the pole of the deuteron (`Z = 0.05`) and has to be omitted before the matrices are inverted. The first four rows contain the largest error of `T(k', k)` at `E = 0.5 MeV` from the truncation, divided by the largest amplitude.
+
+| | `epsilon = 1` | 2 | 4 | 10 MeV |
+|---|---|---|---|---|
+| point, weight 3 | 0.72 | 0.58 | 0.51 | 0.34 |
+| point, `half` | 0.39 | 0.43 | 0.23 | 0.20 |
+| deuteron, weight 3 | 0.46 | 0.29 | 0.13 | 0.03 |
+| deuteron, `half` | 0.51 | 0.33 | 0.13 | 0.02 |
+| deuteron, difference of the lattice and the continuum | 0.48 | 0.41 | 0.35 | 0.33 |
+| point, `f` at the momentum of the energy, weight 3 | 1.1 | 0.47 | 1.1 | 1.6 |
+| deuteron, `f` at the momentum of the energy, weight 3 | 0.91 | 0.98 | 1.6 | 0.07 |
+
+- The sources with the deuteron reduce the error of the amplitudes at real momenta by a factor of 4 at `epsilon = 4 MeV` and of 12 at 10 MeV. At `epsilon = 1 MeV` the factor is 1.6.
+- The amplitude `f` at the momentum of the energy has an error of order one with weight 3 for `epsilon <= 4 MeV` and both sources, also at `E = 2 MeV`. At `epsilon = 10 MeV` the amplitude of the exact correlators is wrong by more than a factor of 50 from the interpolation of the lattice data, so that the small error of the truncation is not relevant.
+- Scattering length. At `epsilon = 1 MeV` the exact correlators, i.e. weight 5, give 5.07 fm with the pair at one point and 6.0 fm with the deuteron, compared with 4.98 fm for the same fit to the STM equation. Weight 3 gives 1.4 and -1.3 fm, and `half` gives 3.6 and -25 fm. The scattering length is not obtained with weight 3.
+- The fit returns a value between 2.4 and 4.6 fm for `epsilon >= 4 MeV` even if the connected correlator is set to zero (form `zero`). The agreement of scattering lengths at such `epsilon` is therefore not a test, and the amplitudes have to be compared.
+- For `l_max = 8` with a wall at 18 fm, the errors of the amplitudes from weight 3 with the deuteron are 0.46, 0.29, 0.14, and 0.03 for `epsilon` of 1, 2, 4, and 10 MeV, and the scattering lengths at 1 MeV are 5.07 fm (exact) and 1.3 fm (weight 3) for the pair at one point, and 6.1 and -1.7 fm for the deuteron. The conclusions are also the same for `l_max = 4` with a wall at 14 fm.
+- The largest difference of the lattice and the continuum for the sources with the deuteron is in the matrix elements with the fourth momentum. The scattering length from these sources is 1 fm larger than that of the continuum also without a truncation, so that these lattices are less accurate for them than for the pair at one point.
+- A continuation of the correlators in time from the matrices at short times (transfer tensors) was also tested (not in the repository). It fails for the truncated correlators, and also with the exact ones up to 2 MeV^-1 the error at 4 MeV^-1 is as large as 20 to 70 percent, since the states of a few momenta are not closed on these lattices.
+
+**Consequence.** The truncation of weight 3 omits the repeated scattering of the neutron from both nucleons of the deuteron, which determines the scattering length. For three nucleons weight 5 is required, and it is the exact evolution, so that this system does not show an advantage of the method. The first system in which weight 5 is a truncation contains four nucleons, for which the exact correlators of
+two deuterons with `S = 2` exist as a reference (`data/explore_dd_reference_*.npz`). **Proposal, not decided.** Weight 5 is tested for two deuterons with `S = 2` with sources that contain the deuteron, where the first question is the error of the amplitudes at `epsilon` of 2 to 4 MeV.
+
+## Two deuterons with separately evolved operators of weight 5 (exploratory, 2026-12-26)
+
+Anthony approved the test of weight 5 for two deuterons with `S = 2`, which is the first system in which weight 5 is a truncation. The code is `rlm3d/dd_separate.py`, with `tests/test_dd_separate.py`, `scripts/measure_dd_separate.py`, and `data/explore_dd_separate*`. The sources contain the wavefunctions of both deuterons.
+
+**Method.** The operators act in the order p1, n1, p2, n2. With weight 5 the first three operators are exact, and the operator of n2 contains the interaction with up to two of the other three nucleons. As for the neutron and the deuteron, the product is a combination of exact evolutions of two and three nucleons that act on states of four nucleons with a fixed
+total angular momentum. This form contains no other approximation. It agrees with the tensors of `c(t)` for the weights 3 and 5 within `1e-5` in a basis of 16 modes, and weight 7 agrees with the exact evolution. A third form evolves the second pair as one operator `c c` with up to one `c^dag` (weight 4), in which the second pair interacts with one nucleon of the first pair at a time. It
+was also compared with its tensors.
+
+**Penalty.** The penalty of the center of mass acts between the deuterons, and its truncation has an error also without an exchange of nucleons. Therefore, the disconnected correlator was computed with the same truncation and subtracted. Without the penalty it is exact (`1e-14`). The error of the full correlator with weight 3 is larger than the connected correlator from `0.2 MeV^-1` on because of the penalty. For weight 5 this contribution is small up to about `0.5 MeV^-1`.
+
+**Error of the connected correlator**, divided by its largest element at the same time, for `a = 2 fm`.
+
+| `l_max`, wall | `t` (MeV^-1) | weight 3 | weight 4 (pair) | weight 5 |
+|---|---|---|---|---|
+| 4, 12 fm | 0.1 | 0.10 | 0.17 | 0.04 |
+| 4, 12 fm | 0.2 | 0.47 | 0.71 | 0.44 |
+| 4, 12 fm | 0.4 | 0.75 | 1.4 | 1.2 |
+| 4, 16 fm | 0.1 | 0.11 | 0.28 | 0.06 |
+| 4, 16 fm | 0.2 | 0.50 | 0.73 | 0.38 |
+| 4, 16 fm | 0.4 | 1.1 | 1.3 | 1.2 |
+| 6, 12 fm | 0.1 | 0.10 | 0.18 | 0.05 |
+| 6, 12 fm | 0.2 | 0.46 | 0.66 | 0.42 |
+| 6, 12 fm | 0.4 | 0.58 | 0.97 | 0.87 |
+
+**Error of the amplitudes `T(k', k)`** at real momenta below 0.5 fm^-1 and `E = 0.5 MeV`, divided by the largest amplitude.
+
+| `l_max`, wall | form | `epsilon = 1` | 2 | 3 | 4 | 10 MeV |
+|---|---|---|---|---|---|---|
+| 4, 16 fm | weight 3 | 0.61 | 0.60 | 0.49 | 0.40 | 0.16 |
+| 4, 16 fm | weight 5 | 2.1 | 1.9 | 1.4 | 0.95 | 0.16 |
+| 6, 12 fm | weight 3 | 0.59 | 0.73 | 0.63 | 0.51 | 0.20 |
+| 6, 12 fm | weight 5 | 1.5 | 1.6 | 1.2 | 0.84 | 0.17 |
+
+- Weight 5 reduces the error by a factor of about 2 at `0.1 MeV^-1`. From about 0.25 to `0.3 MeV^-1` on it is not more accurate than weight 3 in most cases, and the error is of the size of the connected correlator for both.
+- The amplitudes at `epsilon` of 1 to 4 MeV have errors of 40 to 200 percent. An amplitude of zero has an error of 100 percent in this measure, so that weight 5 is not useful for `epsilon <= 3 MeV`. At 10 MeV both weights have errors of 16 to 21 percent.
+- The time with a small error does not change between walls at 12 and 16 fm or between `l_max = 4` and 6, although the contact interaction at the first radius increases from -87 to -140 MeV. Therefore, the strength of the contact interaction at the first radius does not determine this time.
+- The runs end at 2.5, 2.0, and `1.5 MeV^-1`, and the part of the integral after the end is omitted. It is not negligible for `epsilon = 1 MeV`.
+- The fitted scattering lengths at `epsilon >= 4 MeV` with degree 2 are 2.9 to 3.0 fm for all forms, also with amplitudes that are wrong by 90 percent. As for the neutron and the deuteron, they are not a test. The scattering length from the exact correlators depends strongly on the degree of the interpolation at these sizes and is not a result.
+- The mean field was not tested for two deuterons.
+
+**Consequence.** Separately evolved operators with weight 5 do not give the scattering of two deuterons at low energy. Together with the result for three nucleons, the truncation gives the scattering of bound states only if the weight is sufficient for the exact evolution. The expansion in the number of nucleons that interact with one operator is an expansion at short times (up to about 0.1 to `0.2 MeV^-1` here), while the
+estimator requires times of about `1/epsilon`. **Proposal, not decided.** The work on low-energy scattering with a cutoff of the weight ends here. Quantities that require only short times, i.e. `epsilon` of 10 MeV or more, are the remaining application of this method.
+
+## Pair operators with a mean field from the other pair (exploratory, 2026-12-26)
+
+Anthony proposed to evolve products of two operators and to apply the mean field to both. For two deuterons with `S = 2` the operator is `sum_a A_a B_a`, where `A_a` and `B_a` are products `c c` of a proton and a neutron with the wavefunction of the deuteron (`rlm3d/pair_field.py`, `tests/test_pair_field.py`, `scripts/measure_pair_field.py`, `data/explore_pair_field.csv`).
+`B(t)` contains the terms `c c` and `c^dag c c c` (rank 3, weight 4), and the terms `c^dag c^dag c c c c` are deleted or replaced by their contractions with the density of the other pair. `A(t)` acts on the vacuum and is exact without a field. In the form `second` only `B` contains the field, and in the form `both` each operator contains the field of the other one.
+With rank 4 the correlator is exact, and with rank 3 without a field it is that of weight 4 of the previous section (`1e-4`, from the time step).
+
+The table contains the error divided by the connected correlator at the same time. The source is a Gaussian function of the distance of the deuterons with the center given in the table.
+
+| `l_max`, wall, distance (fm) | `t` (MeV^-1) | weight 5, single `c` | rank 3, deleted | rank 3, `second` | rank 3, `both` | rank 2, `second` | rank 2, `both` |
+|---|---|---|---|---|---|---|---|
+| 1, 4, 4 | 0.2 | 0.57 | 0.53 | 0.20 | 0.34 | 0.46 | 0.29 |
+| 1, 4, 4 | 0.4 | 1.6 | 0.23 | 0.49 | 0.86 | 0.78 | 1.6 |
+| 1, 6, 5 | 0.2 | 0.28 | 0.28 | 0.11 | 0.21 | 0.67 | 0.28 |
+| 1, 6, 5 | 0.4 | 0.22 | 0.41 | 0.27 | 0.45 | 0.79 | 0.48 |
+| 1, 6, 5 | 0.8 | 1.2 | 0.54 | 0.35 | 0.35 | | |
+| 1, 8, 6 | 0.2 | 0.23 | 0.33 | 0.11 | 0.15 | 0.89 | |
+| 1, 8, 6 | 0.4 | 0.46 | 0.41 | 0.30 | 0.28 | 0.80 | |
+| 1, 8, 6 | 0.8 | 0.17 | 0.50 | 0.50 | | | |
+| 2, 4, 4 | 0.1 | 0.39 | 0.77 | 0.54 | 0.66 | 1.3 | 0.70 |
+| 2, 4, 4 | 0.2 | 1.2 | 1.4 | 0.98 | 1.0 | 1.1 | 0.60 |
+
+The integrated error `int dt exp(-epsilon t) |error|`, divided by the same integral of the connected correlator, measures the error of the Fourier transform with the full weight of late times. It contains no cancellation. For the runs up to 1.2 and `1.0 MeV^-1` with walls at 6 and 8 fm (`l_max = 1`) it is
+
+| form | 6 fm, `epsilon = 4` | 10 | 20 MeV | 8 fm, `epsilon = 4` | 10 | 20 MeV |
+|---|---|---|---|---|---|---|
+| weight 5, single `c` | 0.29 | 0.13 | 0.04 | 0.29 | 0.17 | 0.05 |
+| rank 3, deleted | 0.40 | 0.18 | 0.06 | 0.32 | 0.22 | 0.09 |
+| rank 3, `second` | 0.24 | 0.08 | 0.02 | 0.23 | 0.10 | 0.03 |
+| rank 3, `both` | 0.33 | 0.14 | 0.04 | | | |
+
+- For `l_max = 1` the field in the second operator reduces the error of the rank 3 by a factor of 2.5 to 4 up to about `0.2 MeV^-1` and gives a smaller error than weight 5 in this range. After 0.4 to `0.6 MeV^-1` the reduction is small or absent.
+- For `l_max = 2` the reduction is a factor of about 1.4, and the error is as large as the connected correlator at `0.2 MeV^-1`. Only a wall at 4 fm was computed, where the deuterons overlap. The dependence on `l_max` at a larger wall is not known.
+- With the rank 3 the field in both operators is less accurate than in the second one in most cases. The second operator contains a part of the interaction between the pairs explicitly, so that a field in the first one counts it twice. With the rank 2, where the field is the only interaction between the pairs, the field in both operators is more accurate up to 0.2 to `0.3 MeV^-1`.
+- For `epsilon = 4 MeV` the integrated error is 23 to 24 percent of the connected part, compared with 32 to 40 percent without the field. The amplitudes were not computed, since the walls are too close for scattering.
+
+**Consequence.** The mean field in pair operators is the most accurate form with a low weight that was tested for two deuterons at `l_max = 1`, and it extends the time with an error below about 10 percent only to `0.2 MeV^-1`. The estimator requires `T` of 4 to 8 divided by `epsilon`, i.e. 1 to `2 MeV^-1` for `epsilon = 4 MeV`. The method is accurate to 2 to 10 percent only for `epsilon` of 10 to 20 MeV.
+
+### Pair operators with a mean field at `l_max = 2` and larger walls (2026-12-26)
+
+**Faster evolution.** The equations of motion of the pair operator with the rank 3 and the field are written explicitly (`PairRankThree` and `FastPairFields` in `rlm3d/pair_field.py`). The isospin of the pair is zero, so that only one block of the tensor of `c^dag c c c` is stored. The conservation of the magnetic quantum number and of the parity reduces every term to products of small matrices.
+The result agrees with the general form to a relative accuracy of `1e-12` for the derivative and to `1e-9` for the correlator, and it is 20 times faster for 48 modes. The runs with walls at 6, 8, and 10 fm required 10, 55, and 67 minutes for one form.
+
+The table contains the error divided by the connected correlator at the same time for `l_max = 2` (`data/explore_pair_field.csv`). The distance of the deuterons increases with the wall.
+
+| wall, distance (fm) | `t` (MeV^-1) | weight 5, single `c` | rank 3, deleted | rank 3, `second` | rank 3, `both` |
+|---|---|---|---|---|---|
+| 6, 5 | 0.1 | 0.14 | 0.36 | 0.20 | 0.27 |
+| 6, 5 | 0.2 | 0.59 | 0.86 | 0.62 | 0.64 |
+| 6, 5 | 0.4 | 1.1 | 1.1 | 0.64 | 1.0 |
+| 6, 5 | 0.6 | 0.73 | 2.7 | 1.4 | 2.0 |
+| 8, 6 | 0.1 | 0.07 | 0.14 | 0.09 | |
+| 8, 6 | 0.2 | 0.35 | 0.54 | 0.36 | |
+| 8, 6 | 0.4 | 1.0 | 0.90 | 0.71 | |
+| 8, 6 | 0.6 | 1.1 | 1.2 | 0.90 | |
+| 10, 7 | 0.1 | 0.06 | 0.04 | 0.09 | |
+| 10, 7 | 0.2 | 0.12 | 0.26 | 0.17 | |
+| 10, 7 | 0.3 | 0.38 | 0.62 | 0.45 | |
+
+- The error of all forms decreases with the distance of the deuterons and the wall. The field reduces the error of the pair operators by a factor of 1.3 to 1.8 in most cases, which is less than for `l_max = 1` at early times. At 10 fm and `0.1 MeV^-1` the field increases the error.
+- The field in the second operator is not more accurate than weight 5 up to `0.2 MeV^-1`. It is more accurate at 6 and 8 fm between about 0.3 and `0.5 MeV^-1`, and it is less accurate at 10 fm up to `0.3 MeV^-1`, where this run ends.
+- The integrated error for `epsilon` of 4, 10, and 20 MeV at 8 fm is 0.61, 0.31, and 0.12 with the field, 0.91, 0.44, and 0.18 with the deletion, and 0.74, 0.37, and 0.12 with weight 5 (runs up to `1 MeV^-1`). For `l_max = 1` at the same wall it is 0.23, 0.10, and 0.03 with the field.
+
+**Consequence.** The advantage of the mean field in pair operators at `l_max = 1` is mostly lost at `l_max = 2`, and a larger wall does not restore it relative to weight 5. For `epsilon = 4 MeV` no form with a low weight gives the interaction of two deuterons at `l_max = 2` with an error below 60 percent at 8 fm in this measure. **Proposal, not decided.** This confirms the proposal of the section
+"Two deuterons with separately evolved operators of weight 5" to end the work on low-energy scattering with a cutoff of the weight.
+
+## Note on the separately evolved operators (2026-12-26)
+
+The method, the scattering of a neutron and a deuteron, that of two deuterons, and the pair operators with a mean field are described in `writeup/separate_note.tex`, on Anthony's request. The figures are drawn with `scripts/plot_separate.py`. 
+**Decision of Anthony (2026-12-26).** The work on low-energy scattering with separately evolved operators and a cutoff of the weight ends here, including the mean field. The code, the data, and the note are kept. The proposed response function at short times was not started.
+
 ## Mean field propagation on a cubic lattice (exploratory, 2026-12-26)
 
 Anthony asked for the code that is required to use the mean field propagation on a cubic lattice in place of the basis `|r l m>`. The lattice is in `rlm3d/cubic.py`, with tests in `tests/test_cubic.py` and measurements in `scripts/measure_cubic.py`
