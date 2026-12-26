@@ -240,3 +240,13 @@ def inverse_amplitude(p, channel, G):
     """
     c = CHANNELS[channel].coupling(p)
     return 1/(c + c**2*np.asarray(G)/p.a**3)
+
+
+def p_cot_delta_lattice(p, T_inv, z):
+    """p cot(delta) in fm^-1 at the complex energies z with the loop of the lattice in place of i p.
+
+    p_cot_delta_complex of estimator.py subtracts the loop of the continuum, and the difference to the loop of the lattice is an error that does not depend on the coupling and increases with the
+    imaginary part of z. Here it is removed. For the contact interaction, 1/T + I(z) = 1/C at all energies, so that the exact result is -1/a_s without an effective range. The correlator then contains no
+    information that is not in C, and only the effect of errors of the correlator is tested.
+    """
+    return -4*math.pi*HBARC**2/p.m_n*(np.asarray(T_inv) + loop(p, z)) - 4*math.pi*WATSON/p.a

@@ -9,7 +9,7 @@ from scipy.sparse.linalg import expm_multiply
 
 from rlm3d.basis import HBARC, M_N
 from rlm3d.cubic import (N_DOWN, N_UP, P_UP, WATSON, CubicParams, contact_coupling, hamiltonian_terms, inverse_amplitude, lattice_params, loop,
-                         one_body_terms, pair_correlator, pair_source, pair_spectrum, point_nucleons, product_source, quantum_number_codes,
+                         one_body_terms, p_cot_delta_lattice, pair_correlator, pair_source, pair_spectrum, point_nucleons, product_source, quantum_number_codes,
                          relative_levels, site_terms, trotter_step, trotter_terms)
 from rlm3d.estimator import p_cot_delta_complex
 from rlm3d.prop_cubic import CubicPropagation
@@ -88,6 +88,18 @@ def test_coupling_and_scattering_length():
         assert c == pytest.approx(contact_coupling(2.0, a_s))
         y = p_cot_delta_complex(1/c - loop(p, z), z, 0.0).real
         assert np.polyfit(z, y, 2)[-1] == pytest.approx(-1/a_s, abs=1e-3)
+
+
+def test_lattice_form_of_the_estimator():
+    """With the loop of the lattice the exact correlator gives -1/a_s at every energy. The error of the continuum form does not depend on the coupling."""
+    z, bias = np.array([1 + 1j, 2 + 4j, 5 + 10j]), []
+    for a_s in (5.42, -23.7, 12.0):
+        p = lattice_params(3.0, 12, a_3s1=a_s)
+        E, w = pair_spectrum(p, "3S1")
+        T_inv = inverse_amplitude(p, "3S1", np.sum(w/(z[:, None] - E), axis=1))
+        assert np.allclose(p_cot_delta_lattice(p, T_inv, z), -1/a_s, atol=1e-10)
+        bias.append(p_cot_delta_complex(T_inv, z.real, z.imag) + 1/a_s)
+    assert np.allclose(bias[0], bias[1:], atol=1e-10) and np.abs(bias[0]).min() > 1e-3
 
 
 def lam_mean(n):

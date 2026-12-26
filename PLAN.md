@@ -2529,6 +2529,56 @@ The hopping terms in different directions commute, so that the Trotter error com
 
 **Consequence.** For nucleons at one site the largest time with weight 5 is 0.12 MeV^-1 at `a = 4 fm`, and the estimator with `epsilon = 4 MeV` uses `T = 1 MeV^-1`. A larger weight alone does not give the correlator, as in the basis `|r l m>`.
 
+## Accuracy of the RESOS estimator for correlators at short times (2026-12-26)
+
+The separate operators give correlators with a small error up to about 0.1 MeV^-1 for nucleons at one site and 0.3 to 0.4 MeV^-1 for separated nucleons. This test determines what the RESOS estimator gives with exact correlators that are known only up to a time `T`, where `epsilon` is changed with `T`.
+No operator is propagated. The code is `scripts/scan_time_window.py` with `data/explore_time_window_nn.csv` and `data/explore_time_window_nd.csv`. Stage 15 (item 5) contains the results for one value of `epsilon` in each system. Finite volume methods such as that of Luscher are not used (Anthony, 2026-12-26).
+
+**Two nucleons on the cubic lattice** (64 fm, `epsilon T = 4`, fit with one power of the energy at 0 to 2 MeV). The first error is that of the correlator at infinite time, and the second is the change if the correlator is set to zero after `T`, both for `1/a_s` of 3S1 in fm^-1. The target is 0.185 fm^-1.
+
+| `T` (MeV^-1) | `epsilon` (MeV) | infinite time, `a = 2 fm` | infinite time, `a = 4 fm` | cut at `T`, `a = 2 fm` | cut at `T`, `a = 4 fm` |
+|---|---|---|---|---|---|
+| 0.1 | 40 | -0.205 | -0.033 | -0.006 | -0.001 |
+| 0.2 | 20 | -0.105 | -0.130 | -0.005 | -0.002 |
+| 0.35 | 11 | -0.052 | -0.120 | -0.004 | -0.002 |
+| 0.5 | 8 | -0.032 | -0.095 | -0.003 | -0.002 |
+| 1 | 4 | -0.013 | -0.049 | 0.0004 | 0.001 |
+| 2 | 2 | -0.006 | -0.024 | 0.0006 | 0.0005 |
+
+- The error from the finite time is small, at most 4 percent of the target. Errors of 1 percent of `C(0)` change `1/a_s` by less than 0.002 fm^-1.
+- The error at infinite time is large and is the same for all couplings. It is the difference between the loop on the lattice and the loop in the continuum at the energy `E + i epsilon`. The estimator with the loop of the lattice (`p_cot_delta_lattice` in `rlm3d/cubic.py`) removes it, and the error of the cut remains.
+- This is not evidence that short times are sufficient in general. For the contact interaction, `1/T + I(z) = 1/C`, so that the scattering length is contained in the coupling and the corrected estimator gives it at every energy.
+
+**Quartet channel of the neutron and the deuteron** (saved correlators of Stage 12, wall at 24 fm for `a = 2 fm` and at 18 fm for `a = 1.5 fm`). The connected correlator is set to zero after `T`, with errors of `1e-3` of the full correlator. The amplitude is the root mean square of the relative error at the fixed momenta, relative to infinite time at the same `epsilon`. The scattering length of the continuum is 5.09 fm.
+The two values are those for `a = 2` and 1.5 fm.
+
+| `epsilon` (MeV) | `T` (MeV^-1) | `epsilon T` | error of the amplitude (percent) | `a_nd` (fm) | `a_nd` at infinite time (fm) |
+|---|---|---|---|---|---|
+| 1 | 0.35 | 0.35 | 102, 109 | 0.7, 0.5 | 5.06, 5.05 |
+| 1 | 2 | 2 | 29, 23 | 3.24, 3.74 | |
+| 1 | 4 | 4 | 3.0, 3.2 | 4.69, 5.17 | |
+| 1 | 6 | 6 | 0.7, 0.7 | 5.13, 5.25 | |
+| 2 | 1 | 2 | 33, 35 | 2.00, 2.53 | 4.80, 4.92 |
+| 2 | 2 | 4 | 4.9, 4.2 | 3.82, 4.15 | |
+| 2 | 3 | 6 | 0.9, 0.7 | 4.85, 5.16 | |
+| 4 | 0.35 | 1.4 | 61, 60 | 5.1, 6.5 (uncertain by 2) | 4.89, 4.97 |
+| 4 | 1 | 4 | 7.1, 6.8 | 3.38, 3.50 | |
+| 4 | 2 | 8 | 1.1, 0.8 | 5.55 (3.7 to 7.7), 5.24 (4.4 to 5.9) | |
+| 8 | 0.35 | 2.8 | 25, 24 | 2.67, 2.70 | 3.54, 3.45 |
+| 8 | 0.5 | 4 | 9.8, 8.9 | 2.62, 2.69 | |
+| 8 | 1 | 8 | 3.1, 2.0 | 2.67, 2.74 | |
+
+- The error of the amplitude at fixed momenta is determined mainly by `epsilon T`. It is 3 to 10 percent for `epsilon T = 4` and about 1 to 3 percent for 6 to 8. Therefore, a time of 0.35 to 0.5 MeV^-1 gives this amplitude within 10 to 25 percent at `epsilon = 8 MeV`.
+- The scattering length requires `epsilon` of 1 to 2 MeV, since the interpolation to the complex momentum of the energy fails at larger values, as was found before. With `epsilon T` of about 6 the smallest time is 3 MeV^-1 (`epsilon = 2 MeV`, within 0.25 fm of the continuum).
+- For 0.35 and 0.5 MeV^-1 no value of `epsilon` gives the scattering length. Values near 5 fm at `epsilon = 4 MeV` are accidental, since the error of the amplitude is 40 to 60 percent.
+- With the extension with the largest entropy and the exact disconnected correlator, `T = 2 MeV^-1` and `epsilon = 2 MeV` give 4.93 and 4.99 fm. At 1 MeV^-1 the values are 5.44 and 4.72 fm. The extension is an assumption about the later correlator. At one point (`a = 1.5 fm`, `epsilon = 1 MeV`, `T = 4`) it grew without a bound and gave no value.
+- With errors of `1e-2` the interval of the scattering length at `epsilon = 2 MeV` and `T = 3 MeV^-1` is 4.4 to 5.7 fm.
+
+**Required time.** The propagation has to reach about 3 MeV^-1 with errors of about `1e-3` of `C(0)` for the scattering length in the quartet channel, or about 2 MeV^-1 with an extension. The separate operators at weight 5 reach 0.12 MeV^-1 for nucleons at one site and 0.3 to 0.4 for separated nucleons, which is shorter by a factor of 5 to 25.
+The second quantity that limits the method is the interpolation. If the amplitude at the momentum of the energy could be obtained at `epsilon = 8 MeV`, a time of 0.5 to 1 MeV^-1 would be sufficient.
+
+**Limits.** The added errors are independent in time, and the errors of a truncated propagation are not. The neutron-deuteron correlators are those of the basis `|r l m>`, since the estimator for this system has not been written for the cubic lattice.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange. The exact orthogonal rotation for `H_1`, the sparse Fock-space reference for `A > 2`, the weighted
