@@ -2961,7 +2961,7 @@ The source is a Gaussian function of the distance with the given center, or two 
 | | | | `both` | 0.35 | 23 | 3.1 | 12 | 2.2 |
 | 4 | 4 | zero momentum | `none` | 0.22 | 18 | 4.5 | 16 | 4.4 |
 | | | | `second` | 0.32 | 16 | 2.3 | 7.3 | 1.9 |
-| | | | `both` | running | | | | |
+| | | | `both` | 0.38 | 11 | 1.8 | 8.6 | 2.1 |
 | 3 | 3 | 4.5 fm | `none` | 0.12 | 63 | 15 | 31 | 12 |
 | | | | `second` | 0.17 | 30 | 8.4 | 11 | 5.3 |
 | | | | `both` | 0.17 | 52 | 8.8 | 16 | 6.9 |
@@ -2972,12 +2972,13 @@ The source is a Gaussian function of the distance with the given center, or two 
 | | | | `both` | 0.085 | 20 | 16 | 13 | 10 |
 
 - The field in the second operator increases `t10` by a factor of 1.2 to 1.5 and decreases the integrated error at 4 MeV by a factor of 1.7 to 3 in all cases.
-- The transform error at `epsilon = 4 MeV` decreases only from 20 to 18 percent and from 18 to 16 percent at `L = 4` and `a = 4 fm`, and from 41 to 38 percent at `a = 3 fm`. The field removes the error at early times, and the error at later times determines the transform.
+- With the field in the second operator, the transform error at `epsilon = 4 MeV` decreases only from 20 to 18 percent and from 18 to 16 percent at `L = 4` and `a = 4 fm`, and from 41 to 38 percent at `a = 3 fm`. The field removes the error at early times, and the error at later times determines the transform.
 - `t10` increases with the size of the box, from 0.27 to between 0.32 and 0.34 MeV^-1 at `a = 4 fm` and from 0.17 to 0.21 at `a = 3 fm` with the field. The distance of the source increases with the box. It decreases with the spacing, as for the single operators.
 - The integrated error at 4 MeV is 7 to 12 percent with the field, compared with 23 to 24 percent in the basis `|r l m>` for `l_max = 1`. The walls, the distances, the couplings, and the size of the exchange at `t = 0` are different, so that this comparison is qualitative.
-- The field in both operators has no consistent advantage over the field in the second one.
+- For the source with zero momentum the field in both operators gives the smallest transform error at 4 MeV and the largest `t10` for both sizes (12 and 11 percent, 0.33 and 0.38 MeV^-1). For the sources with a distance between the deuterons it is less accurate than the field in the second operator (23 to 52 percent compared with 18 to 30 percent at 3 and 4 fm).
+  The two deuterons are equivalent in the source with zero momentum. Whether this is the reason has not been tested.
 
-**Consequence.** The mean field in pair operators is more accurate on the lattice than in the basis `|r l m>` in the integrated measure. It does not give the transform at `epsilon = 4 MeV` to better than 16 percent at `L = 4` with the field in the second operator, and it is accurate to 2 to 7 percent at 10 MeV. The scattering length requires `epsilon` of 1 to 2 MeV (section "Accuracy of the RESOS estimator for correlators at short times"), which has not been tested here.
+**Consequence.** The mean field in pair operators is more accurate on the lattice than in the basis `|r l m>` in the integrated measure. At `L = 4` the smallest transform error at `epsilon = 4 MeV` is 11 percent (zero momentum, field in both operators), compared with 18 percent without a field. At 10 MeV the errors with a field are 2 to 7 percent. The scattering length requires `epsilon` of 1 to 2 MeV (section "Accuracy of the RESOS estimator for correlators at short times"), which has not been tested here.
 
 **Limits.** The boxes are 6 to 16 fm, and the deuterons overlap at the smaller sizes. The amplitudes were not computed, since an estimator for two deuterons on the lattice has not been written. The dependence on `L` was tested only between 3 and 4. The sources with zero momentum were evaluated with the field of a deuteron at a fixed position, which is one choice for this source.
 
