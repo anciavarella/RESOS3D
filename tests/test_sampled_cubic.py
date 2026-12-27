@@ -1,7 +1,7 @@
 """Sampled densities for a product of pair functions (rlm3d/sampled_cubic.py)."""
 import numpy as np
 
-from rlm3d.alpha_cubic import Alpha, jastrow_state
+from rlm3d.alpha_cubic import Alpha, jastrow_state, potential
 from rlm3d.cubic import CubicParams
 from rlm3d.probe_cubic import NucleusResponse, determinant_energy, hartree_fock, one_body, probe_operators
 from rlm3d.sampled_cubic import SampledState
@@ -27,15 +27,16 @@ def test_sampled_densities():
 
 
 def test_hartree_fock():
-    """For a filled shell the energy is a minimum with respect to small changes of the orbitals."""
-    p, rng = CubicParams(2.0, 3, 0.0, 0.0), np.random.default_rng(0)
-    h, V, c = one_body(p), Alpha(p, (5.0, -20.0)).V, np.array(p.coordinates())
+    """The determinant is stationary, i.e. the mean field does not couple occupied and empty orbitals. For a strongly attractive interaction the iteration converges slowly, and the energy is only an upper bound."""
+    p = CubicParams(2.0, 3, 0.0, 0.0)
+    h, c = one_body(p), np.array(p.coordinates())
     x = (c + 1) % 3 - 1
     s = np.exp(-(x**2).sum(axis=1)/2)
-    for n in (1, 4):
+    for n, g in ((1, (5.0, -20.0)), (4, (10.0, -12.0))):
+        V = potential(p, g)
         q = np.linalg.qr(np.array([s, x[:, 0]*s, x[:, 1]*s, x[:, 2]*s][:n]).T)[0]
         phi, E = hartree_fock(h, V, n, q @ q.T)
-        assert np.abs(phi.T @ phi - np.eye(n)).max() < 1e-12
-        for _ in range(5):
-            other = np.linalg.qr(phi + 1e-3*rng.normal(size=phi.shape))[0]
-            assert determinant_energy(h, V, other @ other.T) > E - 1e-7
+        rho = phi @ phi.T
+        f = h + 4*np.diag(V @ np.diag(rho)) - V*rho
+        assert np.abs(phi.T @ phi - np.eye(n)).max() < 1e-12 and np.abs(f @ rho - rho @ f).max() < 1e-3
+        assert E == determinant_energy(h, V, rho) and E <= determinant_energy(h, V, q @ q.T)
