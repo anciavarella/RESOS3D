@@ -19,7 +19,8 @@ on the cubic lattice).
 - `rlm3d/prop_cubic.py` is the engine for Majorana monomials on the cubic lattice at total momentum zero. It applies groups of commuting factors at once
   and stores one monomial for each set of translated ones. The cutoff is applied at the end of a group and not after every rotation.
 - `rlm3d/separate_sparse.py` stores the products of separately evolved operators on the cubic lattice in a hash table with open addressing, and the cutoff is
-  applied at the end of every step.
+  applied at the end of every step. With `links="block"` a group of links is applied without a table, as a rotation of blocks of products that are found with a sort.
+- `rlm3d/probe_kernels.py` computes the derivative of the evolution of the probe with dense arrays and uses the range of the interaction.
 
 The label **[untested]** below refers to the state of 2026-12-22 unless a later result is given.
 

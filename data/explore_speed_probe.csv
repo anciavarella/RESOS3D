@@ -16,3 +16,7 @@ L,engine,picture,scheme,dtype,pairs,threads,derivative,step,arrays
 5,numba,direct,rk4,complex64,0,2,4.7216,19.8804,2.04
 5,numba,direct,ck45,complex64,0,2,4.7599,24.6744,1.54
 5,numba,interaction,rk4,complex64,0,2,3.6792,37.0515,2.05
+4,numpy,interaction,rk4,complex128,1,2,5.2827,25.4546,13.65
+4,numba,interaction,rk4,complex128,1,2,1.1529,6.8598,4.27
+4,numba,direct,rk4,complex128,1,2,1.2465,5.0192,4.15
+4,numba,direct,rk4,complex64,1,2,0.7358,3.0451,2.07

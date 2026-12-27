@@ -68,6 +68,8 @@ The following work was not done as a numbered stage. Each item has its own secti
 - RESOS estimator for two deuterons on the cubic lattice with exact correlators (2026-12-26). Completed. The scattering length is not determined for `epsilon >= 1 MeV` in boxes of up to 24 fm.
 - Density response of a model of helium-4 from the evolution of the probe (2026-12-26 and 2026-12-27). Completed, with an approximate state, a rule for the last time, and sampled densities.
 - Response of 4 to 16 nucleons in small boxes, without and with the correlations of two nucleons (2026-12-27). Completed. The next step is open.
+- Speed and memory of the engines on the cubic lattice (2026-12-27). All items of `SPEED_PLAN.md` are completed on the branch `cubic-engines-speed-and-memory`. The new forms are options, and Anthony decides on the defaults
+  (section "Speed and memory of the engines on the cubic lattice").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -172,11 +174,12 @@ rlm3d/
   separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
   alpha_cubic.py  model of helium-4 on the lattice and its exact density response (2026-12-26)
   probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
+  probe_kernels.py  Numba kernels for the rank 2 of probe_cubic.py that use the range of V (2026-12-27)
   sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
   exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
   pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
   dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
-tests/            pytest, one file per module or study
+tests/            pytest, one file per module or study (test_probe_kernels.py for probe_kernels.py, and the forms of the links and the threads in test_cubic.py)
 scripts/          one script per scan or figure, with the commands in scripts/README.md
 writeup/          notes in LaTeX
 data/  figures/   outputs (never deleted, looked at before overwriting)
@@ -3379,6 +3382,135 @@ An index by site and the translations give no gain (4 percent of the products).
 - Whether the projection (item 1 of the accuracy of the probe) is admitted as the method under study. It replaces the truncated Heisenberg evolution by a diagonalization in a space of operators, and it requires the densities of three and four nucleons from sampled positions.
 - Which of the proposals are implemented. The proposed first tests of the projection are helium-4 at `L = 4` with the product state and sampled densities, 8 nucleons on 12 sites, and the weaker interaction.
 - Whether the work on the separate operators continues after Finding 3.
+
+## Speed and memory of the engines on the cubic lattice (2026-12-27)
+
+The items A1 to A5 and B1 to B4 of `SPEED_PLAN.md` were implemented in its order. Every new form is an option, and the defaults are not changed. The timings were measured in a cloud session with 4 cores and 15 GB with 2 threads. They are
+in `data/explore_speed_probe.csv`, `data/explore_speed_sparse.csv`, and `data/explore_speed_sparse_rank2.csv` (`scripts/benchmark_probe.py` and `scripts/benchmark_sparse.py`). `fastmath` is not used, since its gain was below 20 percent for every kernel of the probe (no change of the complete derivative, and 5 to 8 percent for the hopping and `one_from_three`).
+
+### Evolution of the probe
+
+`Probe` has the arguments `engine`, `picture`, `scheme`, and `dtype`, which `NucleusResponse` receives as `options`. The kernels are in `rlm3d/probe_kernels.py`. The following table is for the rank 2 with the field without the correlations of two nucleons.
+The memory is the largest one of the evolution without the input, in units of one array of `N^4` elements in `complex128` (0.27 GB at `L = 4` and 3.9 GB at `L = 5`).
+
+| engine, picture, integrator, type | derivative, `L = 4` (s) | step, `L = 4` (s) | arrays | step, `L = 5` (s) |
+|---|---|---|---|---|
+| numpy, interaction, rk4, complex128 (default) | 2.38 | 12.3 | 13.7 | |
+| numba, interaction, rk4, complex128 | 0.42 | 3.9 | 4.3 | |
+| numba, direct, rk4, complex128 | 0.55 | 2.4 | 4.2 | |
+| numba, direct, ck45, complex128 | 0.54 | 3.0 | 3.2 | |
+| numba, interaction, rk4, complex64 | 0.22 | 2.0 | 2.2 | 37 |
+| numba, direct, rk4, complex64 | 0.29 | 1.3 | 2.1 | 20 |
+| numba, direct, ck45, complex64 | 0.29 | 1.6 | 1.6 | 25 |
+
+With the correlations of two nucleons (`pairs`) the results at `L = 4` are as follows. The kernel of `one_from_three` requires 0.68 s, and the two stored arrays of the numpy form are not required.
+
+| engine, picture, integrator, type | derivative (s) | step (s) | arrays |
+|---|---|---|---|
+| numpy, interaction, rk4, complex128 (default) | 5.28 | 25.5 | 13.7 |
+| numba, interaction, rk4, complex128 | 1.15 | 6.9 | 4.3 |
+| numba, direct, rk4, complex128 | 1.25 | 5.0 | 4.2 |
+| numba, direct, rk4, complex64 | 0.74 | 3.0 | 2.1 |
+
+The two numpy arrays that are no longer stored are a part of the input and are not contained in the column with the memory. In an earlier run the numpy form required 4.1 s for the derivative and 19.3 s for the step, so that the timings have an uncertainty of up to 30 percent.
+
+**Differences to the present path.**
+
+| test | difference |
+|---|---|
+| derivative with and without the field, random input, boxes 3x3x3, 2x2x3, and 2x2x2 | below `1e-13` (relative) |
+| derivative with the hopping and with `pairs` | below `1e-12` (relative) |
+| evolution with 60 steps, 8 sites and the exact state | below `1e-12` |
+| correlator of helium-4 at `L = 4`, `q = (0, 1, 1)`, interaction picture, against the stored one | `2.5e-13` of `C(0)` |
+| the same in `complex64` | `6.7e-5` of `C(0)` |
+| the same, direct form, rk4, at `t` = 0.1, 0.2, 0.3, and 0.4 MeV^-1 | `3.9e-4`, `7.8e-4`, `4.1e-3`, and `1.6e-2` of `C(0)` |
+| the same, direct form, ck45 | `3.1e-4`, `8.9e-4`, `3.9e-3`, and `1.6e-2` of `C(0)` |
+| direct form, rk4, `complex64` against `complex128` | `1.4e-5` of `C(0)` |
+
+The difference between the direct form and the interaction picture is the error of the step `dt = 0.01` of both forms. At 0.6 MeV^-1 it is `1.4e-2`, and the largest value for all times is `4.6e-2`. The errors of the response of helium-4 at
+`T = 0.3 MeV^-1` are 31.7, 12.5, and 2.4 percent for `epsilon` = 5, 10, and 20 MeV for all forms. The complete run with 60 steps requires 260 s for the interaction picture, 173 s for the direct form, and 91 s for the direct form in `complex64`, in comparison with the recorded 772 s for
+the default (`data/explore_response_options.csv`).
+
+**Limit of the step.** The direct form raises an error if `dt` is above 2.83 (rk4) or 3.34 (ck45) divided by the largest frequency. The frequency is estimated by twice the bandwidth of `h` plus the largest differences of `V` and of the field, without the exchange terms, so that it is not a strict bound. For
+helium-4 at `L = 4` and `a = 2 fm` it is 232 MeV, and the largest step is 0.0122 MeV^-1 for rk4 and 0.0144 for ck45.
+
+**Sizes.** A run with 60 steps at `L = 5` requires about 20 minutes and 8 GB for the direct form in `complex64`, and 2 GB for each expectation value (estimated from the time of one step). In `complex128` four arrays do not fit into 15 GB. The accuracy of `complex64` at `L = 5` was not measured.
+For the boxes with 8 or 12 sites the engine numba is not required.
+
+### Separate operators
+
+`SparseOperators` has the arguments `links` and `threads`. The table is for `A` nucleons at one site with weight 5, `a = 4 fm`, `dt = 0.01 MeV^-1`, `delta = 1e-4`, and `floor = 0.1`, for the last of 10 steps (9 steps for `A = 8`).
+
+| `L`, `A` | hash, 1 thread (s) | hash, 4 threads (s) | block, 1 thread (s) | block, 4 threads (s) |
+|---|---|---|---|---|
+| 2, 4 | 1.95 | 1.16 | 0.42 | 0.38 |
+| 3, 4 | 5.2 | 2.9 | 0.91 | 0.68 |
+| 2, 8 | 4.7 | 1.65 | 1.20 | 0.49 |
+
+- The links require 83 to 91 percent of the step with the hash table for `A = 4`. The block form decreases their time by a factor of 17 at `L = 2` and of 10 at `L = 3`. The derivative is then the largest part at `L = 2`.
+- The two forms agree to `1e-13` for `floor = 0` for every group of links at `L` = 2, 3, and 4, also for products with two legs at both sites of one link.
+- The results with 1 and 4 threads are identical. For `A = 4` only one operator is truncated and has most of the products, so that more than 2 threads give no gain.
+- With `2 n` in place of `4 n` slots the largest table has half the size, and the time of a step is 0 to 9 percent smaller. The change is kept. The correlator agrees with that of the previous code to `1e-15`.
+
+**Error of the correlator for the two forms of `floor`.** The reference is the state with the same Trotter circuit (`L = 2`, `A = 4`, `a = 4 fm`, `dt = 0.01 MeV^-1`, `delta = 1e-4`, `data/explore_cubic_sparse_links.csv`). The error contains the cutoff `delta` and the removal of the rank 4. The time is that of the complete run.
+
+| source | `floor` | form | error at 0.02 | 0.04 | 0.06 | 0.08 | 0.10 MeV^-1 | time (s) |
+|---|---|---|---|---|---|---|---|---|
+| one site | 0.3 | hash | 2.9e-03 | 4.9e-03 | 7.7e-03 | 8.5e-03 | 2.0e-03 | 9 |
+| one site | 0.3 | block | 8.6e-05 | 1.8e-04 | 6.1e-05 | 1.4e-03 | 1.3e-02 | 2 |
+| one site | 0.1 | hash | 6.5e-04 | 1.3e-03 | 1.8e-03 | 3.5e-04 | 9.5e-03 | 16 |
+| one site | 0.1 | block | 8.3e-05 | 1.7e-04 | 1.5e-04 | 2.2e-03 | 1.3e-02 | 4 |
+| one site | 0.03 | hash | 2.4e-04 | 4.0e-04 | 3.6e-04 | 1.8e-03 | 1.1e-02 | 28 |
+| one site | 0.03 | block | 8.3e-05 | 1.5e-04 | 2.7e-04 | 2.3e-03 | 1.2e-02 | 7 |
+| one site | 0.01 | hash | 8.8e-05 | 1.7e-04 | 2.8e-04 | 2.1e-03 | 1.2e-02 | 40 |
+| one site | 0.01 | block | 8.3e-05 | 1.5e-04 | 2.9e-04 | 2.2e-03 | 1.2e-02 | 10 |
+| four sites | 0.3 | hash | 1.2e-05 | 1.4e-04 | 4.0e-04 | 3.4e-04 | 1.6e-03 | 54 |
+| four sites | 0.3 | block | 1.4e-06 | 4.7e-05 | 7.6e-05 | 5.7e-04 | 1.4e-03 | 14 |
+| four sites | 0.1 | hash | 1.0e-05 | 7.2e-05 | 4.8e-05 | 6.4e-04 | 1.0e-03 | 93 |
+| four sites | 0.1 | block | 1.3e-06 | 5.7e-05 | 6.6e-05 | 5.9e-04 | 6.5e-04 | 24 |
+| four sites | 0.03 | hash | 2.7e-06 | 5.8e-05 | 5.3e-05 | 6.0e-04 | 7.6e-04 | 142 |
+| four sites | 0.03 | block | 1.4e-06 | 5.7e-05 | 7.3e-05 | 6.0e-04 | 6.7e-04 | 41 |
+| four sites | 0.01 | hash | 1.4e-06 | 5.7e-05 | 7.5e-05 | 6.3e-04 | 7.1e-04 | 181 |
+| four sites | 0.01 | block | 1.4e-06 | 5.7e-05 | 7.3e-05 | 6.0e-04 | 6.7e-04 | 57 |
+
+For nucleons at one site the error of the hash form at early times decreases with `floor` and approaches that of the block form at `floor = 0.01`, where the hash form requires 11 times the time of the block form with `floor = 0.1`. For nucleons at four sites this ratio is 7.5, and the errors of both forms are below 0.005. The block form depends weakly on `floor` for `floor <= 0.1`. Therefore, the
+removal of the contributions before the sum was the largest error at early times for the hash form with `floor = 0.1`. The time at which the error is 0.01 or 0.05 is determined by the removed rank and does not improve (0.096 to 0.100 and 0.122 to 0.123 MeV^-1 at `floor = 0.1`). The runs with `floor = 0`
+did not end within 250 s.
+
+**Weight 3 at larger `L`** (`A = 4`, block form, up to 0.12 MeV^-1). The difference is that to the dense arrays, and it contains the errors of the Trotter step and of the cutoff.
+
+| `L` | `delta` | `dt` | products | sparse (MB) | dense, one copy (MB) | sparse step (s) | dense step (s) | difference |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 1e-05 | 0.01 | 46578 | 1.12 | 5 | 0.24 | 0.07 | 1.90e-03 |
+| 3 | 1e-05 | 0.005 | 31992 | 0.77 | 5 | 0.16 | 0.07 | 8.97e-04 |
+| 3 | 1e-06 | 0.01 | 116171 | 2.79 | 5 | 0.66 | 0.07 | 1.60e-03 |
+| 3 | 1e-06 | 0.005 | 95824 | 2.3 | 5 | 0.50 | 0.07 | 5.16e-04 |
+| 4 | 1e-05 | 0.01 | 64462 | 1.55 | 63 | 0.29 | 0.65 | 1.86e-03 |
+| 4 | 1e-05 | 0.005 | 43877 | 1.05 | 63 | 0.19 | 0.65 | 9.69e-04 |
+| 5 | 1e-05 | 0.01 | 70899 | 1.7 | 469 | 0.36 |  |  |
+| 5 | 1e-05 | 0.005 | 44822 | 1.08 | 469 | 0.24 |  |  |
+| 5 | 1e-06 | 0.01 | 270871 | 6.5 | 469 | 1.36 | 5.77 | 1.55e-03 |
+| 5 | 1e-06 | 0.005 | 206465 | 4.96 | 469 | 0.95 | 5.77 | 5.22e-04 |
+| 6 | 1e-05 | 0.01 | 72146 | 1.73 | 2419 | 0.36 |  |  |
+| 6 | 1e-05 | 0.005 | 45203 | 1.08 | 2419 | 0.24 |  |  |
+
+At `L = 5` the sparse form requires 1.4 s for a step, in comparison with 5.8 s, and 6.5 MB in place of 469 MB for each copy, for `delta = 1e-6`. At `L = 3` the dense arrays are faster. The number of products for `delta = 1e-5` is larger than the 2e4 of the prototype and depends weakly on `L` for `L >= 4`.
+
+### Deviations from `SPEED_PLAN.md`
+
+- The results for the two forms of the links are in a new file with the column `links`, and not in a new column of `data/explore_cubic_sparse.csv`, since this would change the existing file.
+- With other options than the defaults `scripts/measure_response.py` appends to files with the additional name `_options`.
+- The sum over the first index in `Expectation` is performed in double precision, which changes the default by errors of rounding only. With the defaults, 42 rows of `data/explore_nucleon_number.csv` (`2 x 2 x 2`, 4 nucleons) are reproduced in all digits. The run of helium-4 with `scripts/measure_response.py` and the defaults reproduces the recorded errors in all digits and the stored correlator to `1.7e-13` of `C(0)`.
+- Two-register storage for ck45 was not written, since the memory for `L = 5` in `complex64` does not require it.
+
+**Tests.** All 601 tests pass in the cloud session.
+
+### Decisions for Anthony
+
+- Whether `engine="numba"` becomes the default for `N` above a threshold. It is faster by a factor of 3 already at `L = 3` without the time of the compilation (about 10 s in the first run).
+- Whether the direct form replaces the interaction picture at `a = 2 fm`.
+- Whether the block form becomes the default. It changes the meaning of `floor`, and the recorded results are then not reproduced to all digits.
+- Whether `complex64` is used for `L >= 5`.
 
 ## After the milestone (not planned in detail)
 

@@ -117,7 +117,7 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
   - `rows L SOURCE` replaces removed Majorana monomials.
   - `separate L A` evolves the operators `c(t)` separately with the state of `A` nucleons.
   - `operators L A` does this up to weight 3 without this state (`rlm3d/separate_cubic.py`).
-  - `sparse L A` does this for weight 5 with a cutoff `delta` of the coefficients (`rlm3d/separate_sparse.py`).
+  - `sparse L A` does this for weight 5 with a cutoff `delta` of the coefficients (`rlm3d/separate_sparse.py`). With `--links hash` or `--links block` the form of the group of links is given, and the rows are appended to `data/explore_cubic_sparse_links.csv`.
   - `propagate L` evolves the pair with total momentum zero (`rlm3d/prop_cubic.py`) and computes the phase shift.
   - `phase L` computes the exact phase shifts of the pair.
 - `python scripts/scan_time_window.py PART` with `nn A_FM L` or `nd [--a A] [--wall W] [--eps E ...]` applies the RESOS estimator to exact correlators that are known up to a time `T` with `epsilon` changed with `T`, and appends to `data/explore_time_window_nn.csv` or `data/explore_time_window_nd.csv` (1 to 6 minutes). The part `summary` prints both files.
@@ -132,7 +132,13 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
   - `approximate` uses an approximate state of the nucleus and a rule for the last time and appends to `data/explore_response_approximate.csv`.
   - `sampled` with `[--samples N ...] [--batches B]` uses densities from sampled positions (`rlm3d/sampled_cubic.py`) and appends to `data/explore_response_sampled.csv` (about 25 minutes at `L = 4`).
   - `exact` prints the exact strengths, and `summary` prints the file of `run`.
+  - `--engine numba`, `--picture direct`, and `--dtype complex64` select the faster forms of the evolution for rank 2 (1.5 to 4.5 minutes with the field at `L = 4`). The names of the data files then contain these options, and the rows are appended to `data/explore_response_options.csv` or, for the other parts, to the file with the additional name `_options`.
 - `python scripts/plot_response.py` draws the figure of the response and does not overwrite an existing file.
 - `python scripts/check_binding.py` computes upper bounds of the energies of 4, 8, and 16 nucleons for the interaction of the model of helium-4 and appends to `data/explore_binding.csv`.
 - `python scripts/measure_nucleon_number.py run NX NY NZ A [--g G_0 G_1] [--states STATE ...] [--forms FORM ...]` compares the density response of 4 to 16 nucleons from the evolution of the probe with the exact one in small open boxes (`rlm3d/exact_box.py`) and appends to `data/explore_nucleon_number.csv` (seconds for 4 nucleons, and 5 to 10 minutes and 5 GB of memory for 16).
   The form `2:pairs` contains the correlations of two nucleons. The part `summary` prints the file.
+
+## Speed of the engines on the cubic lattice (2026-12-27)
+
+- `python scripts/benchmark_probe.py [--L L ...] [--forms ENGINE:PICTURE:SCHEME:DTYPE ...] [--pairs]` measures the time of a step and the memory of the evolution of the probe for random input and appends to `data/explore_speed_probe.csv` (less than 2 minutes for `L` = 3 and 4, and about 5 minutes and 10 GB for `complex64` at `L = 5`). Set `NUMBA_NUM_THREADS` and `OMP_NUM_THREADS`. The memory is read from `/proc`, so that the script runs only on Linux.
+- `python scripts/benchmark_sparse.py [--L L ...] [--A A] [--links FORM ...] [--threads N ...]` measures the time of a step of the separate operators with weight 5 by kernel and appends to `data/explore_speed_sparse.csv` (about a minute). With `--rank2` the weight 3 is compared with the dense arrays, and the rows are appended to `data/explore_speed_sparse_rank2.csv` (1 to 2 minutes for `L <= 6`).
