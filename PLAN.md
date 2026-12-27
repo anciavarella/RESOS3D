@@ -3139,6 +3139,63 @@ depend on the state, and they have to be obtained without the exact state, for e
 
 **Limits.** One spacing and one box were used, and the box of 8 fm is about four times the radius. The interaction does not contain the difference between 3S1 and 1S0. Only the density response was computed, and `epsilon` of 10 MeV does not resolve the structure of the spectrum. The number of nucleons was not changed, so that the independence of the accuracy from it is not known.
 
+## Approximate state of the nucleus and last time of the probe (2026-12-27)
+
+Anthony asked for a test on helium-4 of two requirements of larger nuclei. The expectation value in the final step has to be computed without the exact state, and the last time `T` of the correlator has to be chosen without the exact response. The code is in `rlm3d/probe_cubic.py` (`determinant`, `projected_determinant`, `hartree_fock`, `error_estimate`, and `stopping_time`)
+and `rlm3d/alpha_cubic.py` (`jastrow_state`), with tests in `tests/test_probe_cubic.py`. The runs are made with `python scripts/measure_response.py approximate`, and the results are in `data/explore_response_approximate.csv`.
+
+**Determinant.** The expectation values in a determinant follow from its density for any number of nucleons with filled shells, also with a projection onto total momentum zero. The formulas agree with matrices in the Fock space for one and two orbitals. For this interaction the Hartree-Fock state of helium-4 is not bound. The density is uniform with an energy of -13.0 MeV in the box of 8 fm, and localized
+starting densities of different widths did not give a localized state with a lower energy. The binding is caused mostly by the correlations of the pairs, so that a determinant is not used for this nucleus.
+
+**Product of pair functions.** The state `prod_{i < j} F(|x_i - x_j|)` has one value of `F` for each distance on the lattice, i.e. nine parameters without the norm for `L = 4`. The minimum of the energy is -28.15 MeV in comparison with -28.30 MeV for the exact state, and the overlap is 0.9989. This state is used for the density of the field and for the expectation value.
+
+**Estimate of the error.** The interaction commutes with the density. Therefore, `J = [H, Theta^dag]` is a one-body operator, and `dC/dt = -i <Theta(t) J>` for an eigenstate and the exact evolution. The truncated evolution violates this identity. The difference between `C(0) - i int_0^t <Theta(s) J> ds` and `C(t)` is used as the estimate of the error of `C(t)`. It requires one further expectation value and no further
+evolution.
+
+**Rule for the last time.** `T` minimizes the sum of the largest transform of this estimate up to `T` and of `exp(-epsilon T) C(0)/(pi epsilon)`, which is a bound of the omitted part. The rule was fixed before the results were compared with the exact response, and it was not changed.
+
+**Results** for `a = 2 fm`, `L = 4`, and the product state. The errors are relative to the largest value of the exact response in percent. The best error is the smallest one for all times up to 0.6 MeV^-1, which requires the exact response.
+
+| `q` (fm^-1) | form | `epsilon` (MeV) | `T` (MeV^-1) | estimate | error | best error |
+|---|---|---|---|---|---|---|
+| 0.79 | rank 1, field | 5 | 0.50 | 23 | 26 | 23 |
+|  |  | 10 | 0.60 | 6.3 | 6.7 | 5.8 |
+|  |  | 20 | 0.60 | 3.4 | 2.5 | 1.2 |
+|  | rank 2, no field | 5 | 0.35 | 26 | 19 | 18 |
+|  |  | 10 | 0.36 | 7.6 | 7.5 | 6.8 |
+|  |  | 20 | 0.42 | 1.8 | 2.5 | 2.2 |
+|  | rank 2, field | 5 | 0.36 | 24 | 22 | 22 |
+|  |  | 10 | 0.43 | 5.2 | 4.4 | 3.9 |
+|  |  | 20 | 0.48 | 1.7 | 1.9 | 1.7 |
+| 1.11 | rank 1, field | 5 | 0.60 | 30 | 48 | 48 |
+|  |  | 10 | 0.60 | 11 | 28 | 28 |
+|  |  | 20 | 0.60 | 2.8 | 9.2 | 9.0 |
+|  | rank 2, no field | 5 | 0.49 | 51 | 80 | 34 |
+|  |  | 10 | 0.48 | 23 | 33 | 15 |
+|  |  | 20 | 0.23 | 4.3 | 5.5 | 4.6 |
+|  | rank 2, field | 5 | 0.33 | 40 | 24 | 17 |
+|  |  | 10 | 0.35 | 14 | 8.4 | 8.4 |
+|  |  | 20 | 0.51 | 2.6 | 2.3 | 2.3 |
+| 1.36 | rank 1, field | 5 | 0.60 | 34 | 67 | 59 |
+|  |  | 10 | 0.60 | 13 | 42 | 34 |
+|  |  | 20 | 0.60 | 4.7 | 16 | 12 |
+|  | rank 2, no field | 5 | 0.60 | 68 | 141 | 34 |
+|  |  | 10 | 0.60 | 38 | 54 | 16 |
+|  |  | 20 | 0.60 | 14 | 11 | 6.2 |
+|  | rank 2, field | 5 | 0.30 | 65 | 25 | 15 |
+|  |  | 10 | 0.32 | 24 | 9.3 | 8.3 |
+|  |  | 20 | 0.47 | 6.1 | 3.3 | 3.2 |
+
+- The rank 2 with the field, the product state, and the rule for the last time has an error of 4 to 9 percent at `epsilon = 10 MeV` and of 2 to 3 percent at 20 MeV for all momenta. This calculation contains no information from the exact state or the exact response.
+- The product state and the exact state give the same errors within 0.4 percent for the rank 1. For the rank 2 with the field the difference is at most 0.4 percent at 10 and 20 MeV and 2.4 percent at 5 MeV, where the times of the rule are different.
+- For the rank 2 with the field, the errors at the times of the rule are larger than the best errors by a factor of at most 1.2 at 10 and 20 MeV and of at most 1.6 at 5 MeV.
+- Without the field the rule is not reliable for the rank 2. At the two larger momenta the estimate is too small at late times, `T` is too large, and the error is up to 4 times larger than the best one.
+- The estimate for the rank 2 with the field is between 0.9 and 2.6 times the error. For the mean field alone it is too small by a factor of up to 3.3 at the two larger momenta. Therefore, it is not a bound, and a small estimate for the rank 1 is not evidence for a small error.
+
+**Consequence.** Both requirements are met for helium-4 at `epsilon >= 10 MeV`. For a larger nucleus the product of pair functions has to be multiplied by a determinant, and its densities of one and two nucleons have to be obtained by a sum over sampled positions. This introduces statistical errors, which have not been studied.
+
+**Limits.** The nucleus has a simple structure without nodes of the wavefunction, for which a product state is very accurate. The product state of a larger nucleus is expected to be less accurate. The estimate was tested for three momenta of one nucleus.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic
