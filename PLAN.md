@@ -3231,6 +3231,35 @@ the largest value of the exact response for `epsilon = 10 MeV`.
 
 **Decision** (Anthony, 2026-12-27). The method is first tested for more nucleons with the weaker interactions of the table. A three-body repulsion that is fitted to helium-4, 8 nucleons, and oxygen-16 follows.
 
+## Error of the evolution of the probe for 4 to 16 nucleons in small boxes (2026-12-27)
+
+The test on helium-4 does not show whether the error increases with the number `A` of nucleons. Therefore, the evolution of the probe is compared with the exact response for `A = 4`, 8, 12, and 16 in open boxes with 8 or 12 sites and `a = 2 fm` (`rlm3d/exact_box.py`, `tests/test_exact_box.py`, `python scripts/measure_nucleon_number.py`, `data/explore_nucleon_number.csv`). The elastic part is subtracted, and `q = 1.12 fm^-1`.
+The interactions are the two weaker ones of the previous section. The exact state agrees with matrices in the Fock space for 4 and 8 nucleons, and the error of the evolution increases as `t^2` for rank 1 and `t^3` for rank 2 without a field.
+
+**Error with the exact state** for `g = (20, -15.654) MeV`, in percent of the largest value of the response, at the time of the rule for the last time (`T` is that of the rank 2 with the field at 10 MeV). The number in parentheses is the smallest error for all times.
+
+| `A` | sites | nucleons per site | rank 1, field, 10 MeV | rank 2, no field, 10 MeV | rank 2, field, 10 MeV | `T` (MeV^-1) | rank 2, field, 20 MeV |
+|---|---|---|---|---|---|---|---|
+| 4 | 12 | 0.33 | 17 (15) | 14 (13) | 14 (12) | 1.0 | 3.8 (3.2) |
+| 4 | 8 | 0.5 | 24 (22) | 20 (15) | 15 (14) | 0.47 | 4.4 (4.1) |
+| 8 | 12 | 0.67 | 20 (17) | 33 (28) | 31 (19) | 0.99 | 15 (8.2) |
+| 8 | 8 | 1.0 | 21 (19) | 40 (39) | 21 (21) | 0.78 | 14 (11) |
+| 12 | 8 | 1.5 | 21 (18) | 51 (47) | 17 (14) | 0.54 | 14 (11) |
+| 16 | 8 | 2.0 | 24 (23) | 59 (56) | 31 (23) | 0.17 | 18 (12) |
+
+- For the rank 2 with the field the error at `epsilon = 10 MeV` is 14 to 15 percent for 4 nucleons and 17 to 31 percent for 8 to 16 nucleons. At 20 MeV it is 4 percent and 14 to 18 percent. For 8 to 16 nucleons there is no clear dependence on `A` or on the density.
+- The error without the field increases with `A` up to 59 percent. The field is therefore more important for more nucleons.
+- For 8 to 16 nucleons and 10 MeV the rank 2 with the field is not more accurate than the mean field alone, except for `A = 12`. The largest time with an error of `C(t)` below 5 percent is 0.04 MeV^-1 for `A = 4` and 0.015 to 0.025 MeV^-1 for more nucleons.
+- For `g = (0, -9.978) MeV` the errors of the rank 2 with the field are 2 to 10 percent at 10 MeV and 1 to 2 percent at 20 MeV. However, the nucleons form clusters with nearly 4 nucleons at one site for this interaction, and the mean energy of the response decreases to 0.3 MeV for `A = 16`. These errors are not evidence for the accuracy in a nucleus.
+
+**Approximate state.** For 4 nucleons and for the filled shell `A = 16`, a determinant multiplied by a function of the distance for each pair (`correlated_state`) is accurate for `g = (20, -15.654) MeV`. For `A = 16` its energy is -153.0 MeV in comparison with -153.9 MeV for the exact state, the overlap is 0.991, and the error of the response is the same as that with the exact state (31 percent at 10 MeV). The
+Hartree-Fock determinant has the energy -91.2 MeV, and its strength is too large by a factor of 1.6. For 8 and 12 nucleons the shell is not filled, one determinant does not have the symmetry of the exact state, and the overlap is at most 0.35. The energy of the determinant is also far from the exact one. Therefore, the fits of the weaker interactions to
+the Hartree-Fock energy of oxygen-16 underestimate its binding.
+
+**Consequence.** The accuracy for helium-4 is not obtained for more nucleons with this interaction, and the cause is the evolution and not the state. The error is not smaller than about 15 percent at `epsilon <= 10 MeV`, where the largest matrix element of the interaction is 20 MeV and that of its difference between neighbors is 36 MeV.
+
+**Limits.** The boxes are smaller than a nucleus of 16 nucleons, only one momentum was used, and the response consists of a small number of levels. Oxygen-16 in a box of normal size has not been computed.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic
