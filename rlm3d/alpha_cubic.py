@@ -144,4 +144,5 @@ def jastrow_state(alpha):
         return float(np.vdot(f, alpha.apply(f, T)))
     result = minimize(energy, 0.35*(r[-1] - r[:-1]), method="BFGS", options=dict(maxiter=80, gtol=1e-3))
     values = np.append(result.x, 0.0)
+    alpha.pair_function = np.exp(values - values.max())[index]           # F[x, y] for the sampled positions of sampled_cubic.py
     return float(result.fun), state(result.x), r, values - values.max()

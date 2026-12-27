@@ -2,6 +2,7 @@
 
     python scripts/measure_response.py run A_FM L --q QX QY QZ [--forms RANK:FIELD ...] [--dt DT] [--t-max T] [--width W]
     python scripts/measure_response.py approximate A_FM L --q QX QY QZ [--forms RANK:FIELD ...]
+    python scripts/measure_response.py sampled A_FM L --q QX QY QZ [--samples N ...] [--batches B]
     python scripts/measure_response.py exact A_FM L --q QX QY QZ      prints the exact strengths
     python scripts/measure_response.py summary [--forms ...]
 
@@ -17,6 +18,9 @@ c_error  largest error of C(t) up to T divided by C(0)
 approximate   the density for the field and the expectation value are those of a state that is a product of functions of the distances of the pairs (jastrow_state in alpha_cubic.py), and the time T is chosen by stopping_time in
          probe_cubic.py without the exact result. The expectation value in the exact state is computed with the same evolution (state exact). Rows are appended to data/explore_response_approximate.csv, and the correlators are
          saved in data/explore_response_approximate_*.npz
+sampled  the same as approximate for the rank 2 with the field, where the density and the expectation values are averages over sampled positions (rlm3d/sampled_cubic.py). The field uses the density from the largest number of samples.
+         Each number of samples is repeated for independent batches, and the state product is the exact sum for the same evolution. Rows are appended to data/explore_response_sampled.csv, and the correlators are saved in
+         data/explore_response_sampled_*.npz. noise is the largest |S(w) - S_product(w)| for the same T
 estimate estimated error at this T, and error is the exact one. T_best and error_best are the time with the smallest exact error and this error. All errors are divided by the largest value of the exact response
 t05      largest time for which the error of C(t) is below 0.05 C(0)
 """
@@ -34,7 +38,8 @@ sys.path.insert(0, str(ROOT))
 from rlm3d.alpha_cubic import Alpha, averaged_response, fit_potential, jastrow_state, radius  # noqa: E402
 from rlm3d.cubic import CubicParams  # noqa: E402
 from rlm3d.io import ResultsFile, save_new  # noqa: E402
-from rlm3d.probe_cubic import NucleusResponse, error_estimate, stopping_time  # noqa: E402
+from rlm3d.probe_cubic import NucleusResponse, error_estimate, probe_operators, stopping_time  # noqa: E402
+from rlm3d.sampled_cubic import SampledState  # noqa: E402
 
 FILE = ROOT/"data/explore_response.csv"
 W = np.arange(0, 80.1, 1.0)
@@ -127,6 +132,40 @@ def approximate(args):
                 print(form, state, *(f"{x}={row[x]}" for x in ("eps", "strength", "T", "estimate", "error", "T_best", "error_best")), flush=True)
 
 
+def sampled(args):
+    out = ResultsFile(ROOT/"data/explore_response_sampled.csv", ["a", "L", "q", "width", "dt", "samples", "batch", "eps"])
+    base = dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
+    name = ROOT/f"data/explore_response_sampled_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}.npz"
+    if name.exists():
+        return
+    X, E, f, e, w = nucleus(args)
+    g = jastrow_state(X)[1]
+    n, start = round(args.t_max/args.dt), time.time()
+    t = args.dt*np.arange(n + 1)
+    R = NucleusResponse(X, g, args.q, args.width)
+    _, right, J = probe_operators(X.p, args.q, R.h)
+    state, exact_density = SampledState(X.p, X.pair_function, width=args.width), R.rho
+    for i, N in enumerate(sorted(args.samples)):
+        for b in range(args.batches if N < max(args.samples) else 1):
+            positions, rate = state.sample(N, 1000*i + b + 1)
+            R.values[f"{N}_{b}"] = state.expectations(positions, np.diag(right), J)
+    R.rho = state.density(positions)
+    print(f"accepted moves {rate:.2f}, largest error of the density {np.abs(R.rho - exact_density).max():.1e} of {exact_density.max():.3f}, {time.time() - start:.0f} s", flush=True)
+    C = R.correlators(2, True, args.dt, n)
+    save_new(name, t=t, energies=e, weights=w, **C)
+    for key, c in C.items():
+        N, b = key.split("_") if key != "exact" else ("product", 0)
+        estimate = error_estimate(t, c[:, 0], c[:, 1])
+        for eps in AVERAGES:
+            S = averaged_response(e, w, W, eps)
+            T, total = stopping_time(t, c[:, 0], estimate, W, eps)
+            x = transform(t, c[:, 0], T, eps)
+            row = base | dict(samples=N, batch=b, eps=eps, strength=f"{c[0, 0].real/w.sum():.4f}", T=round(T, 4), estimate=f"{total[round(T/args.dt)]/S.max():.4f}", error=f"{np.abs(x - S).max()/S.max():.4f}",
+                              noise=f"{np.abs(x - transform(t, C['exact'][:, 0], T, eps)).max()/S.max():.4f}", seconds=round(time.time() - start))
+            out.append(row)
+            print(*(f"{k}={row[k]}" for k in ("samples", "batch", "eps", "strength", "T", "estimate", "error", "noise")), flush=True)
+
+
 def exact_strengths(args):
     X, E, f, e, w = nucleus(args)
     print("E", round(E, 2), "radius", round(radius(X.p, f), 2), *(f"{x:.1f}:{y:.3f}" for x, y in zip(e, w) if y > 0.01*w.sum()))
@@ -144,7 +183,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="part", required=True)
     s = sub.add_parser("summary")
     s.add_argument("--forms", nargs="+")
-    for name in ("run", "approximate", "exact"):
+    for name in ("run", "approximate", "sampled", "exact"):
         s = sub.add_parser(name)
         s.add_argument("a", type=float)
         s.add_argument("L", type=int)
@@ -154,5 +193,8 @@ if __name__ == "__main__":
         s.add_argument("--t-max", type=float, default=0.6)
         s.add_argument("--width", type=float, default=2.0)
         s.add_argument("--workers", type=int, default=4)
+        if name == "sampled":
+            s.add_argument("--samples", type=int, nargs="+", default=[1000, 10000, 100000])
+            s.add_argument("--batches", type=int, default=3)
     args = ap.parse_args()
-    dict(run=run, approximate=approximate, exact=exact_strengths, summary=summary)[args.part](args)
+    dict(run=run, approximate=approximate, sampled=sampled, exact=exact_strengths, summary=summary)[args.part](args)

@@ -171,20 +171,29 @@ def determinant(rho, X, two=True, weights=None):
     return Expectation(one, COMPONENTS**2*G - COMPONENTS*G.transpose(0, 1, 3, 2))
 
 
-def hartree_fock(h, V, n, start, steps=2000, mixing=0.5, tol=1e-10):
-    """n orbitals phi[x, i] that are occupied by all four components, and the energy of the determinant. start is the density of one component at the beginning of the iteration."""
+def determinant_energy(h, V, rho):
+    """Energy in MeV of the density rho of one component, which is an upper bound of the energy of the nucleus if rho is the projector on occupied orbitals."""
+    d = np.diag(rho)
+    return float(COMPONENTS*np.sum(h*rho) + (COMPONENTS**2*d @ V @ d - COMPONENTS*np.sum(V*rho**2))/2)
+
+
+def hartree_fock(h, V, n, start, steps=1000, tol=1e-9):
+    """n orbitals phi[x, i] that are occupied by all four components, and the energy of the determinant. start is the density of one component at the beginning of the iteration.
+
+    The energy is a quadratic function of the density, so that the fraction of the new density with the smallest energy is used in every iteration. The energy of the last determinant is an upper bound also if the iteration
+    has not converged.
+    """
     rho = start
     for _ in range(steps):
         f = h + COMPONENTS*np.diag(V @ np.diag(rho)) - V*rho
-        e, u = np.linalg.eigh(f)
-        new = u[:, :n] @ u[:, :n].T
-        if np.abs(new - rho).max() < tol:
+        phi = np.linalg.eigh(f)[1][:, :n]
+        change = phi @ phi.T - rho
+        slope, d = COMPONENTS*np.sum(f*change), np.diag(change)
+        curvature = (COMPONENTS**2*d @ V @ d - COMPONENTS*np.sum(V*change**2))/2
+        rho = rho + (1.0 if curvature <= 0 or -slope > 2*curvature else max(-slope/(2*curvature), 0.0))*change
+        if abs(slope) < tol:
             break
-        rho = mixing*new + (1 - mixing)*rho
-    rho, phi = new, u[:, :n]
-    d = np.diag(rho)
-    energy = COMPONENTS*np.sum(h*rho) + (COMPONENTS**2*d @ V @ d - COMPONENTS*np.sum(V*rho**2))/2
-    return phi, float(energy)
+    return phi, determinant_energy(h, V, phi @ phi.T)
 
 
 def projected_determinant(p, phi, X, two=True):
