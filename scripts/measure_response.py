@@ -9,6 +9,9 @@
 The potential is fitted to -28.3 MeV for the nucleus at L = 4 and to a pair with the binding energy 0.4 MeV. The momentum of the probe is 2 pi/(L a) (QX, QY, QZ). The correlators are saved in data/explore_response_*.npz, and the
 errors are appended to data/explore_response.csv. Runs that are in the file are skipped.
 
+--engine, --picture, and --dtype are the arguments of Probe for the rank 2 (numba, direct, and complex64 in place of numpy, interaction, and complex128). If one of them is not the default, the names of the npz files contain them, and the rows
+are appended to files with the additional name _options, which contain the three in additional columns.
+
 form     rank and field of the probe: 1:none is the free evolution of the struck nucleon, 1:field the mean field alone, 2:none the exact evolution of two nucleons without the others, and 2:field both. cut is the exact correlator that is set to
          zero after T
 T        last time of the correlator in the Fourier transform in MeV^-1
@@ -38,13 +41,14 @@ sys.path.insert(0, str(ROOT))
 from rlm3d.alpha_cubic import Alpha, averaged_response, fit_potential, jastrow_state, radius  # noqa: E402
 from rlm3d.cubic import CubicParams  # noqa: E402
 from rlm3d.io import ResultsFile, save_new  # noqa: E402
-from rlm3d.probe_cubic import NucleusResponse, error_estimate, probe_operators, stopping_time  # noqa: E402
+from rlm3d.probe_cubic import ENGINES, PICTURES, NucleusResponse, error_estimate, probe_operators, stopping_time  # noqa: E402
 from rlm3d.sampled_cubic import SampledState  # noqa: E402
 
 FILE = ROOT/"data/explore_response.csv"
 W = np.arange(0, 80.1, 1.0)
 TIMES = (0.1, 0.2, 0.3, 0.4, 0.6)
 AVERAGES = (5, 10, 20)
+DEFAULTS = dict(engine="numpy", picture="interaction", dtype="complex128")
 
 
 def nucleus(args):
@@ -64,9 +68,18 @@ def transform(t, c, T, eps):
     return np.array([-np.imag(-1j*np.sum(w*np.exp(1j*(x + 1j*eps)*t)*c))/np.pi for x in W])
 
 
+def options(args):
+    """The arguments of Probe that are not the defaults, the end of the names of the csv files, that of the npz files, and the columns for the csv files."""
+    chosen = {k: getattr(args, k) for k in DEFAULTS if getattr(args, k) != DEFAULTS[k]}
+    if not chosen:
+        return {}, "", "", {}
+    return chosen | dict(dtype=np.dtype(args.dtype)), "_options", "".join(f"_{x}" for x in chosen.values()), {k: getattr(args, k) for k in DEFAULTS}
+
+
 def run(args):
-    out = ResultsFile(FILE, ["a", "L", "q", "width", "dt", "form", "T", "eps"])
-    base = dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
+    chosen, end, tag, columns = options(args)
+    out = ResultsFile(FILE.with_name(f"explore_response{end}.csv"), ["a", "L", "q", "width", "dt", "form", "T", "eps", *columns])
+    base = columns | dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
     forms = [x for x in ["cut", *args.forms] if not out.has(base | dict(form=x, T=args.t_max, eps=AVERAGES[-1]))]
     if not forms:
         return
@@ -74,7 +87,7 @@ def run(args):
     n = round(args.t_max/args.dt)
     t = args.dt*np.arange(n + 1)
     exact = np.exp(-1j*np.outer(t, e)) @ w
-    R = NucleusResponse(X, f, args.q, args.width)
+    R = NucleusResponse(X, f, args.q, args.width, options=chosen)
     momentum = 2*np.pi*np.linalg.norm(args.q)/(args.L*args.a)
     print(f"g = ({X.g[0]:.3f}, {X.g[1]:.3f}) MeV, E = {E:.2f} MeV, radius {radius(X.p, f):.2f} fm, q = {momentum:.2f} fm^-1, strength {w.sum():.3f}, mean energy {np.sum(e*w)/w.sum():.1f} MeV", flush=True)
     for form in forms:
@@ -84,7 +97,7 @@ def run(args):
         else:
             rank, field = form.split(":")
             c = R.correlator(int(rank), field == "field", args.dt, n)
-        name = ROOT/f"data/explore_response_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{form.replace(':', '')}.npz"
+        name = ROOT/f"data/explore_response_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{form.replace(':', '')}{tag}.npz"
         if not name.exists():
             save_new(name, t=t, corr=c, exact=exact, energies=e, weights=w, g=np.array(X.g), E=E)
         err = np.abs(c - exact)/w.sum()
@@ -102,8 +115,9 @@ def run(args):
 
 
 def approximate(args):
-    out = ResultsFile(ROOT/"data/explore_response_approximate.csv", ["a", "L", "q", "width", "dt", "form", "state", "eps"])
-    base = dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
+    chosen, end, tag, columns = options(args)
+    out = ResultsFile(ROOT/f"data/explore_response_approximate{end}.csv", ["a", "L", "q", "width", "dt", "form", "state", "eps", *columns])
+    base = columns | dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
     forms = [x for x in args.forms if not out.has(base | dict(form=x, state="exact", eps=AVERAGES[-1]))]
     if not forms:
         return
@@ -111,12 +125,12 @@ def approximate(args):
     E_J, g, _, _ = jastrow_state(X)
     n = round(args.t_max/args.dt)
     t = args.dt*np.arange(n + 1)
-    R = NucleusResponse(X, g, args.q, args.width, others=dict(true=f), two=any(x[0] == "2" for x in forms))
+    R = NucleusResponse(X, g, args.q, args.width, others=dict(true=f), two=any(x[0] == "2" for x in forms), options=chosen)
     print(f"E = {E:.2f} MeV, product state {E_J:.2f} MeV with the overlap {np.sum(f*g):.4f}", flush=True)
     for form in forms:
         start, (rank, field) = time.time(), form.split(":")
         C = R.correlators(int(rank), field == "field", args.dt, n)
-        name = ROOT/f"data/explore_response_approximate_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{form.replace(':', '')}.npz"
+        name = ROOT/f"data/explore_response_approximate_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{form.replace(':', '')}{tag}.npz"
         if not name.exists():
             save_new(name, t=t, product=C["exact"], true=C["true"], energies=e, weights=w)
         for state, c in (("product", C["exact"]), ("exact", C["true"])):
@@ -133,16 +147,17 @@ def approximate(args):
 
 
 def sampled(args):
-    out = ResultsFile(ROOT/"data/explore_response_sampled.csv", ["a", "L", "q", "width", "dt", "samples", "batch", "eps"])
-    base = dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
-    name = ROOT/f"data/explore_response_sampled_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}.npz"
+    chosen, end, tag, columns = options(args)
+    out = ResultsFile(ROOT/f"data/explore_response_sampled{end}.csv", ["a", "L", "q", "width", "dt", "samples", "batch", "eps", *columns])
+    base = columns | dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
+    name = ROOT/f"data/explore_response_sampled_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}{tag}.npz"
     if name.exists():
         return
     X, E, f, e, w = nucleus(args)
     g = jastrow_state(X)[1]
     n, start = round(args.t_max/args.dt), time.time()
     t = args.dt*np.arange(n + 1)
-    R = NucleusResponse(X, g, args.q, args.width)
+    R = NucleusResponse(X, g, args.q, args.width, options=chosen)
     _, right, J = probe_operators(X.p, args.q, R.h)
     state, exact_density = SampledState(X.p, X.pair_function, width=args.width), R.rho
     for i, N in enumerate(sorted(args.samples)):
@@ -193,6 +208,10 @@ if __name__ == "__main__":
         s.add_argument("--t-max", type=float, default=0.6)
         s.add_argument("--width", type=float, default=2.0)
         s.add_argument("--workers", type=int, default=4)
+        if name != "exact":
+            s.add_argument("--engine", choices=ENGINES, default=DEFAULTS["engine"])
+            s.add_argument("--picture", choices=PICTURES, default=DEFAULTS["picture"])
+            s.add_argument("--dtype", choices=["complex128", "complex64"], default=DEFAULTS["dtype"])
         if name == "sampled":
             s.add_argument("--samples", type=int, nargs="+", default=[1000, 10000, 100000])
             s.add_argument("--batches", type=int, default=3)
