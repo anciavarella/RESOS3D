@@ -3229,7 +3229,7 @@ the largest value of the exact response for `epsilon = 10 MeV`.
 - With 10,000 samples the noise is smaller than the error of the truncation by a factor of 5 or more. The noise decreases approximately with the inverse square root of the number of samples.
 - For 10,000 samples the times of the rule for the last time change by at most 0.01 MeV^-1 at `epsilon = 10 MeV`.
 
-**Decision** (Anthony, 2026-12-27). The method is first tested for more nucleons with the weaker interactions of the table. A three-body repulsion that is fitted to helium-4, 8 nucleons, and oxygen-16 follows.
+**Decision** (Anthony, 2026-12-27). The method is first tested for more nucleons with the weaker interactions of the table. The three-body repulsion that was planned after this test is not pursued as the next step (Anthony, 2026-12-27).
 
 ## Error of the evolution of the probe for 4 to 16 nucleons in small boxes (2026-12-27)
 
