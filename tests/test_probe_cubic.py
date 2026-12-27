@@ -2,10 +2,10 @@
 import numpy as np
 import pytest
 
-from rlm3d.alpha_cubic import Alpha, pair_coupling, potential
+from rlm3d.alpha_cubic import Alpha, jastrow_state, pair_coupling, potential
 from rlm3d.cubic import CubicParams
 from rlm3d.hamiltonian import FermionTerm
-from rlm3d.probe_cubic import NucleusResponse, Probe
+from rlm3d.probe_cubic import NucleusResponse, Probe, determinant, error_estimate, probe_operators, stopping_time, symmetric_state
 from rlm3d.separate_field import Sectors, derivative
 
 
@@ -94,3 +94,86 @@ def test_potential():
     kinetic = 4*p.hopping*(3 - np.cos(c).sum(axis=1))
     F = np.exp(1j*np.array(p.coordinates()) @ c.T)/8**1.5
     assert np.linalg.eigvalsh((F*kinetic) @ F.conj().T + np.diag(V[0]))[0] == pytest.approx(-5.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("N,n", [(2, 1), (3, 2)])
+def test_determinant(N, n):
+    """The expectation value in a determinant, and between two determinants, against matrices in the Fock space of all modes."""
+    from .helpers import Fock
+    F, rng = Fock(4*N), np.random.default_rng(2)
+    random = lambda *k: rng.normal(size=k) + 1j*rng.normal(size=k)
+    phi, other = (np.linalg.qr(rng.normal(size=(N, n)))[0] for _ in range(2))
+    theta, X, Y = random(N, N), random(N, N), random(N, N, N, N)
+
+    def state(orbitals):
+        v = F.vac
+        for i in range(n):
+            for s in range(4):
+                v = sum(orbitals[x, i]*(F.cd[4*x + s] @ v) for x in range(N))
+        return v
+
+    def apply(A, v):
+        return sum(A[k, m]*(F.cd[4*k + s] @ (F.c[4*m + s] @ v)) for k in range(N) for m in range(N) for s in range(4))
+    left = state(phi)
+    for right_orbitals in (phi, other):
+        right = state(right_orbitals)
+        chi = apply(X, right)
+        value = np.vdot(left, apply(theta, chi))
+        for k in range(N):
+            for l in range(N):
+                bra = {}
+                for s in range(4):
+                    for r in range(4):
+                        bra[s, r] = F.c[4*l + r] @ (F.c[4*k + s] @ left)
+                for m in range(N):
+                    for o in range(N):
+                        value += Y[k, l, m, o]/2*sum(np.vdot(b, F.c[4*o + r] @ (F.c[4*m + s] @ chi)) for (s, r), b in bra.items())
+        S = phi.T @ right_orbitals
+        rho = (right_orbitals @ np.linalg.solve(S, phi.T)).T
+        assert determinant(rho, X)(theta, Y)*np.linalg.det(S)**4 == pytest.approx(value, rel=1e-9)
+
+
+def test_projected_determinant_and_identity(nucleus):
+    """The projected determinant against the same state in the positions of the nucleons, and the identity of the error estimate for the exact evolution."""
+    X, E, f = nucleus
+    p, q = X.p, (0, 0, 1)
+    R = NucleusResponse(X, f, q, states=("exact", "determinant", "projected"), density="determinant")
+    assert R.energy > E
+    phi, c = R.phi[:, 0], np.array(p.coordinates())
+    index = lambda x: (x % p.L) @ np.array([p.L**2, p.L, 1])
+    product = lambda x: np.einsum("i,j,k,l->ijkl", x, x, x, x)
+    right = sum(product(phi[index(c - r)]) for r in c)
+    _, *operators = probe_operators(p, q, R.h)
+    rng = np.random.default_rng(1)
+    theta, Y = rng.normal(size=(8, 8)), rng.normal(size=(8,)*4)
+    Y = Y + Y.transpose(1, 0, 3, 2)
+    for A, B in zip(R.values["projected"], operators):
+        assert A(theta, Y) == pytest.approx(symmetric_state(product(phi), right, B, 1/np.sum(product(phi)*right))(theta, Y), rel=1e-9)
+    e, w = X.response(f, q)
+    t = 0.002*np.arange(101)
+    phase = np.exp(-1j*np.outer(t, e - E))
+    assert np.abs(error_estimate(t, phase @ w, phase @ (w*(e - E)))).max() < 1e-4*w.sum()
+    start = R.correlators(1, False, 0.01, 0)["exact"][0]
+    assert start[0] == pytest.approx(w.sum()) and start[1] == pytest.approx(np.sum(w*(e - E)))
+
+
+def test_product_state(nucleus):
+    X, E, f = nucleus
+    e, g, r, values = jastrow_state(X)
+    assert E - 1e-9 <= e < E + 0.1*abs(E) and np.sum(f*g) > 0.98 and values.max() == 0 and len(r) == 4
+    psi = X.full(g)
+    assert np.abs(psi - psi.transpose(0, 2, 1, 3)).max() < 1e-12
+
+
+def test_stopping_time():
+    """The rule finds the time at which a growing error becomes larger than the omitted part, and the estimate is a bound for this example."""
+    t, w, eps = 0.01*np.arange(101), np.arange(0, 50.0), 5.0
+    exact = np.exp(-10j*t)
+    error = 0.02*np.exp(8*t)*t**2
+    T, total = stopping_time(t, exact + error, -error, w, eps)
+    assert 0.3 < T < 1.0
+    k = round(T/0.01)
+    z = w + 1j*eps
+    phase = np.exp(1j*np.multiply.outer(z, t[:k + 1]))
+    S = -np.trapezoid(phase*(exact + error)[:k + 1], t[:k + 1], axis=1).real/np.pi*-1
+    assert np.abs(S - eps/np.pi/((w - 10)**2 + eps**2)).max() < 1.1*total[k]

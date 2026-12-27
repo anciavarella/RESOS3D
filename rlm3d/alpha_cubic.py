@@ -16,7 +16,7 @@ A state with the total momentum K is exp(i K x_1) f(x_2 - x_1, x_3 - x_1, x_4 - 
 import numpy as np
 import scipy.fft as fft
 from scipy.linalg import eigh_tridiagonal
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize
 from scipy.sparse.linalg import LinearOperator, eigsh
 
 
@@ -120,3 +120,28 @@ def radius(p, f):
     x = np.minimum(np.arange(p.L), p.L - np.arange(p.L))**2
     k = np.ogrid[tuple(slice(p.L) for _ in range(9))]
     return p.a*np.sqrt(3/8*sum(np.sum(f**2*x[k[i]]) for i in range(3)))
+
+
+def jastrow_state(alpha):
+    """The state prod_{i < j} F(|x_i - x_j|) with the lowest energy, where F has one value for each distance on the lattice that is not related to another one by a symmetry.
+
+    Returns the energy in MeV, the normalized function f of Alpha.ground_state, the distances in units of a, and ln F (with the largest value 0).
+    """
+    p, T, N = alpha.p, alpha.kinetic((0, 0, 0)), alpha.p.n_sites
+    c = np.array(p.coordinates())
+    d = np.abs(c[:, None] - c[None])
+    d = np.sort(np.minimum(d, p.L - d), axis=-1)
+    kinds, index = np.unique(d.reshape(-1, 3), axis=0, return_inverse=True)
+    index, r = index.reshape(N, N), np.sqrt((kinds**2).sum(axis=1))
+
+    def state(values):
+        F = np.exp(np.append(values, 0.0))[index]
+        f = np.einsum("i,j,k,ij,ik,jk->ijk", F[0], F[0], F[0], F, F, F, optimize=True).reshape(alpha.shape)
+        return f/np.linalg.norm(f)
+
+    def energy(values):
+        f = state(values)
+        return float(np.vdot(f, alpha.apply(f, T)))
+    result = minimize(energy, 0.35*(r[-1] - r[:-1]), method="BFGS", options=dict(maxiter=80, gtol=1e-3))
+    values = np.append(result.x, 0.0)
+    return float(result.fun), state(result.x), r, values - values.max()

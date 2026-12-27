@@ -113,46 +113,181 @@ class Probe:
             x = add(self.free(*add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3), u), k4, dt/6)
 
 
+# Expectation values in the nucleus ---------------------------------------------------------------------------------------
+
+def one_body(p):
+    """The kinetic term h[x, y] of the lattice of p as a matrix of the sites."""
+    x = np.array(p.coordinates())
+    k = 2*np.pi*x/p.L
+    w = np.exp(1j*x @ k.T)/np.sqrt(p.n_sites)
+    return ((w*(2*p.hopping*(3 - np.cos(k).sum(axis=1)))) @ w.conj().T).real
+
+
+def probe_operators(p, q, h):
+    """The matrices of Theta_q, of Theta_q^dag, and of J = [H, Theta_q^dag], which is a one-body operator since the interaction commutes with the density."""
+    e = np.exp(2j*np.pi*(np.array(p.coordinates()) @ np.array(q))/p.L)
+    return np.diag(e.conj()), np.diag(e), h*(e[None, :] - e[:, None])
+
+
+class Expectation:
+    """<left| Theta(t) X |right> = sum theta one + (1/2) sum Y two for a one-body operator X."""
+
+    def __init__(self, one, two):
+        self.one, self.two = one, two
+
+    def __call__(self, theta, Y):
+        value = np.sum(theta*self.one)
+        return value if Y is None else value + np.sum(Y*self.two)/2
+
+
+def symmetric_state(left, right, X, factor=1.0, two=True):
+    """Expectation for two states of four different nucleons that are symmetric in the positions, psi[x_1, x_2, x_3, x_4], multiplied by the factor."""
+    N = len(X)
+    chi = sum(np.moveaxis(np.tensordot(X, right, axes=(1, i)), 0, i) for i in range(4))
+    one = COMPONENTS*factor*(left.reshape(N, -1) @ chi.reshape(N, -1).T)
+    if not two:
+        return Expectation(one, None)
+    two = COMPONENTS*(COMPONENTS - 1)*factor*(left.reshape(N*N, -1) @ chi.reshape(N*N, -1).T).reshape((N,)*4)
+    return Expectation(one, two)
+
+
+def determinant(rho, X, two=True, weights=None):
+    """Expectation for determinants with the (transition) density rho[l, o] = <c^dag_l c_o> of each component, from the contractions of all operators.
+
+    The density of the determinants for the left and the right state may be different (projected_determinant). For an array of densities the sum with the weights is given.
+    """
+    rho = np.asarray(rho)
+    rho, weights = (rho[None], np.ones(1)) if rho.ndim == 2 else (rho, np.asarray(weights))
+    N = rho.shape[-1]
+    D = COMPONENTS*np.einsum("ab,rab->r", X, rho)
+    P = rho @ X.T @ (np.eye(N) - rho)
+    left = rho*D[:, None, None] + P
+    one = COMPONENTS*np.einsum("r,rab->ab", weights, left)
+    if not two:
+        return Expectation(one, None)
+    flat = lambda a: a.reshape(len(a), -1)
+    pairs = (flat(left).T*weights) @ flat(rho) + (flat(rho).T*weights) @ flat(P)       # sum of a[k, k'] b[l, l'] with the index (k k', l l')
+    G = pairs.reshape((N,)*4).transpose(0, 2, 1, 3)
+    return Expectation(one, COMPONENTS**2*G - COMPONENTS*G.transpose(0, 1, 3, 2))
+
+
+def hartree_fock(h, V, n, start, steps=2000, mixing=0.5, tol=1e-10):
+    """n orbitals phi[x, i] that are occupied by all four components, and the energy of the determinant. start is the density of one component at the beginning of the iteration."""
+    rho = start
+    for _ in range(steps):
+        f = h + COMPONENTS*np.diag(V @ np.diag(rho)) - V*rho
+        e, u = np.linalg.eigh(f)
+        new = u[:, :n] @ u[:, :n].T
+        if np.abs(new - rho).max() < tol:
+            break
+        rho = mixing*new + (1 - mixing)*rho
+    rho, phi = new, u[:, :n]
+    d = np.diag(rho)
+    energy = COMPONENTS*np.sum(h*rho) + (COMPONENTS**2*d @ V @ d - COMPONENTS*np.sum(V*rho**2))/2
+    return phi, float(energy)
+
+
+def projected_determinant(p, phi, X, two=True):
+    """Expectation for the determinant of phi at the left and the sum of its translations at the right, which has the total momentum zero, divided by the overlap of the two."""
+    c, L = np.array(p.coordinates()), p.L
+    index = lambda x: (x % L) @ np.array([L*L, L, 1])
+    densities, weights = [], []
+    for R in c:
+        right = phi[index(c - R)]
+        S = phi.T @ right
+        weight = np.linalg.det(S)**COMPONENTS
+        if abs(weight) > 1e-12:
+            weights.append(weight)
+            densities.append((right @ np.linalg.solve(S, phi.T)).T)         # <c^dag_l c_o> between the two determinants
+    return determinant(densities, X, two, np.array(weights)/np.sum(weights))
+
+
+def localized(p, psi, width):
+    """The part of the state psi with the nucleus at the origin (see NucleusResponse)."""
+    N, c = p.n_sites, np.array(p.coordinates())
+    d = np.minimum(c, p.L - c)*p.a
+    G = np.exp(-(d**2).sum(axis=1)/(2*width**2))
+    shifted = np.array([G[((c - R) % p.L) @ np.array([p.L**2, p.L, 1])] for R in c])            # [R, x]
+    pair = np.einsum("Rx,Ry->Rxy", shifted, shifted).reshape(N, -1)
+    return (psi.reshape(N*N, N*N)*(np.outer(pair[0], pair[0])/(pair.T @ pair))).reshape(psi.shape)
+
+
 class NucleusResponse:
     """C(t) of alpha_cubic.py from the evolved probe for the ground state f of Alpha.
 
     The nucleus has the total momentum zero, and its density is uniform. The state is therefore divided into parts Psi_R with the nucleus at the site R, sum_R Psi_R = Psi, with the weights w_R(x_1, ..., x_4) = g_R/sum_R g_R and
     g_R = prod_i G(x_i - R) for a Gaussian function G. By translation invariance, C(t) = N <Psi_0| Theta(t) Theta^dag |Psi>, and the field is computed with the density of Psi_0. The result with all ranks does not depend on
     this choice.
+
+    states    names of the states for the expectation value: exact, determinant (Hartree-Fock), and projected (the determinant with total momentum zero)
+    density   exact (density of Psi_0) or determinant, for the field
+
+    others    dictionary of further functions f of the form of Alpha.ground_state, for which the expectation values are computed with the same evolution. The names exact in states and density stand for the state f that is given,
+              which can also be an approximate one
+    two       False if only the rank 1 is used, for which the two-nucleon part is not required
+
+    The correlators are returned together with those of Theta(t) with J = [H, Theta^dag] in place of Theta^dag. For an eigenstate dC/dt = -i <Theta(t) J>, which is not satisfied by the truncated evolution (error_estimate).
     """
 
-    def __init__(self, alpha, f, q, width=2.0):
+    def __init__(self, alpha, f, q, width=2.0, states=("exact",), density="exact", two=True, others=None):
         self.alpha, self.p = alpha, alpha.p
         p, N = alpha.p, alpha.p.n_sites
-        c = np.array(p.coordinates())
-        d = np.minimum(c, p.L - c)*p.a
-        G = np.exp(-(d**2).sum(axis=1)/(2*width**2))
-        index = lambda x: (x % p.L) @ np.array([p.L**2, p.L, 1])
-        shifted = np.array([G[index(c - R)] for R in c])            # [R, x]
-        pair = np.einsum("Rx,Ry->Rxy", shifted, shifted).reshape(N, -1)
-        weight = np.outer(pair[0], pair[0])/(pair.T @ pair)
-        psi = alpha.full(f)
-        local = psi.reshape(N*N, N*N)*weight
-        phase = np.exp(2j*np.pi*(c @ np.array(q))/p.L)
-        chi = (psi*(phase[:, None, None, None] + phase[:, None, None] + phase[:, None] + phase)).reshape(N*N, N*N)
-        self.theta = np.diag(phase.conj())
-        self.two = N*(local @ chi.T).reshape((N,)*4)                # <Psi_0| c^dag_k c^dag_l c_l' c_k' Theta^dag |Psi> for two components
-        self.one = N*local.reshape(N, -1) @ chi.reshape(N, -1).T
-        x = local.reshape(N, -1)
-        self.rho = x @ x.T/np.sum(x**2)
-        self.share = float(N*np.sum(local*psi.reshape(N*N, N*N)))
+        self.h = one_body(p)
+        self.theta, *right = probe_operators(p, q, self.h)
+        self.values, self.energy = {}, None
+        if "exact" in states or density == "exact":
+            psi = alpha.full(f)
+            local = localized(p, psi, width)
+            x = local.reshape(N, -1)
+            self.rho = x @ x.T/np.sum(x**2)
+            self.share = float(N*np.sum(local*psi))
+            if "exact" in states:
+                self.values["exact"] = [symmetric_state(local, psi, X, N, two) for X in right]
+        for name, g in (others or {}).items():
+            psi = alpha.full(g)
+            self.values[name] = [symmetric_state(localized(p, psi, width), psi, X, N, two) for X in right]
+        if density == "determinant" or set(states) - {"exact"}:
+            c = np.minimum(np.array(p.coordinates()), p.L - np.array(p.coordinates()))*p.a
+            g = np.exp(-(c**2).sum(axis=1)/(2*width**2))
+            self.phi, self.energy = hartree_fock(self.h, alpha.V, 1, np.outer(g, g)/np.sum(g**2))
+            rho = self.phi @ self.phi.T
+            if density == "determinant":
+                self.rho = rho
+            if "determinant" in states:
+                self.values["determinant"] = [determinant(rho, X, two) for X in right]
+            if "projected" in states:
+                self.values["projected"] = [projected_determinant(p, self.phi, X, two) for X in right]
+
+    def correlators(self, rank, field, dt, n_steps, every=1):
+        """Dictionary from the state to the array (time, 2) with C(t) and <Theta(t) J>."""
+        P = Probe(self.h, self.alpha.V, self.rho if field else None, rank)
+        out = {k: [] for k in self.values}
+        for theta, Y in P.evolve(self.theta, dt, n_steps, every):
+            for k, v in self.values.items():
+                out[k].append([x(theta, Y) for x in v])
+        return {k: np.array(v) for k, v in out.items()}
 
     def correlator(self, rank, field, dt, n_steps, every=1):
-        p, N = self.p, self.p.n_sites
-        k = 2*np.pi*np.array(p.coordinates())/p.L
-        x = np.array(p.coordinates())
-        w = np.exp(1j*x @ k.T)/np.sqrt(N)
-        h = ((w*(2*p.hopping*(3 - np.cos(k).sum(axis=1)))) @ w.conj().T).real
-        P = Probe(h, self.alpha.V, self.rho if field else None, rank)
-        out = []
-        for theta, Y in P.evolve(self.theta, dt, n_steps, every):
-            v = COMPONENTS*np.sum(theta*self.one)
-            if Y is not None:
-                v += COMPONENTS*(COMPONENTS - 1)/2*np.sum(Y*self.two)
-            out.append(v)
-        return np.array(out)
+        return self.correlators(rank, field, dt, n_steps, every)["exact"][:, 0]
+
+
+def error_estimate(t, c, c_J):
+    """C(0) - i int_0^t <Theta(s) J> ds - C(t) on the uniform times t, which vanishes for the exact evolution of an eigenstate. It is the integrated residual of the equation of motion and estimates the error of C(t)."""
+    step = (c_J[1:] + c_J[:-1])/2*(t[1] - t[0])
+    # the correction of the trapezoidal rule at the ends of each interval uses the derivative from finite differences
+    slope = np.gradient(c_J, t, edge_order=2)
+    step = step - (slope[1:] - slope[:-1])*(t[1] - t[0])**2/12
+    return c[0] - 1j*np.concatenate([[0], np.cumsum(step)]) - c
+
+
+def stopping_time(t, c, estimate, w, eps):
+    """The time T with the smallest estimated error of S(w), and this error for all times.
+
+    The estimate is the sum of the largest transform of the estimated error of C up to T and of exp(-eps T) C(0)/(pi eps), which is
+    a bound of the transform of the later part, since |C(t)| <= C(0).
+    """
+    phase = np.exp(1j*np.multiply.outer(w + 1j*eps, t))*(t[1] - t[0])
+    x = phase*estimate
+    sums = np.concatenate([np.zeros((len(w), 1)), np.cumsum((x[:, 1:] + x[:, :-1])/2, axis=1)], axis=1)
+    total = np.abs(sums.real).max(axis=0)/np.pi + np.exp(-eps*t)*abs(c[0])/(np.pi*eps)
+    return float(t[np.argmin(total)]), total
