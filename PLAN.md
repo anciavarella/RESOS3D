@@ -133,6 +133,8 @@ rlm3d/
   prop_cubic.py   Majorana propagation on the lattice at total momentum zero (2026-12-26)
   separate_cubic.py  separate operators c(t) on the lattice up to weight 3 without the state (2026-12-26)
   separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
+  alpha_cubic.py  model of helium-4 on the lattice and its exact density response (2026-12-26)
+  probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
   pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
   dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
   records.py      truncation record, row budget exception
@@ -3087,6 +3089,55 @@ larger than the rest above about 1 MeV. It is subtracted, which gives the form `
 
 **Consequence.** Exact correlators of two deuterons at the threshold with `epsilon >= 1 MeV` do not determine the scattering length in boxes of up to 24 fm. The pair operators cannot do so either, independent of their accuracy. The amplitude `T(z)` at a fixed `epsilon` of 2 MeV or more is determined, and its dependence on the box is small. An observable that is defined at a finite `epsilon` is therefore
 a more suitable target. **Proposal, not decided.** Such an observable is a response function that is averaged over an energy of several MeV, which was proposed before for the basis `|r l m>`.
+
+## Density response of a model of helium-4 from the evolution of the probe (2026-12-26)
+
+Anthony chose a response function as the next observable, since it is defined at a finite `epsilon`. The code is `rlm3d/alpha_cubic.py` (nucleus and exact response) and `rlm3d/probe_cubic.py` (evolution of the probe), with `tests/test_probe_cubic.py`, `scripts/measure_response.py`, `scripts/plot_response.py`, `data/explore_response.csv`, `data/explore_response_*.npz`, and
+`figures/response_alpha_a2_L4_eps10.pdf`.
+
+**Nucleus.** The interaction does not depend on spin and isospin. With an attractive contact interaction for pairs alone and `a = 2 fm`, the four nucleons are at one site (radius of 0.4 fm). The interaction is therefore distributed over neighboring sites, with 19.7 MeV for two nucleons at one site and -26.4 MeV for neighboring sites. These values are fitted to an energy of -28.3 MeV at `L = 4` and to a
+binding energy of 0.4 MeV for a pair. The radius is 1.88 fm. This is a model at a fixed spacing and not a prediction. The potential has not been derived from the couplings of the effective theory.
+
+**Observable.** `C(t) = <Psi| Theta(t) Theta^dag |Psi>` for the density operator `Theta` of all nucleons with the momentum `q`, and `S(q, w)` is its Fourier transform with `epsilon`, i.e. the strength at the excitation energy `w` averaged with a Lorentz function.
+
+**Method.** The operator `Theta(t)` is evolved and not the operators `c(t)`. The terms above the rank 1 (`c^dag c`) or 2 (`c^dag c^dag c c`) are deleted or replaced by their contractions with the density of the nucleus. This is the rule of the mean field of the previous sections. The number of coefficients is `N^2` or `N^4` for `N = L^3` sites and does not depend on the number of
+nucleons. Since `Theta(t)` acts on the nucleus at the time zero, the density does not depend on the time. The nucleus has the total momentum zero, and its density is uniform. The state is therefore divided into parts at the sites, with a Gaussian function of the width 2 fm, and the density of one part is used.
+The last step, the expectation value, uses the densities of one and two nucleons between the ground state and `Theta^dag |Psi>`, which are computed here from the exact state of four nucleons.
+
+**Tests.** The equations agree with the general form of `rlm3d/separate_field.py` to `1e-12` for both ranks with and without the field. The exact response satisfies the sum rule and the energy-weighted sum rule.
+
+**Results** for `a = 2 fm`, `L = 4`, and `dt = 0.01 MeV^-1`. The error is the largest one of `S(q, w)` for `w` of 0 to 80 MeV, divided by the largest value of the exact response, in percent. The exact response contains all times, and `cut` is the exact correlator up to `T`. Each entry contains the errors for `T` = 0.3 and 0.4 MeV^-1.
+
+| `q` (fm^-1) | form | `epsilon = 5 MeV` | 10 MeV | 20 MeV |
+|---|---|---|---|---|
+| 0.79 | `cut` | 22, 13 | 4.9, 1.7 | 0.6, 0.4 |
+| | rank 1, free | 66, 71 | 42, 44 | 18, 18 |
+| | rank 1, field | 25, 24 | 6.0, 6.2 | 2.7, 2.8 |
+| | rank 2, no field | 19, 23 | 6.6, 8.2 | 2.7, 2.6 |
+| | rank 2, field | 23, 22 | 4.2, 4.0 | 2.2, 2.3 |
+| 1.11 | `cut` | 22, 13 | 4.8, 1.5 | 0.6, 0.4 |
+| | rank 1, free | 78, 82 | 50, 51 | 20, 20 |
+| | rank 1, field | 52, 50 | 29, 28 | 9.2, 9.2 |
+| | rank 2, no field | 43, 63 | 23, 30 | 5.4, 5.7 |
+| | rank 2, field | 32, 25 | 13, 9.8 | 2.4, 2.5 |
+| 1.36 | `cut` | 21, 12 | 4.4, 1.4 | 0.7, 0.5 |
+| | rank 1, free | 63, 70 | 50, 55 | 25, 26 |
+| | rank 1, field | 66, 72 | 41, 43 | 16, 16 |
+| | rank 2, no field | 66, 112 | 38, 50 | 12, 12 |
+| | rank 2, field | 26, 22 | 10, 11 | 3.7, 3.7 |
+
+- The rank 2 with the field has an error of 4 to 13 percent at `epsilon = 10 MeV` and of 2 to 4 percent at 20 MeV for all three momenta. At the two larger momenta it is smaller by a factor of 2 to 5 at 10 MeV than for the rank 2 without the field, the mean field alone, and the free evolution. Both parts are required.
+- At the smallest momentum the mean field alone gives 6 percent at 10 MeV with `N^2 = 4096` coefficients. The response at this momentum is mostly the elastic peak of the recoil, which contains more information on the nucleus as a whole than on its excitations. At the larger momenta the mean field alone is not sufficient.
+- For `epsilon = 5 MeV` the error is 22 to 32 percent, of which 12 to 22 percent are the result of the finite time.
+- With the rank 2 and the field the error increases after about 0.4 MeV^-1. At `T = 0.6 MeV^-1` it is 4 to 19 percent for `epsilon = 10 MeV` and 31 to 88 percent for 5 MeV. The truncated evolution is not unitary, and the time at which the correlator is cut has to be chosen. The values at 0.3 and 0.4 MeV^-1 differ by at most 3 percent at 10 MeV. A criterion for this time without
+  the exact result has not been tested.
+- The density has to be localized. For the mean field alone at `q = 1.11 fm^-1`, `epsilon = 10 MeV`, and `T = 0.3 MeV^-1` the error is 26 to 32 percent for widths of 1 to 3 fm, and 41 percent for a uniform density, compared with 50 percent without the field. The width of 2 fm was chosen before the comparison.
+- Half the time step changes the error of the mean field by at most 0.2 percent. The rank 2 requires about 14 minutes with 4 processors, and the rank 1 less than one second.
+
+**Consequence.** The response averaged over 10 MeV or more agrees with the exact result within 4 to 13 percent for a nucleus with a realistic size. In contrast to a scattering length, it does not require an extrapolation in `epsilon`. The cost of the evolution does not depend on the number of nucleons. For a larger nucleus only the densities of one and two nucleons in the final step
+depend on the state, and they have to be obtained without the exact state, for example from a determinant.
+
+**Limits.** One spacing and one box were used, and the box of 8 fm is about four times the radius. The interaction does not contain the difference between 3S1 and 1S0. Only the density response was computed, and `epsilon` of 10 MeV does not resolve the structure of the spectrum. The number of nucleons was not changed, so that the independence of the accuracy from it is not known.
 
 ## After the milestone (not planned in detail)
 
