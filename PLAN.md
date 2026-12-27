@@ -184,6 +184,7 @@ reports/          reports of analyses by agents, with their scripts and logs (no
 requirements.txt  numpy, scipy, numba, matplotlib, pytest
 PLAN.md           this plan, with a status line per stage, and the results
 SPEED_PLAN.md     plan for the speed and memory of the engines on the cubic lattice (2026-12-27)
+TRUNCATION_PLAN.md  plan for the tests of the proposed truncation methods (2026-12-27)
 ```
 
 Data files are named `<quantity>_<channel>_a<a>_l<l_max>_Nr<N_r>_om<omega>_dt<dt>_T<T>_<method>[_del<delta>_k<k_max>].npz`
@@ -3373,6 +3374,8 @@ With items 1 to 3, `L = 5` is estimated at 40 minutes and 8 to 16 GB for each ru
 An index by site and the translations give no gain (4 percent of the products).
 
 **Implementation (Anthony, 2026-12-27).** The proposals for speed and memory are implemented in a cloud session on the branch `cubic-engines-speed-and-memory`, following `SPEED_PLAN.md`. The prototypes of the agents for them are in `reports/mean_field_truncation/scripts/`.
+
+**Tests of the truncation methods (Anthony, 2026-12-27).** The proposals for the accuracy that keep the evolution in time are tested in a cloud session on the branch `mean-field-truncation-tests`, following `TRUNCATION_PLAN.md`, with a note in `writeup/` as the result. The projection is set aside for another project and is used there only as a reference in the small boxes.
 
 ### Decisions for Anthony
 

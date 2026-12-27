@@ -317,3 +317,4 @@ Each of these is settled with Anthony before work that depends on it is started,
 - Next step of the project. All items of the plan of improvements and the decisions D1 to D4 are done or ended (`PLAN.md`, "Decisions of 2026-12-25" and the sections after it), and the tests of the response that Anthony asked for are completed (2026-12-27). The next step is open.
   Proposals for the mean field truncation on the cubic lattice are ranked in `PLAN.md`, "Proposals for the mean field truncation on the cubic lattice". None is implemented, and the section lists the decisions.
   The proposals for speed and memory are implemented on the branch `cubic-engines-speed-and-memory` following `SPEED_PLAN.md` (Anthony, 2026-12-27).
+  The proposals for the accuracy that keep the evolution in time are tested on the branch `mean-field-truncation-tests` following `TRUNCATION_PLAN.md`, and the projection is set aside for another project (Anthony, 2026-12-27).
