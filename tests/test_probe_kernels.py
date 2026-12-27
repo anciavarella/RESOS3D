@@ -182,3 +182,38 @@ def test_response_with_options():
     ref = a.correlators(2, True, 0.005, 20)["exact"]
     assert np.abs(b.correlators(2, True, 0.005, 20)["exact"] - ref).max() < 1e-11*np.abs(ref).max()
     assert np.abs(c.correlators(2, True, 0.005, 20)["exact"] - ref).max() < 1e-4*np.abs(ref).max()
+
+
+def random_pairs(N, seed=4):
+    """A real density of two nucleons with the symmetries under the exchange of the nucleons and of the two states."""
+    G = np.random.default_rng(seed).normal(size=(N,)*4)
+    G = G + G.transpose(1, 0, 3, 2)
+    return G + G.transpose(2, 3, 0, 1)
+
+
+@pytest.mark.parametrize("name", ["periodic", "no contact", "open"])
+def test_pairs(name):
+    """The contraction with the density of two nucleons and the derivative with it, also in the direct form."""
+    h, V = system(name)
+    N = len(h)
+    theta, Y, rho = random_input(N)
+    G = random_pairs(N)
+    P, Q = Probe(h, V, rho, 2, G), Probe(h, V, rho, 2, G, engine="numba")
+    assert difference(Q.kernels.one_from_three(Y), P.one_from_three(Y)) < 1e-12
+    a, b = P.derivative(theta, Y)
+    c, d = Q.derivative(theta, Y)
+    assert difference(c, a) < 1e-12 and difference(d, b) < 1e-13
+    e = Probe(h, V, rho, 2, G, engine="numba", picture="direct").derivative(theta, Y)[0]
+    assert difference(e - 1j*(h @ theta - theta @ h), a) < 1e-12
+    with pytest.raises(ValueError):
+        Probe(h, V, rho, 2, G*(1 + 1e-3j), engine="numba")
+
+
+def test_pairs_general():
+    """The same without the symmetry of G under the exchange of the two states and for different elements of V."""
+    N, rng = 5, np.random.default_rng(3)
+    V, G = rng.normal(size=(N, N))*(rng.random((N, N)) < 0.5), rng.normal(size=(N,)*4)
+    V, G = V + V.T, G + G.transpose(1, 0, 3, 2)
+    theta, Y, rho = random_input(N)
+    P, Q = (Probe(np.eye(N), V, rho, 2, G, engine=x) for x in ("numpy", "numba"))
+    assert difference(Q.derivative(theta, Y)[0], P.derivative(theta, Y)[0]) < 1e-12

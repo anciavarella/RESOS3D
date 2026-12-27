@@ -79,7 +79,8 @@ def symmetric(N, rng):
     return Y + Y.transpose(1, 0, 3, 2)
 
 
-def test_contraction_of_two_pairs():
+@pytest.mark.parametrize("engine", ["numpy", "numba"])
+def test_contraction_of_two_pairs(engine):
     """The contraction of the terms of rank 3 with the density of two nucleons against the sum over all operators and components for an exact state."""
     box, rng, N, M = OpenBox((3, 1, 1), 2.0, (12.0, -40.0)), np.random.default_rng(1), 3, 12
     X = ExactNucleus(box, 1)
@@ -109,8 +110,8 @@ def test_contraction_of_two_pairs():
             up, down = [q for q in range(3) if q != i], [q for q in range(3) if q != j]
             letters, lower = "abc", "def"
             out += (-1)**(i + j)*np.einsum(f"abcdef,{letters[up[0]]}{letters[up[1]]}{lower[down[0]]}{lower[down[1]]}->{letters[i]}{lower[j]}", T, G, optimize=True)
-    P = Probe(box.h, box.V, X.density(psi), 2, unit.two)
-    value = P.one_from_three(Y)
+    P = Probe(box.h, box.V, X.density(psi), 2, unit.two, engine=engine)
+    value = (P if engine == "numpy" else P.kernels).one_from_three(Y)
     for s in range(4):
         assert np.abs(out[s::4, s::4] - value).max() < 1e-9*np.abs(value).max()
     assert np.abs(out[0::4, 1::4]).max() < 1e-9*np.abs(value).max()

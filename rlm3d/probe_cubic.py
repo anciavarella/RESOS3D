@@ -60,11 +60,9 @@ class Probe:
             raise ValueError("rank has to be 1 or 2")
         if pairs is not None and (rho is None or rank == 1):
             raise ValueError("the density of two nucleons is used only for the rank 2 with a field")
-        if pairs is not None and engine == "numba":
-            raise ValueError("the correlations of two nucleons are not implemented for the engine numba")
-        self.kernels = Kernels(V, rho, COMPONENTS, h if picture == "direct" else None, dtype) if engine == "numba" and rank == 2 else None
+        self.kernels = Kernels(V, rho, COMPONENTS, h if picture == "direct" else None, dtype, pairs) if engine == "numba" and rank == 2 else None
         self.pairs = pairs
-        if pairs is not None:
+        if pairs is not None and self.kernels is None:
             G = pairs
             self.near = np.einsum("xa,laoa->xlo", V, G, optimize=True)           # sum over a of V[x, a] G[l, a, l', a]
             # the interaction of the site x of the third nucleon with the other indices of G

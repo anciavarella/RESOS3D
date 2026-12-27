@@ -12,6 +12,7 @@ Assumptions, which are checked in Kernels except for the last one:
 
 - V and h are real and symmetric.
 - rho is real and symmetric. An imaginary part above 1e-12 is an error, since it is not used.
+- The density G of two nucleons is real, and G[k, l, k', l'] = G[l, k, l', k'].
 - Y[k, l, k', l'] = Y[l, k, l', k']. This is conserved by the evolution, and it is checked only in the tests.
 """
 import numpy as np
@@ -270,10 +271,96 @@ def free_in_place(Y, buffer, u):
         a, b = b, a
 
 
-class Kernels:
-    """The derivative of the rank 2 for fixed V and rho. rho is None if no field is used. If the one-body Hamiltonian h is given, the derivative contains the hopping. dtype is that of Y, and the kernels compute in its precision."""
+@njit(parallel=True, cache=True)
+def two_pairs(Y, G, V, near, v, M, M_turned, own, one, mixed, cross, weight):
+    """The sums of Probe.one_from_three. M is Probe.near, M_turned[l, o, p] = M[p, l, o], and own is defined there.
 
-    def __init__(self, V, rho=None, components=4, h=None, dtype=complex):
+    one[k, o]       the operators that remain belong to the same nucleon, without the diagonal part, for which weight[k, q] contains the sum of Y G for q = k'
+    mixed[k, x]     different nucleons, with the first index k from Y
+    cross[k, x, o]  the terms with the index x from G and o from Y before the sum over k
+
+    The elements of G at the site x are multiplied by the sum of V[x, .] for the sites of their other indices. If x is near one of the two sites that are fixed in the loops, all elements of the matrix contribute, and otherwise only those in
+    the rows and columns near x.
+    """
+    N, z = Y.shape[0], near.shape[1]
+    for k in prange(N):
+        T, acc, C = np.empty((N, 2*N), Y.dtype), np.empty(2*N, Y.dtype), cross[k]
+        one[k], mixed[k], cross[k], weight[k] = 0, 0, 0, 0
+        for l in range(N):
+            A = Y[k, l]
+            for o in range(N):
+                for p in range(N):
+                    T[p, 2*o], T[p, 2*o + 1] = A[o, 2*p], A[o, 2*p + 1]
+            for o in range(N):
+                for p in range(N):
+                    a, b = A[o, 2*p], A[o, 2*p + 1]
+                    x = M[k, l, p] - M[o, l, p] + own[l, p]
+                    one[k, 2*o] += x*a
+                    one[k, 2*o + 1] += x*b
+                    x = M[k, l, o] - M_turned[l, o, p] + own[l, o]
+                    mixed[k, 2*p] += x*a
+                    mixed[k, 2*p + 1] += x*b
+                    x = G[k, l, o, p]
+                    weight[k, 2*o] += x*a
+                    weight[k, 2*o + 1] += x*b
+            # the operator c of the third nucleon at the site x
+            for x in range(N):
+                B, fixed = G[x, l], V[x, l] + V[k, x]
+                acc[:] = 0
+                if V[x, l] != 0 or V[k, x] != 0:
+                    for o in range(N):
+                        c = fixed - V[x, o]
+                        for p in range(N):
+                            y = (c - V[x, p])*B[o, p]
+                            acc[2*p] += y*A[o, 2*p]
+                            acc[2*p + 1] += y*A[o, 2*p + 1]
+                else:
+                    for j in range(z):
+                        o, c = near[x, j], v[x, j]
+                        if c != 0:
+                            for p in range(N):
+                                y = c*B[o, p]
+                                acc[2*p] -= y*A[o, 2*p]
+                                acc[2*p + 1] -= y*A[o, 2*p + 1]
+                            for p in range(N):
+                                y = c*B[p, o]
+                                acc[2*p] -= y*T[o, 2*p]
+                                acc[2*p + 1] -= y*T[o, 2*p + 1]
+                for p in range(N):
+                    mixed[k, 2*x] += acc[2*p]
+                    mixed[k, 2*x + 1] += acc[2*p + 1]
+            # the operator c^dag of the third nucleon at the site x
+            B = G[k, l]
+            for x in range(N):
+                fixed, R = V[x, k] + V[x, l], C[x]
+                if V[x, k] != 0 or V[x, l] != 0:
+                    for p in range(N):
+                        y = (fixed - V[x, p])*B[x, p]
+                        for o in range(2*N):
+                            R[o] += y*T[p, o]
+                else:
+                    for j in range(z):
+                        p = near[x, j]
+                        y = v[x, j]*B[x, p]
+                        if y != 0:
+                            for o in range(2*N):
+                                R[o] -= y*T[p, o]
+                for j in range(z):
+                    o, c = near[x, j], v[x, j]
+                    if c != 0:
+                        for p in range(N):
+                            acc[2*p] = B[x, p]*A[o, 2*p]
+                            acc[2*p + 1] = B[x, p]*A[o, 2*p + 1]
+                        for p in range(N):
+                            R[2*o] -= c*acc[2*p]
+                            R[2*o + 1] -= c*acc[2*p + 1]
+
+
+class Kernels:
+    """The derivative of the rank 2 for fixed V and rho. rho is None if no field is used. If the one-body Hamiltonian h is given, the derivative contains the hopping. dtype is that of Y, and the kernels compute in its precision. pairs is the density G of two
+    nucleons, or None if their correlations are neglected."""
+
+    def __init__(self, V, rho=None, components=4, h=None, dtype=complex, pairs=None):
         if np.iscomplexobj(V) or np.abs(V - V.T).max() > TOLERANCE*max(1, np.abs(V).max()):
             raise ValueError("V has to be real and symmetric")
         if rho is not None and (np.abs(np.imag(rho)).max() > TOLERANCE or np.abs(rho - rho.T).max() > TOLERANCE):
@@ -297,6 +384,15 @@ class Kernels:
             dense = np.zeros((N, N))
             np.add.at(dense, (np.arange(N)[:, None], self.near_h), value)
             self.value_h, self.h, self.commutator = convert(value), convert(dense), convert(dense @ r - r @ dense)
+        self.G = None
+        if pairs is not None:
+            scale = np.abs(pairs).max()
+            if np.abs(np.imag(pairs)).max() > TOLERANCE*scale or np.abs(pairs - pairs.transpose(1, 0, 3, 2)).max() > 1e-10*scale:
+                raise ValueError("the density of two nucleons has to be real and symmetric under the exchange of the nucleons")
+            G, s = np.real(pairs), np.arange(N)
+            M = np.tensordot(V, G[:, s, :, s], axes=(1, 0))                 # sum over a of V[x, a] G[l, a, l', a]
+            own = M[s, s] - M[s, :, s].T
+            self.G, self.M, self.M_turned, self.own = (convert(x) for x in (G, M, M.transpose(1, 2, 0), own))
         self.sums = [np.zeros((N, N, N), self.dtype) for _ in range(4)]
 
     def contraction(self, kernel, Y, *args):
@@ -304,6 +400,15 @@ class Kernels:
         direct, exchange = np.empty((self.N,)*2, Y.dtype), np.empty((self.N,)*2, Y.dtype)
         kernel(real(Y), *args, real(direct), real(exchange))
         return self.components*direct - exchange
+
+    def one_from_three(self, Y):
+        """Probe.one_from_three."""
+        N, s = self.N, np.arange(self.N)
+        one, mixed, weight = (np.empty((N, N), self.dtype) for _ in range(3))
+        cross = np.empty((N, N, N), self.dtype)
+        two_pairs(real(Y), self.G, self.V, self.near, self.v, self.M, self.M_turned, self.own, *map(real, (one, mixed, cross, weight)))
+        one[s, s] += self.V @ (weight.sum(axis=1) - weight.sum(axis=0))
+        return 1j*(one - (mixed + cross.sum(axis=0))/self.components)
 
     def derivative(self, theta, Y, out):
         """The derivative of theta from the interaction, and from the hopping if h is given. That of Y is written into out."""
@@ -321,12 +426,15 @@ class Kernels:
             hopping(real(Y), real(out), self.near_h, self.value_h)
         symmetrize(real(out))
         new = np.zeros_like(theta)
+        share = 0.5 if self.G is None else 1.0          # C z - C^2 z/2, or C z - C^2 z and the contraction with G
         if self.field:
-            new -= self.contraction(contract, Y, real(out), real(theta), V, self.r)/2
+            new -= share*self.contraction(contract, Y, real(out), real(theta), V, self.r)
+        if self.G is not None:
+            new += self.one_from_three(Y)
         if h is None:
             return new
         if self.field:
             # the replacement contains only the terms of rank 3, so that the contraction of the hopping of Y is subtracted
             x = self.contraction(traces, Y, self.r)
-            new += 0.5j*(h @ x - x @ h + self.contraction(traces, Y, self.commutator))
+            new += share*1j*(h @ x - x @ h + self.contraction(traces, Y, self.commutator))
         return new + 1j*(h @ theta - theta @ h)
