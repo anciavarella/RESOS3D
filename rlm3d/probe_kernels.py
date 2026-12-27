@@ -197,6 +197,30 @@ def contract(Y, dY, theta, V, r, direct, exchange):
                 direct[k, 2*q + 1] += t
 
 
+@njit(parallel=True, cache=True)
+def add_scaled(out, A, x, B):
+    """out = A + x B for real views, where out can be A or B. x is an array with one element in the precision of the others."""
+    y = x[0]
+    for k in prange(A.shape[0]):
+        a, b, c = A[k], B[k], out[k]
+        for l in range(a.shape[0]):
+            for q in range(a.shape[1]):
+                for p in range(a.shape[2]):
+                    c[l, q, p] = a[l, q, p] + y*b[l, q, p]
+
+
+def combine(out, A, x, B):
+    add_scaled(real(out), real(A), np.array([x], real(A).dtype), real(B))
+
+
+def free_in_place(Y, buffer, u):
+    """Y -> exp(i h tau) Y exp(-i h tau) for both nucleons with u = exp(-i h tau). The buffer is overwritten."""
+    N, a, b = len(Y), Y, buffer
+    for v in (u.conj(), u.conj(), u, u):        # each product moves the first index to the end, and the result of the fourth one is in Y
+        np.matmul(a.reshape(N, -1).T, v, out=b.reshape(-1, N))
+        a, b = b, a
+
+
 class Kernels:
     """The derivative of the rank 2 for fixed V and rho. rho is None if no field is used."""
 

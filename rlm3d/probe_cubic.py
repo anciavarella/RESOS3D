@@ -21,7 +21,7 @@ engine="numpy" is the default.
 """
 import numpy as np
 
-from .probe_kernels import Kernels
+from .probe_kernels import Kernels, combine, free_in_place
 
 COMPONENTS = 4
 ENGINES = ("numpy", "numba")
@@ -148,7 +148,13 @@ class Probe:
         return theta, Y
 
     def evolve(self, theta, dt, n_steps, every=1):
-        """Generator of (theta, Y) at the times k every dt."""
+        """Generator of (theta, Y) at the times k every dt.
+
+        With the engine numba Y is the array of the state, which is overwritten in the next step. It has to be used or copied before the generator is continued.
+        """
+        if self.kernels is not None:
+            yield from self._evolve_in_place(theta, dt, n_steps, every)
+            return
         e, w = self.levels
         u = (w*np.exp(-1j*e*dt/2)) @ w.conj().T
         x = (theta.astype(complex), np.zeros((self.N,)*4, complex) if self.rank == 2 else None)
@@ -164,6 +170,36 @@ class Probe:
             k3 = self.derivative(*add(y, k2, dt/2))
             k4 = self.derivative(*self.free(*add(y, k3, dt), u))
             x = add(self.free(*add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3), u), k4, dt/6)
+
+    def _evolve_in_place(self, theta, dt, n_steps, every):
+        """The method of evolve with four arrays of N^4 elements, which are the state Y, the sum of the stages, the argument of a stage, and the derivative."""
+        e, w = self.levels
+        u = (w*np.exp(-1j*e*dt/2)) @ w.conj().T
+        free = lambda x: u.conj().T @ x @ u
+        theta = theta.astype(complex)
+        Y, total, stage, D = (np.zeros((self.N,)*4, complex) for _ in range(4))
+        for i in range(n_steps + 1):
+            if i % every == 0:
+                yield theta, Y
+            if i == n_steps:
+                return
+            k1 = free(self.derivative(theta, Y, D)[0])
+            free_in_place(D, stage, u)
+            y = free(theta)
+            free_in_place(Y, stage, u)
+            combine(total, Y, dt/6, D)
+            combine(stage, Y, dt/2, D)
+            k2 = self.derivative(y + dt/2*k1, stage, D)[0]
+            combine(total, total, dt/3, D)
+            combine(stage, Y, dt/2, D)
+            k3 = self.derivative(y + dt/2*k2, stage, D)[0]
+            combine(total, total, dt/3, D)
+            combine(stage, Y, dt, D)
+            free_in_place(stage, Y, u)          # Y is not required after this line and is used as the buffer
+            k4 = self.derivative(free(y + dt*k3), stage, D)[0]
+            free_in_place(total, stage, u)
+            combine(Y, total, dt/6, D)
+            theta = free(y + dt/6*k1 + dt/3*k2 + dt/3*k3) + dt/6*k4
 
 
 # Expectation values in the nucleus ---------------------------------------------------------------------------------------
@@ -190,7 +226,7 @@ class Expectation:
 
     def __call__(self, theta, Y):
         value = np.sum(theta*self.one)
-        return value if Y is None else value + np.sum(Y*self.two)/2
+        return value if Y is None else value + np.dot(Y.ravel(), self.two.ravel())/2
 
 
 def symmetric_state(left, right, X, factor=1.0, two=True):

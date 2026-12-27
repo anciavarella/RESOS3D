@@ -4,7 +4,7 @@ import pytest
 
 from rlm3d.alpha_cubic import potential
 from rlm3d.cubic import CubicParams
-from rlm3d.exact_box import OpenBox
+from rlm3d.exact_box import ExactNucleus, OpenBox
 from rlm3d.probe_cubic import Probe, one_body
 from rlm3d.probe_kernels import neighbors
 
@@ -72,3 +72,25 @@ def test_assumptions():
         Probe(h, V + 1e-3*np.triu(V, 1), rho, engine="numba")
     with pytest.raises(ValueError):
         Probe(h, V, rho, engine="other")
+
+
+@pytest.fixture(scope="module")
+def helium():
+    """Box with 8 sites, the exact state of 4 nucleons, and the connected expectation value of the probe."""
+    box = OpenBox((2, 2, 2), 2.0, (20.0, -15.654))
+    X = ExactNucleus(box, 1)
+    psi = X.ground_state()[1]
+    theta, right, _ = box.probe((0, 0, 1.12))
+    rho = X.density(psi)
+    return box, theta, rho, X.expectation(psi, X.act(X.one_body(right), psi) - 4*np.sum(right*rho)*psi)
+
+
+@pytest.mark.parametrize("field", [False, True])
+def test_evolution(helium, field):
+    """theta and Y of both engines for 60 steps, also if only a part of the times is given."""
+    box, theta, rho, _ = helium
+    a, b = (Probe(box.h, box.V, rho if field else None, engine=x) for x in ("numpy", "numba"))
+    largest = 0
+    for i, (x, y) in enumerate(zip(a.evolve(theta, 0.01, 60, 3), b.evolve(theta, 0.01, 60, 3))):
+        largest = max(largest, np.abs(x[0] - y[0]).max(), np.abs(x[1] - y[1]).max())
+    assert i == 20 and largest < 1e-12*max(1, np.abs(x[1]).max())
