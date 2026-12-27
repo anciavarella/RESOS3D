@@ -16,10 +16,14 @@ The groups of links are applied with a hash table (links="hash", _links) or as a
 truncations. _links removes every contribution to a product below floor times delta before the sum, and _links_block removes the summed coefficient of the product. The recorded results in data/explore_cubic_sparse.csv were computed
 with _links and are not reproduced by _links_block to all digits.
 
+The kernels do not hold the lock of the Python interpreter, and the operators can be distributed over threads (threads > 1). The results are identical, since the density for one operator requires only the rank 1 of the preceding operators
+at the beginning of a stage. The tables of all threads are in the memory at the same time.
+
 The matrix element <0| X_1 ... X_A c^dag ... c^dag |0> is computed by applying X_A, X_{A-1}, ... to the state of the source. After X_A at most R - 1 nucleons have left their modes, and the number of nucleons decreases by one
 with every operator. For A <= 4 at most two nucleons are at arbitrary sites. For larger A the intermediate states contain up to A - 2 nucleons, so that this evaluation is limited to small lattices.
 """
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from numba import njit
@@ -44,7 +48,7 @@ def _place(tab, key):
     return s
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _add(tab, val, n, key, x):
     """Add x to the entry of the key. The table is enlarged if it is filled by more than one half."""
     s = _place(tab, key)
@@ -63,15 +67,15 @@ def _add(tab, val, n, key, x):
     return tab, val, n
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _new(n):
     size = 1024
-    while size < 4*n:
+    while size < 2*n:
         size *= 2
     return np.zeros(size, np.int64), np.zeros(size, np.complex128)
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _collect(tab, val, n, delta, record):
     """The entries with a magnitude of at least delta. record contains the number and the weight of the others."""
     keys, x = np.empty(n, np.int64), np.empty(n, np.complex128)
@@ -129,7 +133,7 @@ def _insert(a, n, v):
     return -1 if (n - q) & 1 else 1
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _links(keys, x, partner, c, s, floor, bits):
     """One group of links. partner contains the site at the other end of the link of each site, or -1."""
     tab, val = _new(len(keys))
@@ -161,7 +165,7 @@ def _links(keys, x, partner, c, s, floor, bits):
     return tab, val, n
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _links_block(keys, x, partner, c, s, floor, bits):
     """The same as _links with a removal of the summed coefficients below floor. Returns the keys and the coefficients.
 
@@ -247,7 +251,7 @@ def _links_block(keys, x, partner, c, s, floor, bits):
     return keys2[:m].copy(), x2[:m].copy()
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _contract(tab, val, n, K, nk, M, nm, x, rho, floor, bits, K2, M2, work, use):
     """Add sum_{n >= 1} (-1)^(n+1) times all sets of n contracted pairs of the product x c^dag_K c_M."""
     # the pair of each c^dag is stored in work, and nm denotes a c^dag without a contraction
@@ -310,7 +314,7 @@ def _contract(tab, val, n, K, nk, M, nm, x, rho, floor, bits, K2, M2, work, use)
     return tab, val, n
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _sites(key, bits, K, M, site, pat):
     """The sites of a product in increasing order and their patterns. Return their number and the rank."""
     r = _decode(key, bits, K, M)
@@ -345,7 +349,7 @@ def _modes(site, pat, n_s, K, M):
     return nk, nm
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _exact_interaction(keys, x, start, pattern, coef, rank, floor, bits):
     """The interaction at all sites with the table of its exponential. Products above the rank do not contribute and are deleted."""
     tab, val = _new(len(keys))
@@ -380,7 +384,7 @@ def _exact_interaction(keys, x, start, pattern, coef, rank, floor, bits):
     return tab, val, n
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _derivative(keys, x, start, pattern, coef, rank, field, rho, floor, bits):
     """The derivative from the interaction. Products of rank + 1 are replaced by their contractions if field is True and deleted otherwise."""
     tab, val = _new(len(keys))
@@ -408,7 +412,7 @@ def _derivative(keys, x, start, pattern, coef, rank, field, rho, floor, bits):
     return tab, val, n
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _sum(keys, x, keys2, x2, h):
     """x + h x2 for two operators."""
     tab, val = _new(len(keys) + len(keys2))
@@ -434,7 +438,7 @@ def _order(pat, n_s):
     return -1 if e & 1 else 1
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _apply(states, y, n_s, keys_m, first, keys_k, x, rank, bits):
     """Apply an operator to a state with n_s nucleons. The terms are sorted by M, and first contains the range of each M in keys_m."""
     tab, val = _new(4*len(states))
@@ -537,9 +541,9 @@ def site_table(p, tau=None):
 
 
 class SparseOperators:
-    """The operators c_{modes[0]}(t), c_{modes[1]}(t), ... with the largest rank and the cutoff delta. links is "hash" or "block" (see above)."""
+    """The operators c_{modes[0]}(t), c_{modes[1]}(t), ... with the largest rank and the cutoff delta. links is "hash" or "block", and threads is the number of threads (see above)."""
 
-    def __init__(self, p, modes, dt, rank=3, field="separate", delta=0.0, floor=0.01, max_terms=None, links="hash"):
+    def __init__(self, p, modes, dt, rank=3, field="separate", delta=0.0, floor=0.01, max_terms=None, links="hash", threads=1):
         if links not in LINKS:
             raise ValueError(f"links has to be one of {LINKS}")
         if rank < 1 or field not in FIELDS:
@@ -551,6 +555,7 @@ class SparseOperators:
         self.ranks = [min(rank, j + 1) for j in range(len(self.modes))]     # larger ranks give zero on the preceding nucleons
         self.use_field = [field == "separate" and j >= rank for j in range(len(self.modes))]
         self.floor, self.links = floor*delta, links
+        self.pool = ThreadPoolExecutor(threads) if threads > 1 else None
         self.exact = [j < rank for j in range(len(self.modes))]
         self.table, self.generator = site_table(p, dt), site_table(p)
         self.partners = self._partners()
@@ -596,22 +601,28 @@ class SparseOperators:
     def _list(table):
         return _collect(*table, 0.0, np.zeros(2))
 
+    def _map(self, f, *items):
+        """The list of f for all operators, computed by the threads."""
+        return list((self.pool.map if self.pool else map)(f, *items))
+
     def _rhs(self, ops):
         """The derivatives of the operators that are truncated. The rank one of the others does not change by the interaction."""
-        rho, out = np.zeros((self.p.n_modes,)*2, complex), []
+        rho, densities = np.zeros((self.p.n_modes,)*2, complex), []
         for j, op in enumerate(ops):
-            if self.exact[j]:
-                out.append(None)
-            else:
-                out.append(self._list(_derivative(*op, *self.generator, self.ranks[j], self.use_field[j], rho, self.floor/self.dt, self.bits)))
+            densities.append(rho)
             if self.field != "vacuum" and j < len(ops) - 1:
                 phi = self._orbital(op)
                 rho = rho + np.outer(phi, phi.conj())
-        return out
+
+        def one(j):
+            if self.exact[j]:
+                return None
+            return self._list(_derivative(*ops[j], *self.generator, self.ranks[j], self.use_field[j], densities[j], self.floor/self.dt, self.bits))
+        return self._map(one, range(len(ops)))
 
     def _interact(self, ops):
         def add(a, b, h):
-            return [x if y is None else self._list(_sum(*x, *y, h)) for x, y in zip(a, b)]
+            return self._map(lambda x, y: x if y is None else self._list(_sum(*x, *y, h)), a, b)
 
         if not all(self.exact):
             h = self.dt
@@ -621,13 +632,12 @@ class SparseOperators:
             k4 = self._rhs(add(ops, k3, h))
             for k, w in ((k1, h/6), (k2, h/3), (k3, h/3), (k4, h/6)):
                 ops = add(ops, k, w)
-        return [self._list(_exact_interaction(*op, *self.table, r, self.floor, self.bits)) if e else op for op, r, e in zip(ops, self.ranks, self.exact)]
+        return self._map(lambda op, r, e: self._list(_exact_interaction(*op, *self.table, r, self.floor, self.bits)) if e else op, ops, self.ranks, self.exact)
 
     def step(self):
-        ops = self._interact([self._kinetic(op, self.partners) for op in self.ops])
+        ops = self._interact(self._map(lambda op: self._kinetic(op, self.partners), self.ops))
         new = []
-        for op in ops:
-            op = self._kinetic(op, self.partners[::-1])
+        for op in self._map(lambda op: self._kinetic(op, self.partners[::-1]), ops):
             use = np.abs(op[1]) >= self.delta
             self.record += [np.sum(~use), np.sum(np.abs(op[1][~use])**2)]
             new.append((op[0][use], op[1][use]))

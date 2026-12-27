@@ -339,3 +339,16 @@ def test_links_as_blocks(L):
         assert len(b) == len(new[0])            # no product is given twice
         assert max(abs(a.get(k, 0) - b.get(k, 0)) for k in a.keys() | b.keys()) < 1e-13
         assert np.sum(np.abs(new[1])**2) == pytest.approx(np.sum(np.abs(x)**2), rel=1e-12)
+
+
+@pytest.mark.parametrize("links", ["hash", "block"])
+def test_threads(links):
+    """The operators, the record, and the correlator are identical with 1 and 4 threads."""
+    p = lattice_params(4.0, 2)
+    modes = next(iter(product_source(p, point_nucleons(4), False)))
+    X, Y = (SparseOperators(p, modes[::-1], 0.01, 3, "separate", 1e-4, 0.1, links=links, threads=n) for n in (1, 4))
+    for _ in range(4):
+        X.step()
+        Y.step()
+        assert X.vacuum_element(modes) == Y.vacuum_element(modes)
+    assert np.array_equal(X.record, Y.record) and all(np.array_equal(a, b) for x, y in zip(X.ops, Y.ops) for a, b in zip(x, y))
