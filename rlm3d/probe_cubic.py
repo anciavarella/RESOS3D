@@ -18,30 +18,47 @@ The commutator of V with Y has terms of rank 3 with one contraction, i [V(1, 3) 
 
 With engine="numba" the derivative of the rank 2 is computed by the kernels of probe_kernels.py, which use only the nonzero elements of V. The equations are the same. Because of the compilation this is slower for 8 or 12 sites, so that
 engine="numpy" is the default.
+
+With picture="direct" the hopping is a part of the derivative, and no operation of order N^5 remains. The step is then limited by the largest frequency of the evolution (Probe.largest_frequency), and the error of the step differs from that
+of the interaction picture, which is the default. The integrators of the direct form are
+
+- rk4, the Runge-Kutta method of fourth order, with four arrays of N^4 elements,
+- ck45, the scheme of fourth order with five stages of Carpenter and Kennedy (NASA TM 109112), with three arrays.
 """
 import numpy as np
 
 from .probe_kernels import Kernels, combine, free_in_place
 
 COMPONENTS = 4
-ENGINES = ("numpy", "numba")
+ENGINES, PICTURES = ("numpy", "numba"), ("interaction", "direct")
+# coefficients of ck45, and the largest product of the step and a real frequency for which the integrators are stable
+CK_A = (0.0, -567301805773/1357537059087, -2404267990393/2016746695238, -3550918686646/2091501179385, -1275806237668/842570457699)
+CK_B = (1432997174477/9575080441755, 5161836677717/13612068292357, 1720146321549/2090206949498, 3134564353537/4481467310338, 2277821191437/14882151754819)
+STABLE = dict(rk4=2.828, ck45=3.34)
 
 
 class Probe:
-    def __init__(self, h, V, rho=None, rank=2, pairs=None, engine="numpy"):
+    def __init__(self, h, V, rho=None, rank=2, pairs=None, engine="numpy", picture="interaction", scheme="rk4"):
         """h is the one-body Hamiltonian for the sites, rho is None if no field is used, and pairs is the density G of two nucleons or None if their correlations are neglected.
 
-        engine is "numpy" or "numba" and has no effect for the rank 1.
+        engine is "numpy" or "numba". picture is "interaction" or "direct", which requires the engine numba, and scheme is the integrator of the direct form. The three have no effect for the rank 1.
         """
         if engine not in ENGINES:
             raise ValueError(f"engine has to be one of {ENGINES}")
+        if picture not in PICTURES or scheme not in STABLE:
+            raise ValueError(f"picture has to be one of {PICTURES}, and scheme one of {tuple(STABLE)}")
+        if picture == "direct" and engine != "numba":
+            raise ValueError("the direct form requires the engine numba")
+        if picture == "interaction" and scheme != "rk4":
+            raise ValueError("the interaction picture is integrated with rk4")
+        self.picture, self.scheme = picture, scheme
         if rank not in (1, 2):
             raise ValueError("rank has to be 1 or 2")
         if pairs is not None and (rho is None or rank == 1):
             raise ValueError("the density of two nucleons is used only for the rank 2 with a field")
         if pairs is not None and engine == "numba":
             raise ValueError("the correlations of two nucleons are not implemented for the engine numba")
-        self.kernels = Kernels(V, rho, COMPONENTS) if engine == "numba" and rank == 2 else None
+        self.kernels = Kernels(V, rho, COMPONENTS, h if picture == "direct" else None) if engine == "numba" and rank == 2 else None
         self.pairs = pairs
         if pairs is not None:
             G = pairs
@@ -120,7 +137,7 @@ class Probe:
         return 1j*(out - x/COMPONENTS)
 
     def derivative(self, theta, Y, out=None):
-        """The derivative from the interaction. With the engine numba that of Y is written into out if this array is given."""
+        """The derivative from the interaction, and in the direct form also that from the hopping. With the engine numba that of Y is written into out if this array is given."""
         if self.rank == 1:
             return (np.zeros_like(theta) if self.rho is None else self.field_one(theta)), None
         if self.kernels is not None:
@@ -153,7 +170,7 @@ class Probe:
         With the engine numba Y is the array of the state, which is overwritten in the next step. It has to be used or copied before the generator is continued.
         """
         if self.kernels is not None:
-            yield from self._evolve_in_place(theta, dt, n_steps, every)
+            yield from (self._evolve_direct if self.picture == "direct" else self._evolve_in_place)(theta, dt, n_steps, every)
             return
         e, w = self.levels
         u = (w*np.exp(-1j*e*dt/2)) @ w.conj().T
@@ -200,6 +217,43 @@ class Probe:
             free_in_place(total, stage, u)
             combine(Y, total, dt/6, D)
             theta = free(y + dt/6*k1 + dt/3*k2 + dt/3*k3) + dt/6*k4
+
+    def largest_frequency(self):
+        """Estimate of the largest frequency of the derivative in MeV, which is the sum of the largest differences for the four indices of Y of the energies of h, of V, and of the field at the sites. The exchange terms are not included."""
+        spread = 2*np.ptp(self.levels[0]) + np.ptp(self.V)
+        return float(spread + (0 if self.rho is None else 2*COMPONENTS*np.ptp(self.n)))
+
+    def _evolve_direct(self, theta, dt, n_steps, every):
+        """The evolution with the hopping in the derivative. An error is raised if the step is above the limit of the integrator."""
+        limit = STABLE[self.scheme]/self.largest_frequency()
+        if abs(dt) > limit:
+            raise ValueError(f"the step {dt:g} is above the limit {limit:.4g} MeV^-1 of the scheme {self.scheme} for the largest frequency {self.largest_frequency():.0f} MeV")
+        theta = theta.astype(complex)
+        Y, total, D = (np.zeros((self.N,)*4, complex) for _ in range(3))
+        stage = np.empty_like(Y) if self.scheme == "rk4" else None
+        change = np.zeros_like(theta)
+        for i in range(n_steps + 1):
+            if i % every == 0:
+                yield theta, Y
+            if i == n_steps:
+                return
+            if self.scheme == "ck45":
+                for a, b in zip(CK_A, CK_B):            # total is a total + dt D, and the state is increased by b total
+                    k = self.derivative(theta, Y, D)[0]
+                    combine(total, total, dt, D, a)
+                    change = a*change + dt*k
+                    combine(Y, Y, b, total)
+                    theta = theta + b*change
+                continue
+            k = self.derivative(theta, Y, D)[0]
+            combine(total, Y, dt/6, D)
+            new = theta + dt/6*k
+            for part, weight in ((dt/2, dt/3), (dt/2, dt/3), (dt, dt/6)):
+                combine(stage, Y, part, D)
+                k = self.derivative(theta + part*k, stage, D)[0]
+                combine(total, total, weight, D)
+                new = new + weight*k
+            theta, Y, total = new, total, Y
 
 
 # Expectation values in the nucleus ---------------------------------------------------------------------------------------

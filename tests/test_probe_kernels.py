@@ -5,8 +5,8 @@ import pytest
 from rlm3d.alpha_cubic import potential
 from rlm3d.cubic import CubicParams
 from rlm3d.exact_box import ExactNucleus, OpenBox
-from rlm3d.probe_cubic import Probe, one_body
-from rlm3d.probe_kernels import neighbors
+from rlm3d.probe_cubic import CK_A, CK_B, STABLE, Probe, one_body
+from rlm3d.probe_kernels import HOPPING, neighbors
 
 
 def system(name):
@@ -94,3 +94,63 @@ def test_evolution(helium, field):
     for i, (x, y) in enumerate(zip(a.evolve(theta, 0.01, 60, 3), b.evolve(theta, 0.01, 60, 3))):
         largest = max(largest, np.abs(x[0] - y[0]).max(), np.abs(x[1] - y[1]).max())
     assert i == 20 and largest < 1e-12*max(1, np.abs(x[1]).max())
+
+
+@pytest.mark.parametrize("name", ["periodic", "no contact"])
+@pytest.mark.parametrize("field", [False, True])
+def test_hopping(name, field):
+    """The derivative of the direct form against that of the interaction and the commutator with h."""
+    h, V = system(name)
+    N = len(h)
+    if name != "periodic":
+        h = h + np.diag(np.random.default_rng(2).normal(size=N))
+    theta, Y, rho = random_input(N)
+    rho = rho if field else None
+    a, b = Probe(h, V, rho).derivative(theta, Y)
+    a = a + 1j*(h @ theta - theta @ h)
+    b = b + 1j*(np.einsum("ka,alqp->klqp", h, Y, optimize=True) + np.einsum("la,kaqp->klqp", h, Y, optimize=True)
+                - np.einsum("klap,aq->klqp", Y, h, optimize=True) - np.einsum("klqa,ap->klqp", Y, h, optimize=True))
+    c, d = Probe(h, V, rho, engine="numba", picture="direct").derivative(theta, Y)
+    assert difference(c, a) < 1e-12 and difference(d, b) < 1e-12
+
+
+def test_sparse_h():
+    """The elements of h above the threshold are those of the stencil, and the others are errors of rounding."""
+    for L in (3, 4):
+        p = CubicParams(2.0, L, 0.0, 0.0)
+        h, (index, value) = one_body(p), neighbors(one_body(p), HOPPING)
+        dense = np.zeros_like(h)
+        np.add.at(dense, (np.arange(L**3)[:, None], index), value)
+        assert index.shape[1] == 7 and np.abs(dense - h).max() < 1e-12
+        assert np.allclose(value[:, 0], 6*p.hopping) and np.allclose(value[:, 1:], -p.hopping)
+
+
+def test_direct_form(helium):
+    """The correlator of both integrators against the interaction picture with a smaller step. The error is of fourth order."""
+    box, theta, rho, ex = helium
+    C = lambda dt, **x: np.array([ex(*y) for y in Probe(box.h, box.V, rho, engine="numba", **x).evolve(theta, dt, round(0.6/dt), round(0.02/dt))])
+    ref = C(0.0025)
+    for scheme in STABLE:
+        a, b = (np.abs(C(dt, picture="direct", scheme=scheme) - ref).max()/abs(ref[0]) for dt in (0.01, 0.005))
+        assert a < 1e-2 and b < a/12, (scheme, a, b)
+
+
+def test_stability():
+    """The limits of the integrators for a real frequency, and the error for a larger step."""
+    def growth(scheme, x):
+        y, change = 1, 0
+        if scheme == "rk4":
+            return abs(1 + 1j*x - x**2/2 - 1j*x**3/6 + x**4/24)
+        for a, b in zip(CK_A, CK_B):
+            change = a*change + 1j*x*y
+            y = y + b*change
+        return abs(y)
+    for scheme, limit in STABLE.items():
+        assert max(growth(scheme, x) for x in np.linspace(0, limit, 500)) < 1 + 1e-9 and growth(scheme, 1.01*limit) > 1.001
+    h, V = system("open")
+    P = Probe(h, V, random_input(8)[2], engine="numba", picture="direct")
+    with pytest.raises(ValueError):
+        next(P.evolve(np.eye(8), 1.01*STABLE["rk4"]/P.largest_frequency(), 1))
+    for bad in (dict(picture="direct"), dict(engine="numba", scheme="ck45"), dict(engine="numba", picture="other")):
+        with pytest.raises(ValueError):
+            Probe(h, V, **bad)
