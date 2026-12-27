@@ -12,7 +12,7 @@ nucleon in each cluster and the fields "vacuum" and "separate", and the evolutio
 Products with a coefficient below delta are deleted at the end of every step, and contributions
 below floor times delta are not added within a step. For delta = 0 both are switched off.
 
-The groups of links are applied with a hash table (links="hash", _links) or as a map of blocks with a sort (links="block", _links_block), which is faster. For floor = 0 the two forms are equal. For floor > 0 they are different
+The groups of links are applied with a hash table (links="hash", _links) or as a map of blocks with a sort (links="block", _links_block), which is faster and is the default. For floor = 0 the two forms are equal. For floor > 0 they are different
 truncations. _links removes every contribution to a product below floor times delta before the sum, and _links_block removes the summed coefficient of the product. The recorded results in data/explore_cubic_sparse.csv were computed
 with _links and are not reproduced by _links_block to all digits.
 
@@ -543,7 +543,7 @@ def site_table(p, tau=None):
 class SparseOperators:
     """The operators c_{modes[0]}(t), c_{modes[1]}(t), ... with the largest rank and the cutoff delta. links is "hash" or "block", and threads is the number of threads (see above)."""
 
-    def __init__(self, p, modes, dt, rank=3, field="separate", delta=0.0, floor=0.01, max_terms=None, links="hash", threads=1):
+    def __init__(self, p, modes, dt, rank=3, field="separate", delta=0.0, floor=0.01, max_terms=None, links="block", threads=1):
         if links not in LINKS:
             raise ValueError(f"links has to be one of {LINKS}")
         if rank < 1 or field not in FIELDS:

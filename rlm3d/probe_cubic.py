@@ -17,7 +17,7 @@ of z for the rank 1 contains one contraction and does not depend on lambda, exce
 The commutator of V with Y has terms of rank 3 with one contraction, i [V(1, 3) + V(2, 3), Y(1, 2)] for a third nucleon. All contractions with rho are products of rho with one index of Y or traces, and the cost is N^5.
 
 With engine="numba" the derivative of the rank 2 is computed by the kernels of probe_kernels.py, which use only the nonzero elements of V. The equations are the same. Because of the compilation this is slower for 8 or 12 sites, so that
-engine="numpy" is the default.
+engine="auto", the default, uses the kernels for 27 or more sites and numpy for smaller systems.
 
 With picture="direct" the hopping is a part of the derivative, and no operation of order N^5 remains. The step is then limited by the largest frequency of the evolution (Probe.largest_frequency), and the error of the step differs from that
 of the interaction picture, which is the default. The integrators of the direct form are
@@ -30,7 +30,8 @@ import numpy as np
 from .probe_kernels import Kernels, combine, free_in_place
 
 COMPONENTS = 4
-ENGINES, PICTURES = ("numpy", "numba"), ("interaction", "direct")
+ENGINES, PICTURES = ("auto", "numpy", "numba"), ("interaction", "direct")
+NUMBA_SITES = 27            # smallest number of sites for which the engine auto uses the kernels
 # coefficients of ck45, and the largest product of the step and a real frequency for which the integrators are stable
 CK_A = (0.0, -567301805773/1357537059087, -2404267990393/2016746695238, -3550918686646/2091501179385, -1275806237668/842570457699)
 CK_B = (1432997174477/9575080441755, 5161836677717/13612068292357, 1720146321549/2090206949498, 3134564353537/4481467310338, 2277821191437/14882151754819)
@@ -38,21 +39,24 @@ STABLE = dict(rk4=2.828, ck45=3.34)
 
 
 class Probe:
-    def __init__(self, h, V, rho=None, rank=2, pairs=None, engine="numpy", picture="interaction", scheme="rk4", dtype=complex):
+    def __init__(self, h, V, rho=None, rank=2, pairs=None, engine="auto", picture="interaction", scheme="rk4", dtype=complex):
         """h is the one-body Hamiltonian for the sites, rho is None if no field is used, and pairs is the density G of two nucleons or None if their correlations are neglected.
 
-        engine is "numpy" or "numba". picture is "interaction" or "direct", which requires the engine numba, and scheme is the integrator of the direct form.
+        engine is "numpy", "numba", or "auto", which is numba for at least NUMBA_SITES sites and for the options that require it, and numpy otherwise. picture is "interaction" or "direct", which requires the engine numba, and scheme is the integrator of the direct form.
         dtype is complex or np.complex64, which requires the engine numba. The four have no effect for the rank 1. The difference to the result in double precision has to be determined for every size.
         """
         if engine not in ENGINES:
             raise ValueError(f"engine has to be one of {ENGINES}")
         if picture not in PICTURES or scheme not in STABLE:
             raise ValueError(f"picture has to be one of {PICTURES}, and scheme one of {tuple(STABLE)}")
+        dtype = np.dtype(dtype)
+        if engine == "auto":
+            engine = "numba" if len(h) >= NUMBA_SITES or picture == "direct" or dtype == np.complex64 else "numpy"
+        self.engine = engine
         if picture == "direct" and engine != "numba":
             raise ValueError("the direct form requires the engine numba")
         if picture == "interaction" and scheme != "rk4":
             raise ValueError("the interaction picture is integrated with rk4")
-        dtype = np.dtype(dtype)
         if dtype not in (np.dtype(np.complex128), np.dtype(np.complex64)) or (dtype == np.complex64 and rank == 2 and engine != "numba"):
             raise ValueError("dtype has to be complex128, or complex64 with the engine numba")
         self.picture, self.scheme, self.dtype = picture, scheme, dtype

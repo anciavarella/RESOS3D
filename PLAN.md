@@ -68,7 +68,7 @@ The following work was not done as a numbered stage. Each item has its own secti
 - RESOS estimator for two deuterons on the cubic lattice with exact correlators (2026-12-26). Completed. The scattering length is not determined for `epsilon >= 1 MeV` in boxes of up to 24 fm.
 - Density response of a model of helium-4 from the evolution of the probe (2026-12-26 and 2026-12-27). Completed, with an approximate state, a rule for the last time, and sampled densities.
 - Response of 4 to 16 nucleons in small boxes, without and with the correlations of two nucleons (2026-12-27). Completed. The next step is open.
-- Speed and memory of the engines on the cubic lattice (2026-12-27). All items of `SPEED_PLAN.md` are completed on the branch `cubic-engines-speed-and-memory`. The new forms are options, and Anthony decides on the defaults
+- Speed and memory of the engines on the cubic lattice (2026-12-27). All items of `SPEED_PLAN.md` are completed on the branch `cubic-engines-speed-and-memory`. Anthony settled the defaults
   (section "Speed and memory of the engines on the cubic lattice").
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -3385,7 +3385,7 @@ An index by site and the translations give no gain (4 percent of the products).
 
 ## Speed and memory of the engines on the cubic lattice (2026-12-27)
 
-The items A1 to A5 and B1 to B4 of `SPEED_PLAN.md` were implemented in its order. Every new form is an option, and the defaults are not changed. The timings were measured in a cloud session with 4 cores and 15 GB with 2 threads. They are
+The items A1 to A5 and B1 to B4 of `SPEED_PLAN.md` were implemented in its order. Every new form was added as an option. The timings were measured in a cloud session with 4 cores and 15 GB with 2 threads. They are
 in `data/explore_speed_probe.csv`, `data/explore_speed_sparse.csv`, and `data/explore_speed_sparse_rank2.csv` (`scripts/benchmark_probe.py` and `scripts/benchmark_sparse.py`). `fastmath` is not used, since its gain was below 20 percent for every kernel of the probe (no change of the complete derivative, and 5 to 8 percent for the hopping and `one_from_three`).
 
 ### Evolution of the probe
@@ -3505,12 +3505,14 @@ At `L = 5` the sparse form requires 1.4 s for a step, in comparison with 5.8 s, 
 
 **Tests.** All 601 tests pass in the cloud session.
 
-### Decisions for Anthony
+### Decisions on the options (Anthony, 2026-12-27)
 
-- Whether `engine="numba"` becomes the default for `N` above a threshold. It is faster by a factor of 3 already at `L = 3` without the time of the compilation (about 10 s in the first run).
-- Whether the direct form replaces the interaction picture at `a = 2 fm`.
-- Whether the block form becomes the default. It changes the meaning of `floor`, and the recorded results are then not reproduced to all digits.
-- Whether `complex64` is used for `L >= 5`.
+The defaults in the tables above are those before these decisions.
+
+- The engine numba is the default of `Probe` for 27 or more sites (`engine="auto"`), and numpy is used for smaller systems. The two agree to errors of rounding.
+- The block form of the links is the default of `SparseOperators`. The results in `data/explore_cubic_sparse.csv` were computed with the hash form and are reproduced to all digits only with `links="hash"`. New rows are written to `data/explore_cubic_sparse_links.csv`.
+- The direct form remains an option at `a = 2 fm`, and the interaction picture is the default.
+- `complex64` remains an option and is not used for results at `L >= 5` until its accuracy is measured at this size. The comparison with `complex128` requires more than 15 GB of memory and was not done.
 
 ## After the milestone (not planned in detail)
 

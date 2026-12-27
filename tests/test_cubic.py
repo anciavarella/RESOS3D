@@ -347,6 +347,7 @@ def test_threads(links):
     p = lattice_params(4.0, 2)
     modes = next(iter(product_source(p, point_nucleons(4), False)))
     X, Y = (SparseOperators(p, modes[::-1], 0.01, 3, "separate", 1e-4, 0.1, links=links, threads=n) for n in (1, 4))
+    assert SparseOperators(p, modes[::-1], 0.01).links == "block"
     for _ in range(4):
         X.step()
         Y.step()

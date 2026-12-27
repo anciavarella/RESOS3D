@@ -9,7 +9,7 @@
 The potential is fitted to -28.3 MeV for the nucleus at L = 4 and to a pair with the binding energy 0.4 MeV. The momentum of the probe is 2 pi/(L a) (QX, QY, QZ). The correlators are saved in data/explore_response_*.npz, and the
 errors are appended to data/explore_response.csv. Runs that are in the file are skipped.
 
---engine, --picture, and --dtype are the arguments of Probe for the rank 2 (numba, direct, and complex64 in place of numpy, interaction, and complex128). If one of them is not the default, the names of the npz files contain them, and the rows
+--engine, --picture, and --dtype are the arguments of Probe for the rank 2 (the defaults are auto, i.e. numba for 27 or more sites, interaction, and complex128). If one of them is not the default, the names of the npz files contain them, and the rows
 are appended to files with the additional name _options, which contain the three in additional columns.
 
 form     rank and field of the probe: 1:none is the free evolution of the struck nucleon, 1:field the mean field alone, 2:none the exact evolution of two nucleons without the others, and 2:field both. cut is the exact correlator that is set to
@@ -48,7 +48,7 @@ FILE = ROOT/"data/explore_response.csv"
 W = np.arange(0, 80.1, 1.0)
 TIMES = (0.1, 0.2, 0.3, 0.4, 0.6)
 AVERAGES = (5, 10, 20)
-DEFAULTS = dict(engine="numpy", picture="interaction", dtype="complex128")
+DEFAULTS = dict(engine="auto", picture="interaction", dtype="complex128")
 
 
 def nucleus(args):

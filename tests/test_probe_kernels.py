@@ -44,7 +44,7 @@ def test_derivative(name, field):
     h, V = system(name)
     theta, Y, rho = random_input(len(h))
     rho = rho if field else None
-    a, b = Probe(h, V, rho).derivative(theta, Y)
+    a, b = Probe(h, V, rho, engine="numpy").derivative(theta, Y)
     out = np.full_like(Y, np.nan)
     c, d = Probe(h, V, rho, engine="numba").derivative(theta, Y, out)
     assert d is out and difference(d, b) < 1e-13
@@ -57,7 +57,7 @@ def test_a_general_potential():
     V = rng.normal(size=(N, N))*(rng.random((N, N)) < 0.6)
     V, h = V + V.T, np.eye(N)
     theta, Y, rho = random_input(N)
-    for x, y in zip(Probe(h, V, rho, engine="numba").derivative(theta, Y), Probe(h, V, rho).derivative(theta, Y)):
+    for x, y in zip(Probe(h, V, rho, engine="numba").derivative(theta, Y), Probe(h, V, rho, engine="numpy").derivative(theta, Y)):
         assert difference(x, y) < 1e-13
 
 
@@ -106,7 +106,7 @@ def test_hopping(name, field):
         h = h + np.diag(np.random.default_rng(2).normal(size=N))
     theta, Y, rho = random_input(N)
     rho = rho if field else None
-    a, b = Probe(h, V, rho).derivative(theta, Y)
+    a, b = Probe(h, V, rho, engine="numpy").derivative(theta, Y)
     a = a + 1j*(h @ theta - theta @ h)
     b = b + 1j*(np.einsum("ka,alqp->klqp", h, Y, optimize=True) + np.einsum("la,kaqp->klqp", h, Y, optimize=True)
                 - np.einsum("klap,aq->klqp", Y, h, optimize=True) - np.einsum("klqa,ap->klqp", Y, h, optimize=True))
@@ -151,7 +151,7 @@ def test_stability():
     P = Probe(h, V, random_input(8)[2], engine="numba", picture="direct")
     with pytest.raises(ValueError):
         next(P.evolve(np.eye(8), 1.01*STABLE["rk4"]/P.largest_frequency(), 1))
-    for bad in (dict(picture="direct"), dict(engine="numba", scheme="ck45"), dict(engine="numba", picture="other")):
+    for bad in (dict(engine="numpy", picture="direct"), dict(engine="numba", scheme="ck45"), dict(engine="numba", picture="other")):
         with pytest.raises(ValueError):
             Probe(h, V, **bad)
 
@@ -170,7 +170,7 @@ def test_single_precision(helium, options):
         C.append(np.array(c))
     assert 0 < np.abs(C[1] - C[0]).max() < 1e-4*abs(C[0][0])
     with pytest.raises(ValueError):
-        Probe(box.h, box.V, rho, dtype=np.complex64)
+        Probe(box.h, box.V, rho, engine="numpy", dtype=np.complex64)
 
 
 def test_response_with_options():
@@ -198,7 +198,7 @@ def test_pairs(name):
     N = len(h)
     theta, Y, rho = random_input(N)
     G = random_pairs(N)
-    P, Q = Probe(h, V, rho, 2, G), Probe(h, V, rho, 2, G, engine="numba")
+    P, Q = Probe(h, V, rho, 2, G, engine="numpy"), Probe(h, V, rho, 2, G, engine="numba")
     assert difference(Q.kernels.one_from_three(Y), P.one_from_three(Y)) < 1e-12
     a, b = P.derivative(theta, Y)
     c, d = Q.derivative(theta, Y)
@@ -217,3 +217,11 @@ def test_pairs_general():
     theta, Y, rho = random_input(N)
     P, Q = (Probe(np.eye(N), V, rho, 2, G, engine=x) for x in ("numpy", "numba"))
     assert difference(Q.derivative(theta, Y)[0], P.derivative(theta, Y)[0]) < 1e-12
+
+
+def test_default_engine():
+    """The kernels are the default for 27 or more sites and for the options that require them, and they are not used for the rank 1."""
+    small, large = system("open"), system("periodic")
+    assert Probe(*small).kernels is None and Probe(*large).kernels is not None and Probe(*large, engine="numpy").kernels is None
+    assert Probe(*small, picture="direct").kernels is not None and Probe(*small, dtype=np.complex64).kernels is not None
+    assert Probe(*large, rank=1).kernels is None

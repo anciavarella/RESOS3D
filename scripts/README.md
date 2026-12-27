@@ -117,7 +117,7 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
   - `rows L SOURCE` replaces removed Majorana monomials.
   - `separate L A` evolves the operators `c(t)` separately with the state of `A` nucleons.
   - `operators L A` does this up to weight 3 without this state (`rlm3d/separate_cubic.py`).
-  - `sparse L A` does this for weight 5 with a cutoff `delta` of the coefficients (`rlm3d/separate_sparse.py`). With `--links hash` or `--links block` the form of the group of links is given, and the rows are appended to `data/explore_cubic_sparse_links.csv`.
+  - `sparse L A` does this for weight 5 with a cutoff `delta` of the coefficients (`rlm3d/separate_sparse.py`). The form of the group of links is given with `--links` (`block` is the default), and the rows are appended to `data/explore_cubic_sparse_links.csv`. The earlier results with `hash` are in `data/explore_cubic_sparse.csv`.
   - `propagate L` evolves the pair with total momentum zero (`rlm3d/prop_cubic.py`) and computes the phase shift.
   - `phase L` computes the exact phase shifts of the pair.
 - `python scripts/scan_time_window.py PART` with `nn A_FM L` or `nd [--a A] [--wall W] [--eps E ...]` applies the RESOS estimator to exact correlators that are known up to a time `T` with `epsilon` changed with `T`, and appends to `data/explore_time_window_nn.csv` or `data/explore_time_window_nd.csv` (1 to 6 minutes). The part `summary` prints both files.
@@ -128,11 +128,11 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
 ## Density response on the cubic lattice (exploratory, 2026-12-26 and 2026-12-27)
 
 - `python scripts/measure_response.py PART A_FM L --q QX QY QZ [options]` computes the density response of a model of helium-4 from the evolution of the probe (`rlm3d/probe_cubic.py`) and compares it with the exact response. The forms are given with `--forms RANK:FIELD ...`. The parts are the following.
-  - `run` uses the exact state and appends to `data/explore_response.csv` (less than a minute for rank 1, and 3 minutes without and 14 minutes with the field for rank 2 at `L = 4`).
+  - `run` uses the exact state and appends to `data/explore_response.csv` (less than a minute for rank 1, and 3 minutes without and 5 minutes with the field for rank 2 at `L = 4`).
   - `approximate` uses an approximate state of the nucleus and a rule for the last time and appends to `data/explore_response_approximate.csv`.
   - `sampled` with `[--samples N ...] [--batches B]` uses densities from sampled positions (`rlm3d/sampled_cubic.py`) and appends to `data/explore_response_sampled.csv` (about 25 minutes at `L = 4`).
   - `exact` prints the exact strengths, and `summary` prints the file of `run`.
-  - `--engine numba`, `--picture direct`, and `--dtype complex64` select the faster forms of the evolution for rank 2 (1.5 to 4.5 minutes with the field at `L = 4`). The names of the data files then contain these options, and the rows are appended to `data/explore_response_options.csv` or, for the other parts, to the file with the additional name `_options`.
+  - the engine numba is the default for 27 or more sites, and `--picture direct` and `--dtype complex64` select faster forms of the evolution for rank 2 (1.5 to 3 minutes with the field at `L = 4`). For options that are not the defaults (also `--engine numpy`) the names of the data files contain these options, and the rows are appended to `data/explore_response_options.csv` or, for the other parts, to the file with the additional name `_options`.
 - `python scripts/plot_response.py` draws the figure of the response and does not overwrite an existing file.
 - `python scripts/check_binding.py` computes upper bounds of the energies of 4, 8, and 16 nucleons for the interaction of the model of helium-4 and appends to `data/explore_binding.csv`.
 - `python scripts/measure_nucleon_number.py run NX NY NZ A [--g G_0 G_1] [--states STATE ...] [--forms FORM ...]` compares the density response of 4 to 16 nucleons from the evolution of the probe with the exact one in small open boxes (`rlm3d/exact_box.py`) and appends to `data/explore_nucleon_number.csv` (seconds for 4 nucleons, and 5 to 10 minutes and 5 GB of memory for 16).
