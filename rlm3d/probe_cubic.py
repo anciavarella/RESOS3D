@@ -10,6 +10,10 @@ The removal is that of separate_field.py for an operator with equal numbers of c
 contracts one pair of c^dag and c. For rank 1 this is C z, and for rank 2 it is C z - C^2 z/2. Without the field the removed terms are deleted. The rank 1 without a field is the free evolution of the struck nucleon, and the
 rank 2 without a field is the exact evolution of two nucleons in the absence of the others. In contrast to the operators c(t), Theta(t) acts on the nucleus at the time zero, so that rho does not depend on the time.
 
+The factor C^2 z/2 contains products of rho for two nucleons of the nucleus. With the density of two nucleons, G[k, l, k', l'] = sum over s and s' of <c^dag_k c^dag_l c_l' c_k'>, the correlated part lambda (G without the products of rho) is
+included, and z is replaced by C z - C^2 z/2 + Lambda z, where Lambda contracts two pairs with lambda. Since the contraction of two pairs with G is C^2 z/2 + Lambda z, the term of rank 1 is this contraction minus C^2 z. The replacement
+of z for the rank 1 contains one contraction and does not depend on lambda, except for a constant. The components are assumed to be equivalent (a state that is a singlet of SU(4)).
+
 The commutator of V with Y has terms of rank 3 with one contraction, i [V(1, 3) + V(2, 3), Y(1, 2)] for a third nucleon. All contractions with rho are products of rho with one index of Y or traces, and the cost is N^5.
 """
 import numpy as np
@@ -18,10 +22,19 @@ COMPONENTS = 4
 
 
 class Probe:
-    def __init__(self, h, V, rho=None, rank=2):
-        """h is the one-body Hamiltonian for the sites, and rho is None if no field is used."""
+    def __init__(self, h, V, rho=None, rank=2, pairs=None):
+        """h is the one-body Hamiltonian for the sites, rho is None if no field is used, and pairs is the density G of two nucleons or None if their correlations are neglected."""
         if rank not in (1, 2):
             raise ValueError("rank has to be 1 or 2")
+        if pairs is not None and (rho is None or rank == 1):
+            raise ValueError("the density of two nucleons is used only for the rank 2 with a field")
+        self.pairs = pairs
+        if pairs is not None:
+            G = pairs
+            self.near = np.einsum("xa,laoa->xlo", V, G, optimize=True)           # sum over a of V[x, a] G[l, a, l', a]
+            # the interaction of the site x of the third nucleon with the other indices of G
+            self.right = G*(V[:, :, None, None] - V[:, None, :, None] - V[:, None, None, :])                                    # [x, l, k', l']
+            self.left = G.transpose(2, 0, 1, 3)*(V[:, :, None, None] + V[:, None, :, None] - V[:, None, None, :])               # [x, k, l, l']
         self.h, self.V, self.rho, self.rank, self.N = h, V, rho, rank, len(h)
         self.levels = np.linalg.eigh(h)
         if rho is not None:
@@ -71,6 +84,27 @@ class Probe:
         M = left.sum(axis=0)
         return X - 1j*(np.einsum("ax,alp->xlp", V, left - right, optimize=True) + M[None]*(V[:, :, None] - V[:, None, :]))
 
+    def one_from_three(self, Y):
+        """The contraction of two pairs of the terms of rank 3 in i [V, Y] with the density G of two nucleons.
+
+        The operators c^dag and c that remain belong to the same nucleon (factor 1) or to different nucleons (factor -1/4, since only one component of the first pair contributes).
+        """
+        V, G, M, N, s = self.V, self.pairs, self.near, self.N, np.arange(self.N)
+        own = M[s, s] - M[s, :, s].T                                                        # [l, l'], the third nucleon and the contracted one
+        flat = lambda A: A.reshape(N, -1)
+        # one nucleon of Y remains
+        out = np.einsum("klop,klp->ko", Y, M, optimize=True) - np.einsum("klop,olp->ko", Y, M, optimize=True) + np.einsum("klop,lp->ko", Y, own, optimize=True)
+        P = Y*G
+        out[s, s] += V @ (P.sum(axis=(1, 2, 3)) - P.sum(axis=(0, 1, 3)))
+        # c^dag of one and c of the other nucleon of Y
+        x = np.einsum("klop,klo->kp", Y, M, optimize=True) - np.einsum("klop,plo->kp", Y, M, optimize=True) + np.einsum("klop,lo->kp", Y, own, optimize=True)
+        # c^dag of Y and c of the third nucleon
+        x = x + V*(flat(Y) @ flat(G).T) + flat(Y) @ flat(self.right).T
+        # c^dag of the third nucleon and c of Y
+        turned = flat(Y.transpose(2, 0, 1, 3)).T
+        x = x + flat(self.left) @ turned - V*(flat(G.transpose(2, 0, 1, 3)) @ turned)
+        return 1j*(out - x/COMPONENTS)
+
     def derivative(self, theta, Y):
         """The derivative from the interaction."""
         if self.rank == 1:
@@ -83,6 +117,8 @@ class Probe:
         if self.rho is None:
             return np.zeros_like(theta), dY
         W = self.field_two(Y)
+        if self.pairs is not None:
+            return self.one_from_three(Y) - self.one_from_two(W), dY + W
         return -self.one_from_two(W)/2, dY + W
 
     def free(self, theta, Y, u):

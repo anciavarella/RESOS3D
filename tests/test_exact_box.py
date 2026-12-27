@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from rlm3d.exact_box import ExactNucleus, OpenBox
-from rlm3d.probe_cubic import determinant, determinant_energy, hartree_fock
+from rlm3d.probe_cubic import Probe, determinant, determinant_energy, hartree_fock
 from .helpers import Fock
 
 
@@ -72,3 +72,56 @@ def test_correlated_state():
     free = ExactNucleus(OpenBox((2, 2, 1), 2.0, (0.0, 0.0)), 2)
     psi = free.correlated_state(np.linalg.eigh(free.box.h + 0.1*np.diag(np.arange(4)))[1][:, :2])[1]
     assert np.sum(psi*free.apply(psi)) <= determinant_energy(free.box.h, free.box.V, phi @ phi.T) + 1e-8
+
+
+def symmetric(N, rng):
+    Y = rng.normal(size=(N,)*4) + 1j*rng.normal(size=(N,)*4)
+    return Y + Y.transpose(1, 0, 3, 2)
+
+
+def test_contraction_of_two_pairs():
+    """The contraction of the terms of rank 3 with the density of two nucleons against the sum over all operators and components for an exact state."""
+    box, rng, N, M = OpenBox((3, 1, 1), 2.0, (12.0, -40.0)), np.random.default_rng(1), 3, 12
+    X = ExactNucleus(box, 1)
+    psi = X.ground_state()[1]
+    unit = X.expectation(psi, psi)
+    F, full = Fock(M), np.zeros(2**M)
+    number = [(F.cd[j] @ F.c[j]).diagonal().real for j in range(M)]
+    # the amplitudes of the state in the Fock space from the ground state in the sector with one nucleon of each component
+    use = np.flatnonzero(np.all([sum(number[s::4]) == 1 for s in range(4)], axis=0))
+    H = sum(box.h[x, y]*(F.cd[4*x + s] @ F.c[4*y + s]) for x in range(N) for y in range(N) for s in range(4)).toarray()[np.ix_(use, use)].real
+    H = H + np.diag(sum(box.V[i//4, j//4]*number[i][use]*number[j][use] for i in range(M) for j in range(i + 1, M)))
+    full[use] = np.linalg.eigh(H)[1][:, 0]
+    v = [[F.c[b] @ (F.c[a] @ full) for b in range(M)] for a in range(M)]               # c_b c_a |psi>
+    v = np.array(v)
+    G = np.einsum("abz,cdz->abcd", v, v)                                                 # <c^dag_a c^dag_b c_d c_c>
+    Y = symmetric(N, rng)
+    site, spin = np.arange(M)//4, np.arange(M) % 4
+    same = (spin[:, None] == spin[None]).astype(float)
+    V, S = box.V[site][:, site], site
+    z = 0.5j*Y[np.ix_(S, S, S, S)]*same[:, None, :, None]*same[None, :, None, :]
+    third = np.eye(M)
+    phase = (V[:, None, None, None, :] + V[None, :, None, None, :] - V[None, None, :, None, :] - V[None, None, None, :, :])
+    T = np.einsum("abcdx,xy->abxcdy", z[..., None]*phase, third)                         # c^dag_a c^dag_b c^dag_x c_y c_d c_c
+    out = np.zeros((M, M), complex)
+    for i in range(3):
+        for j in range(3):
+            up, down = [q for q in range(3) if q != i], [q for q in range(3) if q != j]
+            letters, lower = "abc", "def"
+            out += (-1)**(i + j)*np.einsum(f"abcdef,{letters[up[0]]}{letters[up[1]]}{lower[down[0]]}{lower[down[1]]}->{letters[i]}{lower[j]}", T, G, optimize=True)
+    P = Probe(box.h, box.V, X.density(psi), 2, unit.two)
+    value = P.one_from_three(Y)
+    for s in range(4):
+        assert np.abs(out[s::4, s::4] - value).max() < 1e-9*np.abs(value).max()
+    assert np.abs(out[0::4, 1::4]).max() < 1e-9*np.abs(value).max()
+
+
+def test_pairs_of_a_determinant():
+    """For the density of two nucleons of a determinant the correlated part vanishes."""
+    box, rng = OpenBox((2, 2, 1), 2.0, (12.0, -20.0)), np.random.default_rng(2)
+    phi = np.linalg.qr(rng.normal(size=(4, 2)))[0]
+    rho = phi @ phi.T
+    G = np.multiply.outer(rho, rho).transpose(0, 2, 1, 3)
+    theta, Y = rng.normal(size=(4, 4)) + 0j, symmetric(4, rng)
+    a, b = Probe(box.h, box.V, rho).derivative(theta, Y), Probe(box.h, box.V, rho, 2, 16*G - 4*G.transpose(0, 1, 3, 2)).derivative(theta, Y)
+    assert np.abs(a[0] - b[0]).max() < 1e-10*np.abs(a[0]).max() and np.abs(a[1] - b[1]).max() == 0
