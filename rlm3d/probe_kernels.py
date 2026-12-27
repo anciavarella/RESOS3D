@@ -271,9 +271,9 @@ def free_in_place(Y, buffer, u):
 
 
 class Kernels:
-    """The derivative of the rank 2 for fixed V and rho. rho is None if no field is used. If the one-body Hamiltonian h is given, the derivative contains the hopping."""
+    """The derivative of the rank 2 for fixed V and rho. rho is None if no field is used. If the one-body Hamiltonian h is given, the derivative contains the hopping. dtype is that of Y, and the kernels compute in its precision."""
 
-    def __init__(self, V, rho=None, components=4, h=None):
+    def __init__(self, V, rho=None, components=4, h=None, dtype=complex):
         if np.iscomplexobj(V) or np.abs(V - V.T).max() > TOLERANCE*max(1, np.abs(V).max()):
             raise ValueError("V has to be real and symmetric")
         if rho is not None and (np.abs(np.imag(rho)).max() > TOLERANCE or np.abs(rho - rho.T).max() > TOLERANCE):
@@ -281,21 +281,23 @@ class Kernels:
         if h is not None and (np.abs(np.imag(h)).max() > TOLERANCE or np.abs(h - h.T).max() > TOLERANCE*np.abs(h).max()):
             raise ValueError("h has to be real and symmetric")
         self.N, self.field, self.components = len(V), rho is not None, components
-        N, convert = self.N, lambda x: np.ascontiguousarray(x, float)
+        self.dtype = np.dtype(dtype)
+        single = self.dtype.type(0).real.dtype
+        N, convert = self.N, lambda x: np.ascontiguousarray(x, single)
         r = np.zeros((N, N)) if rho is None else np.real(rho)
-        self.V, self.r = convert(V), convert(r)
-        self.near, v = neighbors(self.V)
+        self.V, self.r, self.V_half = convert(V), convert(r), convert(V/2)
+        self.near, v = neighbors(V)
         self.v = convert(v)
-        self.n2 = convert(components/2*(self.V @ np.diag(r)))
+        self.n2 = convert(components/2*(V @ np.diag(r)))
         self.r_row = convert(np.repeat(r[self.near].transpose(1, 2, 0), 2, axis=2))
         self.r_col = convert(np.repeat(r[:, self.near].transpose(2, 0, 1), 2, axis=2))
         self.h = None
         if h is not None:
             self.near_h, value = neighbors(np.real(h), HOPPING)
-            self.value_h, self.h = convert(value), np.zeros((N, N))
-            np.add.at(self.h, (np.arange(N)[:, None], self.near_h), value)
-            self.commutator = self.h @ self.r - self.r @ self.h
-        self.sums = [np.zeros((N, N, N), complex) for _ in range(4)]
+            dense = np.zeros((N, N))
+            np.add.at(dense, (np.arange(N)[:, None], self.near_h), value)
+            self.value_h, self.h, self.commutator = convert(value), convert(dense), convert(dense @ r - r @ dense)
+        self.sums = [np.zeros((N, N, N), self.dtype) for _ in range(4)]
 
     def contraction(self, kernel, Y, *args):
         """components*direct - exchange for one of the kernels contract and traces."""
@@ -306,8 +308,10 @@ class Kernels:
     def derivative(self, theta, Y, out):
         """The derivative of theta from the interaction, and from the hopping if h is given. That of Y is written into out."""
         N, V, h, s = self.N, self.V, self.h, np.arange(self.N)
-        theta = np.ascontiguousarray(theta, Y.dtype)
-        half(real(Y), real(out), real(theta), V, V/2, self.near, self.v, self.field, self.r, self.n2, self.r_row, self.r_col, *map(real, self.sums))
+        if Y.dtype != self.dtype or out.dtype != self.dtype:
+            raise ValueError(f"the arrays have to be of the type {self.dtype}")
+        theta = np.ascontiguousarray(theta, self.dtype)
+        half(real(Y), real(out), real(theta), V, self.V_half, self.near, self.v, self.field, self.r, self.n2, self.r_row, self.r_col, *map(real, self.sums))
         if self.field:
             left, right, left_x, right_x = self.sums
             # the third nucleon is at the site x (Probe._spectator)

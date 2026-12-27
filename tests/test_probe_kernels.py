@@ -2,10 +2,10 @@
 import numpy as np
 import pytest
 
-from rlm3d.alpha_cubic import potential
+from rlm3d.alpha_cubic import Alpha, potential
 from rlm3d.cubic import CubicParams
 from rlm3d.exact_box import ExactNucleus, OpenBox
-from rlm3d.probe_cubic import CK_A, CK_B, STABLE, Probe, one_body
+from rlm3d.probe_cubic import CK_A, CK_B, STABLE, Expectation, NucleusResponse, Probe, one_body
 from rlm3d.probe_kernels import HOPPING, neighbors
 
 
@@ -154,3 +154,31 @@ def test_stability():
     for bad in (dict(picture="direct"), dict(engine="numba", scheme="ck45"), dict(engine="numba", picture="other")):
         with pytest.raises(ValueError):
             Probe(h, V, **bad)
+
+
+@pytest.mark.parametrize("options", [dict(), dict(picture="direct"), dict(picture="direct", scheme="ck45")])
+def test_single_precision(helium, options):
+    """The arrays are in single precision at all times, and the correlator differs by less than 1e-4 of C(0)."""
+    box, theta, rho, ex = helium
+    C = []
+    for dtype in (complex, np.complex64):
+        value = Expectation(ex.one, ex.two.astype(dtype))
+        P, c = Probe(box.h, box.V, rho, engine="numba", dtype=dtype, **options), []
+        for a, Y in P.evolve(theta, 0.01, 60, 2):
+            assert a.dtype == Y.dtype == dtype
+            c.append(value(a, Y))
+        C.append(np.array(c))
+    assert 0 < np.abs(C[1] - C[0]).max() < 1e-4*abs(C[0][0])
+    with pytest.raises(ValueError):
+        Probe(box.h, box.V, rho, dtype=np.complex64)
+
+
+def test_response_with_options():
+    """NucleusResponse with the default and with all options, for the exact state in a periodic box with 8 sites."""
+    X = Alpha(CubicParams(2.0, 2, 0.0, 0.0), (-20.0, -5.0))
+    f = X.ground_state()[1]
+    a, b, c = (NucleusResponse(X, f, (0, 0, 1), options=x) for x in (None, dict(engine="numba"), dict(engine="numba", picture="direct", dtype=np.complex64)))
+    assert c.values["exact"][0].two.dtype == np.complex64
+    ref = a.correlators(2, True, 0.005, 20)["exact"]
+    assert np.abs(b.correlators(2, True, 0.005, 20)["exact"] - ref).max() < 1e-11*np.abs(ref).max()
+    assert np.abs(c.correlators(2, True, 0.005, 20)["exact"] - ref).max() < 1e-4*np.abs(ref).max()

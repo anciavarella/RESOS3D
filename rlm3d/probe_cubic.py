@@ -38,10 +38,11 @@ STABLE = dict(rk4=2.828, ck45=3.34)
 
 
 class Probe:
-    def __init__(self, h, V, rho=None, rank=2, pairs=None, engine="numpy", picture="interaction", scheme="rk4"):
+    def __init__(self, h, V, rho=None, rank=2, pairs=None, engine="numpy", picture="interaction", scheme="rk4", dtype=complex):
         """h is the one-body Hamiltonian for the sites, rho is None if no field is used, and pairs is the density G of two nucleons or None if their correlations are neglected.
 
-        engine is "numpy" or "numba". picture is "interaction" or "direct", which requires the engine numba, and scheme is the integrator of the direct form. The three have no effect for the rank 1.
+        engine is "numpy" or "numba". picture is "interaction" or "direct", which requires the engine numba, and scheme is the integrator of the direct form.
+        dtype is complex or np.complex64, which requires the engine numba. The four have no effect for the rank 1. The difference to the result in double precision has to be determined for every size.
         """
         if engine not in ENGINES:
             raise ValueError(f"engine has to be one of {ENGINES}")
@@ -51,14 +52,17 @@ class Probe:
             raise ValueError("the direct form requires the engine numba")
         if picture == "interaction" and scheme != "rk4":
             raise ValueError("the interaction picture is integrated with rk4")
-        self.picture, self.scheme = picture, scheme
+        dtype = np.dtype(dtype)
+        if dtype not in (np.dtype(np.complex128), np.dtype(np.complex64)) or (dtype == np.complex64 and rank == 2 and engine != "numba"):
+            raise ValueError("dtype has to be complex128, or complex64 with the engine numba")
+        self.picture, self.scheme, self.dtype = picture, scheme, dtype
         if rank not in (1, 2):
             raise ValueError("rank has to be 1 or 2")
         if pairs is not None and (rho is None or rank == 1):
             raise ValueError("the density of two nucleons is used only for the rank 2 with a field")
         if pairs is not None and engine == "numba":
             raise ValueError("the correlations of two nucleons are not implemented for the engine numba")
-        self.kernels = Kernels(V, rho, COMPONENTS, h if picture == "direct" else None) if engine == "numba" and rank == 2 else None
+        self.kernels = Kernels(V, rho, COMPONENTS, h if picture == "direct" else None, dtype) if engine == "numba" and rank == 2 else None
         self.pairs = pairs
         if pairs is not None:
             G = pairs
@@ -191,10 +195,10 @@ class Probe:
     def _evolve_in_place(self, theta, dt, n_steps, every):
         """The method of evolve with four arrays of N^4 elements, which are the state Y, the sum of the stages, the argument of a stage, and the derivative."""
         e, w = self.levels
-        u = (w*np.exp(-1j*e*dt/2)) @ w.conj().T
+        u = ((w*np.exp(-1j*e*dt/2)) @ w.conj().T).astype(self.dtype)
         free = lambda x: u.conj().T @ x @ u
-        theta = theta.astype(complex)
-        Y, total, stage, D = (np.zeros((self.N,)*4, complex) for _ in range(4))
+        theta = theta.astype(self.dtype)
+        Y, total, stage, D = (np.zeros((self.N,)*4, self.dtype) for _ in range(4))
         for i in range(n_steps + 1):
             if i % every == 0:
                 yield theta, Y
@@ -228,8 +232,8 @@ class Probe:
         limit = STABLE[self.scheme]/self.largest_frequency()
         if abs(dt) > limit:
             raise ValueError(f"the step {dt:g} is above the limit {limit:.4g} MeV^-1 of the scheme {self.scheme} for the largest frequency {self.largest_frequency():.0f} MeV")
-        theta = theta.astype(complex)
-        Y, total, D = (np.zeros((self.N,)*4, complex) for _ in range(3))
+        theta = theta.astype(self.dtype)
+        Y, total, D = (np.zeros((self.N,)*4, self.dtype) for _ in range(3))
         stage = np.empty_like(Y) if self.scheme == "rk4" else None
         change = np.zeros_like(theta)
         for i in range(n_steps + 1):
@@ -280,17 +284,20 @@ class Expectation:
 
     def __call__(self, theta, Y):
         value = np.sum(theta*self.one)
-        return value if Y is None else value + np.dot(Y.ravel(), self.two.ravel())/2
+        if Y is None:
+            return value
+        # the sum over the first index is in double precision also for arrays in single precision
+        return value + sum(complex(np.dot(a.ravel(), b.ravel())) for a, b in zip(Y, self.two))/2
 
 
-def symmetric_state(left, right, X, factor=1.0, two=True):
-    """Expectation for two states of four different nucleons that are symmetric in the positions, psi[x_1, x_2, x_3, x_4], multiplied by the factor."""
+def symmetric_state(left, right, X, factor=1.0, two=True, dtype=complex):
+    """Expectation for two states of four different nucleons that are symmetric in the positions, psi[x_1, x_2, x_3, x_4], multiplied by the factor. dtype is that of the two-nucleon part."""
     N = len(X)
     chi = sum(np.moveaxis(np.tensordot(X, right, axes=(1, i)), 0, i) for i in range(4))
     one = COMPONENTS*factor*(left.reshape(N, -1) @ chi.reshape(N, -1).T)
     if not two:
         return Expectation(one, None)
-    two = COMPONENTS*(COMPONENTS - 1)*factor*(left.reshape(N*N, -1) @ chi.reshape(N*N, -1).T).reshape((N,)*4)
+    two = COMPONENTS*(COMPONENTS - 1)*factor*(left.astype(dtype, copy=False).reshape(N*N, -1) @ chi.astype(dtype, copy=False).reshape(N*N, -1).T).reshape((N,)*4)
     return Expectation(one, two)
 
 
@@ -376,12 +383,15 @@ class NucleusResponse:
 
     others    dictionary of further functions f of the form of Alpha.ground_state, for which the expectation values are computed with the same evolution. The names exact in states and density stand for the state f that is given,
               which can also be an approximate one
+    options   dictionary with the arguments engine, picture, scheme, and dtype of Probe
     two       False if only the rank 1 is used, for which the two-nucleon part is not required
 
     The correlators are returned together with those of Theta(t) with J = [H, Theta^dag] in place of Theta^dag. For an eigenstate dC/dt = -i <Theta(t) J>, which is not satisfied by the truncated evolution (error_estimate).
     """
 
-    def __init__(self, alpha, f, q, width=2.0, states=("exact",), density="exact", two=True, others=None):
+    def __init__(self, alpha, f, q, width=2.0, states=("exact",), density="exact", two=True, others=None, options=None):
+        self.options = options or {}
+        dtype = self.options.get("dtype", complex)
         self.alpha, self.p = alpha, alpha.p
         p, N = alpha.p, alpha.p.n_sites
         self.h = one_body(p)
@@ -394,10 +404,10 @@ class NucleusResponse:
             self.rho = x @ x.T/np.sum(x**2)
             self.share = float(N*np.sum(local*psi))
             if "exact" in states:
-                self.values["exact"] = [symmetric_state(local, psi, X, N, two) for X in right]
+                self.values["exact"] = [symmetric_state(local, psi, X, N, two, dtype) for X in right]
         for name, g in (others or {}).items():
             psi = alpha.full(g)
-            self.values[name] = [symmetric_state(localized(p, psi, width), psi, X, N, two) for X in right]
+            self.values[name] = [symmetric_state(localized(p, psi, width), psi, X, N, two, dtype) for X in right]
         if density == "determinant" or set(states) - {"exact"}:
             c = np.minimum(np.array(p.coordinates()), p.L - np.array(p.coordinates()))*p.a
             g = np.exp(-(c**2).sum(axis=1)/(2*width**2))
@@ -412,7 +422,7 @@ class NucleusResponse:
 
     def correlators(self, rank, field, dt, n_steps, every=1):
         """Dictionary from the state to the array (time, 2) with C(t) and <Theta(t) J>."""
-        P = Probe(self.h, self.alpha.V, self.rho if field else None, rank)
+        P = Probe(self.h, self.alpha.V, self.rho if field else None, rank, **self.options)
         out = {k: [] for k in self.values}
         for theta, Y in P.evolve(self.theta, dt, n_steps, every):
             for k, v in self.values.items():
