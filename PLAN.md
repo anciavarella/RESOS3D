@@ -3260,6 +3260,33 @@ the Hartree-Fock energy of oxygen-16 underestimate its binding.
 
 **Limits.** The boxes are smaller than a nucleus of 16 nucleons, only one momentum was used, and the response consists of a small number of levels. Oxygen-16 in a box of normal size has not been computed.
 
+## Correlations of two nucleons in the replacement of the terms of rank 3 (2026-12-27)
+
+In the mean field, a term `z` of rank 3 is replaced by `C z - C^2 z/2`, where `C` contracts one pair of `c^dag` and `c` with the density `rho` of the nucleus. The second term contains products of `rho` in place of the density of two nucleons. Anthony asked for the addition of the correlated part `lambda` of this density, `z -> C z - C^2 z/2 + Lambda z`, where `Lambda` contracts two pairs with `lambda`. The new term has the rank 1. It is
+implemented for components that are equivalent (`one_from_three` in `rlm3d/probe_cubic.py`, argument `pairs` of `Probe`), and the cost of a step remains `N^5`. The contraction agrees with the sum over all operators and components for an exact state, and the correction vanishes for a determinant (`tests/test_exact_box.py`). The runs are made with `python scripts/measure_nucleon_number.py run ... --forms 2:pairs`.
+
+**Results** for the exact state, `g = (20, -15.654) MeV`, and the rank 2 with the field, without and with `lambda`. The errors are in percent at the time of the rule for the last time, with the smallest error for all times in parentheses. `t05` is the largest time in MeV^-1 with an error of `C(t)` below 5 percent.
+
+| `A` | sites | 10 MeV, without | 10 MeV, with | 20 MeV, without | 20 MeV, with | `t05`, without | `t05`, with |
+|---|---|---|---|---|---|---|---|
+| 4 | 12 | 14 (12) | 2.0 (2.0) | 3.8 (3.2) | 0.3 (0.3) | 0.045 | 0.29 |
+| 4 | 8 | 15 (14) | 3.5 (3.5) | 4.4 (4.1) | 1.1 (1.1) | 0.04 | 0.10 |
+| 8 | 12 | 31 (19) | 26 (15) | 15 (8.2) | 11 (5.5) | 0.025 | 0.04 |
+| 8 | 8 | 21 (21) | 22 (18) | 14 (11) | 10 (7.0) | 0.025 | 0.04 |
+| 12 | 8 | 17 (14) | 10 (10) | 14 (11) | 7.0 (6.6) | 0.02 | 0.03 |
+| 16 | 8 | 31 (23) | 34 (21) | 18 (12) | 11 (8.3) | 0.015 | 0.03 |
+
+- For 4 nucleons the error decreases by a factor of 4 to 12. Most of the error of the mean field is therefore caused by the omission of `lambda` in this case. For the interaction that is fitted to helium-4 it decreases from 21 to 12 percent at 10 MeV (12 sites).
+- For 8 to 16 nucleons the error at 20 MeV decreases from 14 to 18 percent to 7 to 11 percent. At 10 MeV there is no consistent improvement, although the smallest error for all times is lower in every case. `t05` increases by a factor of 1.5 to 2. The remaining error is caused by the terms that are not included, i.e. the fluctuations of three nucleons and their correlations in the nucleus. Which of
+  them dominates is not known.
+- The rule for the last time is less reliable for `A = 16`. It selects 0.43 MeV^-1 at 10 MeV, and the estimate of 21 percent is smaller than the error of 34 percent.
+- With the determinant multiplied by pair functions, the errors for 4 nucleons are 3 to 4 percent at 10 MeV. For `A = 16` they are 54 percent at 10 MeV (31 without `lambda`) and 18 percent at 20 MeV (21 without `lambda`), with an estimate of 24 and 10 percent. The evolution with `lambda` is therefore more sensitive to the error of this state, although its overlap with the exact state is 0.991.
+- For `g = (0, -9.978) MeV` the error for 4 nucleons decreases from 3 to 1 percent at 10 MeV. For 8 nucleons and 8 sites it increases from 1.9 to 4.5 percent. Larger `A` and 8 nucleons on 12 sites were not computed with `lambda` for this interaction.
+
+**Consequence.** The term improves the result strongly for 4 nucleons and by a factor of 1.3 to 2 at `epsilon = 20 MeV` for more nucleons. It does not give a controlled error at 10 MeV for 8 or more nucleons.
+
+**Limits.** These are the limits of the previous section. The term has not been applied to helium-4 in the periodic box with `L = 4`.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic
