@@ -1,0 +1,234 @@
+"""Numba kernels for the derivative of the rank 2 in probe_cubic.py that use the range of V.
+
+Every product of Y with rho in Probe.derivative is multiplied by an element of V. On the lattice V has at most 7 nonzero elements in each row, so that about 60 N^4 operations replace the products of order N^5, and no temporary
+array of N^4 elements is required.
+
+The derivative is dY = i (H + H^T), where the transpose exchanges the two nucleons, H^T[k, l, k', l'] = H[l, k, l', k']. The function half computes H, and symmetrize forms dY in place. All coefficients of H are real. Therefore, the
+complex arrays are passed as real arrays with twice the length in the last index (function real), and the products are products of real numbers in the precision of the arrays.
+
+Assumptions, which are checked in Kernels except for the last one:
+
+- V is real and symmetric.
+- rho is real and symmetric. An imaginary part above 1e-12 is an error, since it is not used.
+- Y[k, l, k', l'] = Y[l, k, l', k']. This is conserved by the evolution, and it is checked only in the tests.
+"""
+import numpy as np
+from numba import njit, prange
+
+TOLERANCE = 1e-12
+
+
+def neighbors(V, threshold=0.0):
+    """The indices and the values of the elements of each row with a magnitude above the threshold, as arrays (N, z). The first element is the diagonal one, and shorter rows are filled with zeros at the diagonal index."""
+    N = len(V)
+    rows = [[k] + [o for o in np.flatnonzero(np.abs(V[k]) > threshold) if o != k] for k in range(N)]
+    z = max(map(len, rows))
+    index, value = np.repeat(np.arange(N)[:, None], z, axis=1), np.zeros((N, z))
+    for k, row in enumerate(rows):
+        index[k, :len(row)], value[k, :len(row)] = row, V[k, row]
+    return index, value
+
+
+def real(x):
+    """View of a complex array as a real one with the real and imaginary parts at the positions 2 p and 2 p + 1 of the last index."""
+    return x.view(x.real.dtype)
+
+
+@njit(parallel=True, cache=True)
+def half(Y, H, theta, V, V_half, near, v, field, r, n2, r_row, r_col, left, right, left_x, right_x):
+    """H of the interaction, for real views Y, H, and theta.
+
+    near, v       neighbors of V, and V_half = V/2
+    r, n2         rho and 2 V rho_diagonal
+    r_row, r_col  r[near[p, j], o] and r[o, near[p, j]] with the index (j, o, p), where every p is repeated for the two parts of the complex number
+    left, ...     sums for the terms in which both indices of one nucleon of Y are contracted (Kernels.derivative)
+    """
+    N, z = Y.shape[0], near.shape[1]
+    for l in prange(N):
+        row, acc, zero = np.empty(2*N, Y.dtype), np.empty(2*N, Y.dtype), np.zeros(1, Y.dtype)[0]
+        T, U = np.zeros((z, N, 2*N), Y.dtype), np.zeros((z, N, 2*N), Y.dtype)
+        if field:
+            right[:, l], right_x[:, l] = 0, 0
+        for k in range(N):
+            M, D, v_kl = Y[k, l], H[k, l], V[k, l]
+            # the terms of rank 2 of the commutator and the products of Y with the density at the sites
+            for q in range(N):
+                c = V_half[k, l] + n2[k] + n2[l] - n2[q]
+                for p in range(N):
+                    x = c - n2[p] - V_half[q, p]
+                    D[q, 2*p] = x*M[q, 2*p]
+                    D[q, 2*p + 1] = x*M[q, 2*p + 1]
+            for q in range(N):
+                x = V_half[k, l] - V_half[q, l]
+                D[q, 2*l] += x*theta[k, 2*q]
+                D[q, 2*l + 1] += x*theta[k, 2*q + 1]
+            for p in range(N):
+                x = V_half[k, l] - V_half[k, p]
+                D[k, 2*p] += x*theta[l, 2*p]
+                D[k, 2*p + 1] += x*theta[l, 2*p + 1]
+            if not field:
+                continue
+            # the index k' of Y is replaced, a[q, p] = sum_o r[q, o] Y[k, l, o, p], for q near k and near l
+            for first in (True, False):
+                site = np.int64(k) if first else np.int64(l)
+                for j in range(z):
+                    x = v[site, j]
+                    if x == 0 and not (first and j == 0):
+                        continue
+                    q = near[site, j]
+                    row[:] = 0
+                    for o in range(N):
+                        y = r[q, o]
+                        for p in range(2*N):
+                            row[p] += y*M[o, p]
+                    if first and j == 0:
+                        left[k, l] = row
+                    for p in range(2*N):
+                        D[q, p] -= x*row[p]
+            for j in range(z):                              # q near p
+                acc[:] = 0
+                for o in range(N):
+                    for p in range(2*N):
+                        acc[p] += r_row[j, o, p]*M[o, p]
+                for p in range(N):
+                    q, x = near[p, j], v[p, j]
+                    D[q, 2*p] += x*acc[2*p]
+                    D[q, 2*p + 1] += x*acc[2*p + 1]
+            for q in range(N):                              # the sum with V[q, o] r[q, o]
+                for j in range(z):
+                    o = near[q, j]
+                    x = v[q, j]*r[q, o]
+                    if x != 0:
+                        for p in range(2*N):
+                            D[q, p] += x*M[o, p]
+            for p in range(N):
+                a, b = zero, zero
+                for o in range(N):
+                    a += M[p, 2*o]*r[k, o]
+                    b += M[p, 2*o + 1]*r[k, o]
+                left_x[k, l, 2*p], left_x[k, l, 2*p + 1] = a, b
+            for o in range(N):
+                x = r[k, o]
+                for p in range(2*N):
+                    right[o, l, p] += x*M[o, p]
+                for p in range(N):
+                    right_x[o, l, 2*p] += x*M[p, 2*o]
+                    right_x[o, l, 2*p + 1] += x*M[p, 2*o + 1]
+        if not field:
+            continue
+        # the index k of Y is replaced, a[k, l, q, p] = sum_o r[o, k] Y[o, l, q, p]
+        for o in range(N):
+            M = Y[o, l]
+            for j in range(z):
+                k = near[o, j]                              # the sum with V[o, k] r[o, k]
+                x = v[o, j]*r[o, k]
+                if x != 0:
+                    D = H[k, l]
+                    for q in range(N):
+                        for p in range(2*N):
+                            D[q, p] -= x*M[q, p]
+                k = near[l, j]                              # k near l
+                x = v[l, j]*r[o, k]
+                if x != 0:
+                    D = H[k, l]
+                    for q in range(N):
+                        for p in range(2*N):
+                            D[q, p] -= x*M[q, p]
+                for q in range(N):                          # k near q in T and k near p in U
+                    x = r[o, near[q, j]]
+                    for p in range(2*N):
+                        T[j, q, p] += x*M[q, p]
+                        U[j, q, p] += r_col[j, o, p]*M[q, p]
+        for j in range(z):
+            for q in range(N):
+                x = v[q, j]
+                if x != 0:
+                    D = H[near[q, j], l]
+                    for p in range(2*N):
+                        D[q, p] += x*T[j, q, p]
+                for p in range(N):
+                    k, x = near[p, j], v[p, j]
+                    H[k, l, q, 2*p] += x*U[j, q, 2*p]
+                    H[k, l, q, 2*p + 1] += x*U[j, q, 2*p + 1]
+
+
+@njit(parallel=True, cache=True)
+def symmetrize(H):
+    """H -> i (H + H^T) for a real view."""
+    N = H.shape[0]
+    for k in prange(N):
+        for l in range(k, N):
+            A, B = H[k, l], H[l, k]
+            for q in range(N):
+                for p in range(q if k == l else 0, N):
+                    x, y = A[q, 2*p] + B[p, 2*q], A[q, 2*p + 1] + B[p, 2*q + 1]
+                    A[q, 2*p], A[q, 2*p + 1] = -y, x
+                    B[p, 2*q], B[p, 2*q + 1] = -y, x
+
+
+@njit(parallel=True, cache=True)
+def contract(Y, dY, theta, V, r, direct, exchange):
+    """The two sums of Probe.one_from_two for W, which is dY without the terms of the commutator [V, Theta] of rank 2, i.e. direct[k, q] = sum W[k, a, q, b] r[a, b] and exchange[k, b] = sum W[k, a, q, b] r[a, q]."""
+    N = Y.shape[0]
+    for k in prange(N):
+        w, zero = np.empty(2*N, Y.dtype), np.zeros(1, Y.dtype)[0]
+        direct[k], exchange[k] = 0, 0
+        for a in range(N):
+            for q in range(N):
+                M, D = Y[k, a, q], dY[k, a, q]
+                for b in range(N):                          # W = dY - i (V[k, a] - V[q, b]) Y
+                    x = V[k, a] - V[q, b]
+                    w[2*b], w[2*b + 1] = D[2*b] + x*M[2*b + 1], D[2*b + 1] - x*M[2*b]
+                x = V[k, a] - V[q, a]                       # the term with theta of the first nucleon
+                w[2*a] += x*theta[k, 2*q + 1]
+                w[2*a + 1] -= x*theta[k, 2*q]
+                if q == k:                                  # and of the second one
+                    for b in range(N):
+                        x = V[k, a] - V[k, b]
+                        w[2*b] += x*theta[a, 2*b + 1]
+                        w[2*b + 1] -= x*theta[a, 2*b]
+                s, t, y = zero, zero, r[a, q]
+                for b in range(N):
+                    s += w[2*b]*r[a, b]
+                    t += w[2*b + 1]*r[a, b]
+                    exchange[k, 2*b] += y*w[2*b]
+                    exchange[k, 2*b + 1] += y*w[2*b + 1]
+                direct[k, 2*q] += s
+                direct[k, 2*q + 1] += t
+
+
+class Kernels:
+    """The derivative of the rank 2 for fixed V and rho. rho is None if no field is used."""
+
+    def __init__(self, V, rho=None, components=4):
+        if np.iscomplexobj(V) or np.abs(V - V.T).max() > TOLERANCE*max(1, np.abs(V).max()):
+            raise ValueError("V has to be real and symmetric")
+        if rho is not None and (np.abs(np.imag(rho)).max() > TOLERANCE or np.abs(rho - rho.T).max() > TOLERANCE):
+            raise ValueError("rho has to be real and symmetric")
+        self.N, self.field, self.components = len(V), rho is not None, components
+        N, convert = self.N, lambda x: np.ascontiguousarray(x, float)
+        r = np.zeros((N, N)) if rho is None else np.real(rho)
+        self.V, self.r = convert(V), convert(r)
+        self.near, v = neighbors(self.V)
+        self.v = convert(v)
+        self.n2 = convert(components/2*(self.V @ np.diag(r)))
+        self.r_row = convert(np.repeat(r[self.near].transpose(1, 2, 0), 2, axis=2))
+        self.r_col = convert(np.repeat(r[:, self.near].transpose(2, 0, 1), 2, axis=2))
+        self.sums = [np.zeros((N, N, N), complex) for _ in range(4)]
+
+    def derivative(self, theta, Y, out):
+        """The derivative of theta from the interaction. That of Y is written into out."""
+        N, V, s = self.N, self.V, np.arange(self.N)
+        theta = np.ascontiguousarray(theta, Y.dtype)
+        half(real(Y), real(out), real(theta), V, V/2, self.near, self.v, self.field, self.r, self.n2, self.r_row, self.r_col, *map(real, self.sums))
+        if not self.field:
+            symmetrize(real(out))
+            return np.zeros_like(theta)
+        left, right, left_x, right_x = self.sums
+        # the third nucleon is at the site x (Probe._spectator)
+        spectator = lambda a, b: np.tensordot(V, a - b, axes=(0, 0)) + a.sum(axis=0)[None]*(V[:, :, None] - V[:, None, :])
+        out[s, :, s, :] += self.components*spectator(left, right) - spectator(left_x, right_x)
+        symmetrize(real(out))
+        direct, exchange = np.empty((N, N), Y.dtype), np.empty((N, N), Y.dtype)
+        contract(real(Y), real(out), real(theta), V, self.r, real(direct), real(exchange))
+        return (exchange - self.components*direct)/2

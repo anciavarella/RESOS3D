@@ -15,19 +15,33 @@ included, and z is replaced by C z - C^2 z/2 + Lambda z, where Lambda contracts 
 of z for the rank 1 contains one contraction and does not depend on lambda, except for a constant. The components are assumed to be equivalent (a state that is a singlet of SU(4)).
 
 The commutator of V with Y has terms of rank 3 with one contraction, i [V(1, 3) + V(2, 3), Y(1, 2)] for a third nucleon. All contractions with rho are products of rho with one index of Y or traces, and the cost is N^5.
+
+With engine="numba" the derivative of the rank 2 is computed by the kernels of probe_kernels.py, which use only the nonzero elements of V. The equations are the same. Because of the compilation this is slower for 8 or 12 sites, so that
+engine="numpy" is the default.
 """
 import numpy as np
 
+from .probe_kernels import Kernels
+
 COMPONENTS = 4
+ENGINES = ("numpy", "numba")
 
 
 class Probe:
-    def __init__(self, h, V, rho=None, rank=2, pairs=None):
-        """h is the one-body Hamiltonian for the sites, rho is None if no field is used, and pairs is the density G of two nucleons or None if their correlations are neglected."""
+    def __init__(self, h, V, rho=None, rank=2, pairs=None, engine="numpy"):
+        """h is the one-body Hamiltonian for the sites, rho is None if no field is used, and pairs is the density G of two nucleons or None if their correlations are neglected.
+
+        engine is "numpy" or "numba" and has no effect for the rank 1.
+        """
+        if engine not in ENGINES:
+            raise ValueError(f"engine has to be one of {ENGINES}")
         if rank not in (1, 2):
             raise ValueError("rank has to be 1 or 2")
         if pairs is not None and (rho is None or rank == 1):
             raise ValueError("the density of two nucleons is used only for the rank 2 with a field")
+        if pairs is not None and engine == "numba":
+            raise ValueError("the correlations of two nucleons are not implemented for the engine numba")
+        self.kernels = Kernels(V, rho, COMPONENTS) if engine == "numba" and rank == 2 else None
         self.pairs = pairs
         if pairs is not None:
             G = pairs
@@ -105,10 +119,13 @@ class Probe:
         x = x + flat(self.left) @ turned - V*(flat(G.transpose(2, 0, 1, 3)) @ turned)
         return 1j*(out - x/COMPONENTS)
 
-    def derivative(self, theta, Y):
-        """The derivative from the interaction."""
+    def derivative(self, theta, Y, out=None):
+        """The derivative from the interaction. With the engine numba that of Y is written into out if this array is given."""
         if self.rank == 1:
             return (np.zeros_like(theta) if self.rho is None else self.field_one(theta)), None
+        if self.kernels is not None:
+            out = np.empty_like(Y) if out is None else out
+            return self.kernels.derivative(theta, Y, out), out
         V, s = self.V, np.arange(self.N)
         dY = 1j*Y*(V[:, :, None, None] - V[None, None, :, :])
         lead = 1j*theta[None]*(V[:, :, None] - V[:, None, :])               # [l, k, k'] for the second nucleon at l
