@@ -17,8 +17,10 @@ in the later sections of `PLAN.md`. The results are summarized in the following 
 | `majorana_note.tex` | Majorana propagation (Stages 3, 11, 14, and 15) |
 | `separate_note.tex` | separately evolved operators, ended on 2026-12-26 |
 
-The propagation on a cubic lattice is in progress in a cloud session on the branch `claude/amazing-euler-xnj6km`, which is not
-merged. Its code, results, and decisions are not described on `main`.
+The work in the basis `|r l m>` is done, and the work continues on a periodic cubic lattice (Anthony, 2026-12-26). The studies on
+the lattice are in the sections of `PLAN.md` from "Mean field propagation on a cubic lattice" to "Correlations of two nucleons in
+the replacement of the terms of rank 3", and no note in `writeup/` describes them. The last of them compute the density response of a nucleus from
+the evolution of the probe (`rlm3d/probe_cubic.py`).
 
 Read the status and the relevant sections of `PLAN.md` before any work, and follow its rules for cloud sessions. Each open decision
 below is settled with Anthony, and a session does not choose for him.
@@ -58,6 +60,9 @@ are in `..\DeuteronScattering\References\` (`RESOSLetter.pdf`, `RESOSFormalism.p
 The first milestone was the NN two-body problem with the leading order contact interaction, compared with
 an exact two-body calculation. It was followed by one pion exchange and by systems with three and four nucleons.
 
+Items 2 and 4 describe the basis `|r l m>`. On the cubic lattice the modes are `(x, y, z, spin, isospin)`, and no penalty is used, since the
+total momentum is conserved. The present observable on the lattice is a density response and not a scattering observable ("Settled decisions").
+
 ## Hard rules
 
 1. **All comments, docstrings, notes, and READMEs are written with the `mimic` skill.** Load the
@@ -94,7 +99,8 @@ Section V of `writeup/hamiltonian_basis_note.tex`.
 
 ## Structure of the calculation
 
-These points follow from the goals above and constrain any implementation.
+These points follow from the goals above and constrain any implementation. The items on the modes, the penalty, the kinetic term, and
+`l_max` apply to the basis `|r l m>`, and the last two items on the cubic lattice apply to `rlm3d/cubic.py` and the modules that use it.
 
 - A mode is labeled by `(r, l, m, spin, isospin)`. The number of modes is
   `4 N_r (l_max + 1)^2`. Therefore, the cutoff `l_max` and the radial lattice size `N_r` determine
@@ -119,6 +125,12 @@ These points follow from the goals above and constrain any implementation.
   the StatePrep2D project that apply to the Majorana propagation, the Majorana identities that replace the
   Pauli algebra, and the parts of that engine that do not apply. Read it before one of the engines is
   changed.
+- On the cubic lattice with `L^3` sites the number of modes is `4 L^3`. The center of mass separates exactly, and the contact
+  interaction couples only modes at one site.
+- In the evolution of the probe, the density operator is evolved in place of the operators `c(t)`. The number of coefficients is `N^2` for rank 1 and `N^4`
+  for rank 2 with `N = L^3` sites, and it does not depend on the number of nucleons. The state of the nucleus enters through its densities of one and two nucleons.
+  For helium-4 a product of functions of the distances of the pairs is as accurate as the exact state, and a Hartree-Fock state is not. The last time `T` can be chosen
+  without the exact response (`stopping_time` in `rlm3d/probe_cubic.py`), and its estimate of the error is not a bound (`PLAN.md`, "Approximate state of the nucleus and last time of the probe").
 
 ## Settled decisions
 
@@ -272,10 +284,13 @@ These points follow from the goals above and constrain any implementation.
   `E <= 1 MeV`, with `a = 1.5 fm` and a wall at 18 fm as a check. This does not satisfy `omega >> epsilon`. The number of momenta in the
   interpolation is chosen such that the largest one is about 0.32 fm^-1 (five at 30 fm).
 - Real time only (2026-12-24). The project studies only evolution in real time. Evolution in imaginary time is not used for the systems with more nucleons.
-- Cubic lattice (2026-12-26, `PLAN.md`, "Mean field propagation on a cubic lattice"). The mean field propagation is also studied on a cubic lattice (`rlm3d/cubic.py`) with periodic boundary conditions, the nearest neighbor stencil, and constant couplings fitted to `a_s` on the infinite lattice. The lattice is used alongside
-  the basis `|r l m>` to compare their performance, and it does not replace this basis. The scalability of the engines is done first, followed by the test of the separate operators at a spacing of 3 to 4 fm (`PLAN.md`, "Engines for larger cubic lattices").
+- Cubic lattice (2026-12-26, `PLAN.md`, "Mean field propagation on a cubic lattice"). The lattice (`rlm3d/cubic.py`) has periodic boundary conditions, the nearest neighbor stencil, and constant couplings fitted to `a_s` on the infinite lattice. It was introduced
+  alongside the basis `|r l m>` to compare their performance. Later on the same day Anthony decided that the work in the basis `|r l m>` is done. Its code and data are kept.
 - Trotter step on the cubic lattice (2026-12-26). The kinetic term is outside and the contact interaction in the middle. The links are applied in the x, y, and z directions with even before odd links, and in the opposite order in the second half (`trotter_terms` in `rlm3d/cubic.py`).
 - RESOS only (2026-12-26). Scattering observables are extracted with RESOS. Finite volume methods such as that of Luscher are not used.
+- Response function (2026-12-26, `PLAN.md`, "Density response of a model of helium-4 from the evolution of the probe"). The observable on the lattice is the density response averaged over `epsilon`, since it is defined at a finite `epsilon`. The scattering length of two deuterons
+  is not determined by correlators with `epsilon >= 1 MeV` in the accessible boxes, also if they are exact (`PLAN.md`, "RESOS estimator for two deuterons on the cubic lattice with exact correlators").
+- Interaction for more than four nucleons (2026-12-27, `PLAN.md`, "Binding of larger nuclei and sampled densities for helium-4"). The interaction that is fitted to helium-4 binds 16 nucleons too strongly. The method is tested with two weaker interactions, and a three-body repulsion is not pursued as the next step.
 - Exact state of four nucleons (2026-12-24, `PLAN.md`, "Exact reference for two deuterons"). The exact evolution of four nucleons with total orbital angular momentum zero (`rlm3d/exact4b.py`, `rlm3d/dd_estimator.py`) is used only as a reference for the
   propagation methods. It is not a method under study.
 
@@ -288,14 +303,15 @@ Each of these is settled with Anthony before work that depends on it is started,
   has not been tested. The method for the doublet channel is open, and this size is too expensive for scattering in the present code.
 - Deuteron-deuteron scattering (`PLAN.md`, "Four nucleons, exploratory calculations" and the sections after it). The exact reference for `S = 2` exists (`rlm3d/exact4b.py`), and
   its scattering length has a spread of about 1 fm between the fits. No form of the operator propagation that was tested gives the amplitude at low energy with a controlled error at a lower
-  cost than the state of four nucleons. The form with one pion exchange, the channel, and the treatment of the inelastic channels are open.
+  cost than the state of four nucleons, and the same holds for the cubic lattice. The form with one pion exchange, the channel, and the treatment of the inelastic channels are open.
 - Replacement of removed monomials by a mean field (`PLAN.md`, "Replacement of removed monomials by a mean field"). The replacement of `Z_k = 1 - 2 n_k` by its vacuum value reduces the error of the truncation by a factor of 60 to 5000 at `l_max = 0` and of 10 to 400 at `l_max = 1`. Applied to all monomials it is the evolution of the state of `A` nucleons. Whether these rules are admitted as Majorana
   propagation, and which one, is open. The truncation record of Stage 15 is not valid for them.
 - Mean field for separately evolved operators, ended by Anthony on 2026-12-26 (`PLAN.md`, "Note on the separately evolved operators"). The code, the data, and `writeup/separate_note.tex` are kept.
   With a cutoff of the weight, with or without a mean field, the correlators are accurate only for times that are shorter than the estimator of
   bound states at low energy requires. The results are in the sections of `PLAN.md` from "Mean field for separately evolved operators and for three nucleons" to
   "Pair operators with a mean field from the other pair".
-- Cubic lattice, next step (`PLAN.md`, "Engines for larger cubic lattices"). The time with a small error of the separate operators at weight 3 is about `1/|V|` for nucleons at one site. Weight 5 increases it by a factor of 1.3 to 1.6 (`PLAN.md`, "Separate operators at weight 5 on the cubic lattice"). A larger spacing and separated nucleons increase it, and it is shorter than `T = 1 MeV^-1` in all cases. The spacing, the sources, and a larger weight are open.
-- Required time of the correlators (`PLAN.md`, "Accuracy of the RESOS estimator for correlators at short times"). The quartet scattering length requires `epsilon` of 1 to 2 MeV and about 3 MeV^-1 (2 with an extension in time), which is 5 to 25 times longer than the separate operators reach. At `epsilon = 8 MeV` the amplitude at fixed momenta is accurate within 10 percent at 0.5 MeV^-1, and the interpolation to the complex momentum of the energy fails. Whether this interpolation is improved or the time is increased by other means is open.
-- Next step of the project. All items of the plan of improvements and the decisions D1 to D4 are done or ended (`PLAN.md`, "Decisions of 2026-12-25" and the sections after it). The work in the basis `|r l m>` is done, and the work continues on the cubic lattice (Anthony, 2026-12-26). The pair operators with a mean field from the other pair
-  extend the time with a small error by a factor of 1.2 to 1.8 on the lattice, and the error of the Fourier transform at `epsilon = 4 MeV` is 11 to 38 percent for `L = 4`. The smallest error is that of two deuterons with zero momentum and the field in both operators (`PLAN.md`, "Pair operators with a mean field on the cubic lattice"). At `epsilon` of 1 to 2 MeV the transform error is 29 percent or more over 0 to 10 MeV and 2 to 13 percent at the threshold, and operators with definite momenta are not more accurate (`PLAN.md`, "Pair operators on the cubic lattice at small `epsilon`, and with definite momenta"). The RESOS estimator for two deuterons on the lattice exists (`PLAN.md`, "RESOS estimator for two deuterons on the cubic lattice with exact correlators"). With exact correlators and `epsilon >= 1 MeV` in boxes of up to 24 fm the scattering length is 2.3 to 4.4 fm depending on the fit, and it is determined mostly by the kinematic term. Therefore, this scattering length is not accessible with the pair operators. Anthony then chose a response function. The density response of a model of helium-4 from the evolution of the probe with a mean field has an error of 4 to 13 percent at `epsilon = 10 MeV` for rank 2 (`rlm3d/probe_cubic.py`, `PLAN.md`, "Density response of a model of helium-4 from the evolution of the probe"). A product of functions of the distances of the pairs replaces the exact state without a loss of accuracy, a Hartree-Fock state does not, and the last time is chosen from an estimate of the error without the exact response (`PLAN.md`, "Approximate state of the nucleus and last time of the probe"). The interaction that is fitted to helium-4 binds 16 nucleons by at least 746 MeV, and a three-body repulsion is required. Anthony decided to test the method for more nucleons with a weaker interaction first, and the test is completed (2026-12-27, `PLAN.md`, "Binding of larger nuclei and sampled densities for helium-4"). In small boxes with an exact reference the error for 8 to 16 nucleons is 17 to 31 percent at `epsilon = 10 MeV`, in comparison with 14 to 15 percent for 4 nucleons, and a determinant with pair functions is accurate for the filled shell of 16 nucleons (`PLAN.md`, "Error of the evolution of the probe for 4 to 16 nucleons in small boxes"). The three-body repulsion is not pursued as the next step. Anthony then asked for the correlations of two nucleons in the replacement of the terms of rank 3 (2026-12-27). In the small boxes they decrease the error for 4 nucleons from 14 to 15 percent to 2 to 4 percent at `epsilon = 10 MeV`. For 8 to 16 nucleons they decrease it from 14 to 18 percent to 7 to 11 percent at 20 MeV, without a consistent improvement at 10 MeV (`PLAN.md`, "Correlations of two nucleons in the replacement of the terms of rank 3"). The next step is open.
+- Separate operators and pair operators on the cubic lattice (`PLAN.md`, sections from "Engines for larger cubic lattices" to "Pair operators on the cubic lattice at small `epsilon`"). The correlators are accurate only for times that are shorter than those that the scattering lengths require
+  (`PLAN.md`, "Accuracy of the RESOS estimator for correlators at short times"). A larger weight, other sources, and an improved interpolation to the complex momentum of the energy at a large `epsilon` are open, and the work continued with the response function.
+- Accuracy of the response for more nucleons (`PLAN.md`, "Error of the evolution of the probe for 4 to 16 nucleons in small boxes" and "Correlations of two nucleons in the replacement of the terms of rank 3"). With the correlations of two nucleons the error in small boxes is 2 to 4 percent for 4 nucleons at `epsilon = 10 MeV`.
+  For 8 to 16 nucleons it is 7 to 11 percent at 20 MeV and is not controlled at 10 MeV. The remaining error is caused by the fluctuations of three nucleons and their correlations in the nucleus, and which of them dominates is not known. The correlations of two nucleons have not been applied to helium-4 in the periodic box with `L = 4`.
+- Next step of the project. All items of the plan of improvements and the decisions D1 to D4 are done or ended (`PLAN.md`, "Decisions of 2026-12-25" and the sections after it), and the tests of the response that Anthony asked for are completed (2026-12-27). The next step is open.

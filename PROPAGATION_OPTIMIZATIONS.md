@@ -7,7 +7,8 @@ here and no file of that project has to be consulted. The note was assembled on 
 two summary notes of that project and from the source of its rotation engine.
 
 The note was written before the engines of this project. The design points that it lists as open were settled
-later as follows (`PLAN.md`, "Results of Stage 4" and "Results of Stage 14").
+later as follows (`PLAN.md`, "Results of Stage 4", "Results of Stage 14", and the sections
+on the cubic lattice).
 
 - `rlm3d/prop_rows.py` is the fast engine for Majorana monomials. It uses rows of 64-bit words, a hash index with open addressing, and
   one scan per factor for the rows that share an index with the factor. The cutoff is applied after every
@@ -15,6 +16,10 @@ later as follows (`PLAN.md`, "Results of Stage 4" and "Results of Stage 14").
 - `rlm3d/prop_numba.py` is the fast engine for the amplitudes of `A` nucleons. Its set of states is fixed, and it uses neither the
   hash index nor the row storage of Section 2.
 - `rlm3d/prop_dict.py` is the reference without optimization.
+- `rlm3d/prop_cubic.py` is the engine for Majorana monomials on the cubic lattice at total momentum zero. It applies groups of commuting factors at once
+  and stores one monomial for each set of translated ones. The cutoff is applied at the end of a group and not after every rotation.
+- `rlm3d/separate_sparse.py` stores the products of separately evolved operators on the cubic lattice in a hash table with open addressing, and the cutoff is
+  applied at the end of every step.
 
 The label **[untested]** below refers to the state of 2026-12-22 unless a later result is given.
 

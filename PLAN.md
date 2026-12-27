@@ -15,7 +15,7 @@ numbers and does not choose for Anthony.
 ## Status
 
 Each session updates the line of its stage on its branch. The branches named in this file were merged into `main` and deleted on
-2026-12-26.
+2026-12-26. The branch `claude/amazing-euler-xnj6km` with the work on the cubic lattice was merged and deleted on 2026-12-27.
 
 - Stage 0 (preparation of the repository). Files prepared on 2026-12-22.
 - Stage 1 (basis, Hamiltonian, and Majorana form). Code and tests completed on 2026-12-22 on the
@@ -62,7 +62,12 @@ The following work was not done as a numbered stage. Each item has its own secti
 - Four nucleons and products of separately evolved pairs (2026-12-23 to 2026-12-25). Exploratory calculations, and the exact reference for two deuterons with `S = 2`. Ended with the decisions D3 and D4.
 - Replacement of removed Majorana monomials by a mean field (2026-12-25). Completed. Whether these rules are admitted as Majorana propagation is open.
 - Separately evolved operators with a cutoff of the weight and a mean field (2026-12-25 and 2026-12-26). Ended by Anthony on 2026-12-26 (`writeup/separate_note.tex`).
-- Propagation on a cubic lattice. In progress on the branch `claude/amazing-euler-xnj6km`, which is not merged.
+- Propagation on a cubic lattice and separate operators with weight 3 and 5 (2026-12-26). Completed. The times with a small error are at most 0.4 MeV^-1 (sections from "Mean field propagation on a cubic lattice" to "Separate operators at weight 5 on the cubic lattice").
+- Accuracy of the RESOS estimator for correlators at short times (2026-12-26). Completed. The quartet scattering length requires about 3 MeV^-1.
+- Pair operators with a mean field on the cubic lattice (2026-12-26). Completed, also for small `epsilon` and definite momenta.
+- RESOS estimator for two deuterons on the cubic lattice with exact correlators (2026-12-26). Completed. The scattering length is not determined for `epsilon >= 1 MeV` in boxes of up to 24 fm.
+- Density response of a model of helium-4 from the evolution of the probe (2026-12-26 and 2026-12-27). Completed, with an approximate state, a rule for the last time, and sampled densities.
+- Response of 4 to 16 nucleons in small boxes, without and with the correlations of two nucleons (2026-12-27). Completed. The next step is open.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -129,16 +134,6 @@ rlm3d/
   exact_ope.py    exact reference with one pion exchange for 1S0 and 3S1-3D1 (Stage 7)
   ope_estimator.py  estimators and tuning with one pion exchange (Stage 7)
   spectral.py     correlators from the complete spectrum, one-nucleon correlator (Stage 6)
-  cubic.py        periodic cubic lattice: terms, Trotter step, sources, exact pair, couplings (2026-12-26)
-  prop_cubic.py   Majorana propagation on the lattice at total momentum zero (2026-12-26)
-  separate_cubic.py  separate operators c(t) on the lattice up to weight 3 without the state (2026-12-26)
-  separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
-  alpha_cubic.py  model of helium-4 on the lattice and its exact density response (2026-12-26)
-  probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
-  sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
-  exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
-  pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
-  dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
   records.py      truncation record, row budget exception
   prop_dict.py    dictionary engine in the Majorana basis
   prop_opbasis.py dictionary engine in the basis {1, c, c^dag, n}
@@ -171,6 +166,16 @@ rlm3d/
   nd_separate.py  quartet channel from separately evolved operators
   dd_separate.py  two deuterons from separately evolved operators
   pair_field.py   two deuterons from two pair operators with a mean field
+  cubic.py        periodic cubic lattice: terms, Trotter step, sources, exact pair, couplings (2026-12-26)
+  prop_cubic.py   Majorana propagation on the lattice at total momentum zero (2026-12-26)
+  separate_cubic.py  separate operators c(t) on the lattice up to weight 3 without the state (2026-12-26)
+  separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
+  alpha_cubic.py  model of helium-4 on the lattice and its exact density response (2026-12-26)
+  probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
+  sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
+  exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
+  pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
+  dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
 tests/            pytest, one file per module or study
 scripts/          one script per scan or figure, with the commands in scripts/README.md
 writeup/          notes in LaTeX
