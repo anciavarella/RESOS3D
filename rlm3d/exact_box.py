@@ -7,6 +7,7 @@ from itertools import combinations, product
 
 import numpy as np
 from scipy.linalg import eigh_tridiagonal
+from scipy.optimize import minimize
 from scipy.sparse.linalg import LinearOperator, eigsh
 
 from .basis import HBARC, M_N
@@ -50,10 +51,39 @@ class ExactNucleus:
                         elements.setdefault((k, m), []).append((self.index[new], j, (-1)**(r + new.index(k))))
         self.elements = {key: tuple(np.array(v) for v in zip(*x)) for key, x in elements.items()}
         self.T = self.one_body(box.h).real
-        same = ((self.occupied @ box.V)*self.occupied).sum(axis=1)/2 - np.sum(np.diag(box.V)*self.occupied, axis=1)/2
-        pair = self.occupied @ box.V @ self.occupied.T
-        shape = lambda x, *i: x.reshape([D if q in i else 1 for q in range(4)])
-        self.potential = sum(shape(same, i) for i in range(4)) + sum(shape(pair, i, j) for i in range(4) for j in range(i + 1, 4))
+        self.potential = self._pairs(box.V)
+
+    def _pairs(self, F):
+        """The sum of F[x, y] over all pairs of nucleons for every element of the state."""
+        same = ((self.occupied @ F)*self.occupied).sum(axis=1)/2 - np.sum(np.diag(F)*self.occupied, axis=1)/2
+        pair = self.occupied @ F @ self.occupied.T
+        shape = lambda x, *i: x.reshape([self.D if q in i else 1 for q in range(4)])
+        return sum(shape(same, i) for i in range(4)) + sum(shape(pair, i, j) for i in range(4) for j in range(i + 1, 4))
+
+    def correlated_state(self, phi):
+        """The determinant of the orbitals phi[x, i] of every component multiplied by prod_{i < j} F(|x_i - x_j|), with the function F that has the lowest energy.
+
+        Returns the energy in MeV, the normalized state, the squares of the distances in units of a^2, and ln F, which is 0 for the largest distance. The energy is an upper bound.
+        """
+        d = ((self.box.x[:, None] - self.box.x[None])**2).sum(axis=-1)
+        kinds = np.unique(d)
+        counts = [self._pairs(1.0*(d == k)) for k in kinds[:-1]]                # the number of all pairs is fixed
+        u = np.array([np.linalg.det(phi[list(s)]) for s in self.sets])
+        base = np.einsum("a,b,c,d->abcd", u, u, u, u)
+
+        def state(x):
+            power = sum(y*c for y, c in zip(x, counts))
+            psi = base*np.exp(power - power.max())
+            return psi/np.sqrt(np.sum(psi**2))
+
+        def energy(x):
+            psi = state(x)
+            H = self.apply(psi)
+            E = np.sum(psi*H)
+            return E, np.array([2*np.sum(c*psi*(H - E*psi)) for c in counts])
+
+        fit = minimize(energy, np.zeros(len(counts)), jac=True, method="BFGS", options=dict(gtol=1e-3, maxiter=40))
+        return float(fit.fun), state(fit.x), kinds, np.append(fit.x, 0.0)
 
     def one_body(self, A):
         """The matrix of sum A[k, k'] c^dag_k c_k' for one component."""
@@ -64,7 +94,12 @@ class ExactNucleus:
 
     def act(self, M, psi):
         """The sum over the components of the matrix M of one component."""
-        return sum(np.moveaxis(np.tensordot(M, psi, axes=(1, i)), 0, i) for i in range(4))
+        D, M = self.D, M.astype(np.result_type(M, psi))
+        out = (M @ psi.reshape(D, -1)).reshape(psi.shape)
+        for i in range(1, 3):
+            out += np.matmul(M, psi.reshape(D**i, D, -1)).reshape(psi.shape)
+        out += (psi.reshape(-1, D) @ M.T).reshape(psi.shape)
+        return out
 
     def apply(self, psi):
         return self.act(self.T, psi) + self.potential*psi
@@ -75,10 +110,10 @@ class ExactNucleus:
         start = np.exp(-(self.potential - self.potential.min())/40)
         T = np.linalg.eigh(self.T)[1][:, 0]
         start = start*np.einsum("a,b,c,d->abcd", T, T, T, T)
-        e, v = eigsh(H, k=1, which="SA", v0=start.ravel(), tol=1e-9, ncv=12)
+        e, v = eigsh(H, k=1, which="SA", v0=start.ravel(), tol=1e-9, ncv=20)
         return float(e[0]), v[:, 0].reshape(shape)
 
-    def response(self, chi, steps=150):
+    def response(self, chi, steps=120):
         """Energies and strengths of the state chi."""
         norm = np.vdot(chi, chi).real
         v, old, alpha, beta = chi/np.sqrt(norm), None, [], []

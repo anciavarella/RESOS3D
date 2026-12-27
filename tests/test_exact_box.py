@@ -58,3 +58,17 @@ def test_bound_and_weak_interaction():
     assert np.abs(a.one - b.one).max() < 1e-7 and np.abs(a.two - b.two).max() < 1e-7
     box = OpenBox((2, 2, 2), 2.0, (20.0, -15.0))
     assert hartree_fock(box.h, box.V, 2, np.eye(8)/4)[1] >= ExactNucleus(box, 2).ground_state()[0]
+
+
+def test_correlated_state():
+    """The energy is that of the state, is between the exact one and that of the determinant, and it does not exceed the energy of the determinant without an interaction."""
+    box = OpenBox((2, 2, 1), 2.0, (20.0, -15.0))
+    X = ExactNucleus(box, 2)
+    phi = np.linalg.eigh(box.h + 0.1*np.diag(np.arange(4)))[1][:, :2]
+    E, psi, _, log = X.correlated_state(phi)
+    assert np.sum(psi**2) == pytest.approx(1) and np.sum(psi*X.apply(psi)) == pytest.approx(E)
+    assert X.ground_state()[0] <= E + 1e-8 and E < determinant_energy(box.h, box.V, phi @ phi.T) - 1
+    # without the pair functions the state is the determinant
+    free = ExactNucleus(OpenBox((2, 2, 1), 2.0, (0.0, 0.0)), 2)
+    psi = free.correlated_state(np.linalg.eigh(free.box.h + 0.1*np.diag(np.arange(4)))[1][:, :2])[1]
+    assert np.sum(psi*free.apply(psi)) <= determinant_energy(free.box.h, free.box.V, phi @ phi.T) + 1e-8

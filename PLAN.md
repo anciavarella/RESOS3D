@@ -135,6 +135,8 @@ rlm3d/
   separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
   alpha_cubic.py  model of helium-4 on the lattice and its exact density response (2026-12-26)
   probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
+  sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
+  exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
   pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
   dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
   records.py      truncation record, row budget exception
@@ -3195,6 +3197,39 @@ evolution.
 **Consequence.** Both requirements are met for helium-4 at `epsilon >= 10 MeV`. For a larger nucleus the product of pair functions has to be multiplied by a determinant, and its densities of one and two nucleons have to be obtained by a sum over sampled positions. This introduces statistical errors, which have not been studied.
 
 **Limits.** The nucleus has a simple structure without nodes of the wavefunction, for which a product state is very accurate. The product state of a larger nucleus is expected to be less accurate. The estimate was tested for three momenta of one nucleus.
+
+## Binding of larger nuclei and sampled densities for helium-4 (2026-12-27)
+
+Anthony asked for two checks before a larger nucleus is studied. The first is whether the interaction of the model of helium-4 describes larger nuclei, and the second is the statistical error of densities that are obtained from sampled positions. The scripts are `scripts/check_binding.py` (`data/explore_binding.csv`) and
+`python scripts/measure_response.py sampled` (`rlm3d/sampled_cubic.py`, `data/explore_response_sampled.csv`, and `data/explore_response_sampled_*.npz`), with tests in `tests/test_sampled_cubic.py`.
+
+**Binding.** The energy of a determinant is an upper bound of the energy of the nucleus. With the interaction that is fitted to helium-4 at `a = 2 fm`, the bound is -67.3 MeV for 8 nucleons (-56.5 MeV in nature) and -746.1 MeV for 16 nucleons (-127.6 MeV in nature), with 3.9 of the 4 possible nucleons at one site. A larger repulsion at one site with the attraction of neighbors
+fitted to the pair decreases the binding of 16 nucleons to at least 351 to 423 MeV, which is still a factor of 3 too large. Therefore, an interaction of two nucleons of this form does not describe helium-4 and oxygen-16 at the same time, and a three-body repulsion is required. As test models, two weaker interactions are fitted to the Hartree-Fock energy -127.6 MeV of 16
+nucleons at `L = 6`.
+
+| `g_0` (MeV) | `g_1` (MeV) | radius (fm) | nucleons at the densest site | exact energy of helium-4 (MeV) |
+|---|---|---|---|---|
+| 0 | -9.978 | 2.12 | 3.66 | -7.2 |
+| 20 | -15.654 | 2.37 | 2.67 | -10.3 |
+
+**Sampled densities.** The positions of the nucleons are sampled from the square of the product state with the Metropolis algorithm, and the density of the field and the expectation values are averages over the samples. The evolution is the rank 2 with the field. The noise is the largest difference of the response from that of the exact sum for the same state. Both are in percent of
+the largest value of the exact response for `epsilon = 10 MeV`.
+
+| `q` (fm^-1) | samples | error | noise |
+|---|---|---|---|
+| 1.11 | 1000 | 8.1 to 11.4 | 2.0 to 2.6 |
+|  | 10,000 | 8.0 to 8.5 | 0.5 to 0.9 |
+|  | 100,000 | 8.4 | 0.1 |
+|  | exact sum | 8.5 | 0 |
+| 1.36 | 1000 | 8.8 to 9.8 | 2.3 to 2.9 |
+|  | 10,000 | 9.1 to 9.2 | 0.7 to 1.7 |
+|  | 100,000 | 9.3 | 0.2 |
+|  | exact sum | 9.3 | 0 |
+
+- With 10,000 samples the noise is smaller than the error of the truncation by a factor of 5 or more. The noise decreases approximately with the inverse square root of the number of samples.
+- For 10,000 samples the times of the rule for the last time change by at most 0.01 MeV^-1 at `epsilon = 10 MeV`.
+
+**Decision** (Anthony, 2026-12-27). The method is first tested for more nucleons with the weaker interactions of the table. A three-body repulsion that is fitted to helium-4, 8 nucleons, and oxygen-16 follows.
 
 ## After the milestone (not planned in detail)
 
