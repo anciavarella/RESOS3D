@@ -196,13 +196,14 @@ def generator_matrix(P):
     return M
 
 
-def growth_rate(P, k=2, dense=False, tau=0.25, dt=0.005, tol=1e-4, vectors=None, restarts=40):
+def growth_rate(P, k=2, dense=False, tau=0.25, dt=0.005, tol=1e-4, vectors=None, restarts=40, power=None):
     """The k largest real parts in MeV of the eigenvalues of the truncated generator of Probe, which contains the hopping and P.derivative.
 
     A positive value is the rate of a mode that increases as exp(rate t), and the exact generator has only imaginary eigenvalues. With dense, the eigenvalues of the full matrix are computed, which is possible for 8 sites.
     Otherwise the eigenvalues mu with the largest magnitude of the evolution over the time tau are obtained from Arnoldi vectors (their number is vectors), and the rates are ln|mu|/tau. The evolution uses the steps
     of Probe.evolve. The real parts of the generator alone do not separate the modes, since the imaginary parts are larger by a factor of 30. If no mode increases, the iteration does not converge, and the values
-    that have not converged after the given number of restarts are 0.
+    that have not converged after the given number of restarts are 0. With power = T, a random operator is evolved for the time T, and the rate of the increase of its norm in the second half of this time is returned as the
+    only value. This requires T/dt steps and is an estimate from below, since the modes with smaller rates are still present (5 percent below for T = 2 MeV^-1 and a rate of 5.6 MeV).
     """
     if dense:
         return np.sort(np.linalg.eigvals(generator_matrix(P)).real)[::-1][:k]
@@ -223,6 +224,13 @@ def growth_rate(P, k=2, dense=False, tau=0.25, dt=0.005, tol=1e-4, vectors=None,
             y = P.step(y, tau/steps, u)
         return np.concatenate([q.ravel() for q in y if q is not None])
     start = np.random.default_rng(0).normal(size=dim) + 0j
+    if power is not None:
+        count, logs, x = round(power/tau), [], start
+        for _ in range(count):
+            x = apply(x)
+            logs.append(np.log(np.linalg.norm(x)))
+            x = x/np.linalg.norm(x)
+        return np.array([np.sum(logs[count//2:])/(tau*(count - count//2))])
     try:
         values = eigs(LinearOperator((dim, dim), matvec=apply, dtype=complex), k=k, which="LM", tol=tol, v0=start, ncv=vectors, maxiter=restarts, return_eigenvectors=False)
     except ArpackNoConvergence as failure:

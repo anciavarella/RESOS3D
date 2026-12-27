@@ -167,6 +167,7 @@ def test_growth_rate():
     assert np.abs((a - theta)/1e-7 - c).max() < 1e-3 and np.abs((b - Y)/1e-7 - d).max() < 1e-3
     exact = growth_rate(P, k=4, dense=True)
     assert exact[0] > 5 and abs(growth_rate(P)[0] - exact[0]) < 0.02
+    assert exact[0] - 0.1 < growth_rate(P, tau=0.05, power=4.0)[0] <= exact[0] + 1e-6
     assert abs(growth_rate(Probe(box.h, box.V, None, 2), dense=True)[0]) < 1e-9 and growth_rate(Probe(box.h, box.V, None, 2), restarts=3)[0] == 0
     assert abs(growth_rate(Probe(box.h, box.V, rho, 1), dense=True)[0]) < 1e-9
 
@@ -310,3 +311,29 @@ def test_stationary_densities(nucleus):
     psi = state.ground_state()[1]
     assert stationary_densities(free, state.density(psi).real, state.expectation(psi, psi).two.real, 4)[2]["start"] < 1e-9
     assert len(box_symmetries(box.x)) == 16 and len(box_symmetries(OpenBox((2, 2, 2), 2.0, (0.0, 0.0)).x)) == 48
+
+
+def test_divided_evolution_in_the_periodic_box():
+    """The overlap of Theta(s)^dag |Psi_0> with the part of Theta^dag |Psi_0> with the momentum of the probe against the correlator from the expectation values, for the model of helium-4 with L = 2."""
+    from rlm3d.alpha_cubic import Alpha
+    from rlm3d.cubic import CubicParams
+    from rlm3d.probe_cubic import NucleusResponse, localized
+    from rlm3d.probe_truncation import apply_distinct, from_overlaps, momentum_part
+    X = Alpha(CubicParams(2.0, 2, 0.0, 0.0), (-20.0, -5.0))
+    E, f = X.ground_state()
+    q, N = (0, 1, 1), 8
+    R = NucleusResponse(X, f, q, 2.0)
+    local = localized(X.p, X.full(f), 2.0)
+    P = Probe(R.h, X.V, R.rho, 2)
+    parts, C = [], []
+    for y in P.evolve(R.theta, 0.01, 6):
+        parts.append(momentum_part(X.p, apply_distinct(*adjoint(*y), local), q).ravel())
+        C.append(R.values["exact"][0](*y))
+    O = N**3*(np.array(parts).conj() @ np.array(parts).T)
+    assert np.abs(O[:, 0] - np.array(C)).max() < 1e-10*abs(C[0])
+    assert C[0].real == pytest.approx(X.response(f, q)[1].sum())
+    # the full state with the probe has only the momentum of the probe
+    excited = apply_distinct(*adjoint(R.theta, None), X.full(f))
+    assert np.abs(momentum_part(X.p, excited, (0, 1, 0))).max() < 1e-10 and N*np.sum(np.abs(momentum_part(X.p, excited, q))**2) == pytest.approx(C[0].real)
+    corr, estimate = from_overlaps(O)
+    assert corr[3] == O[2, 1] and estimate[0] == 0 and estimate[2] == pytest.approx(max(abs(O[2, 0] - O[1, 1]), abs(O[0, 2] - O[1, 1])))

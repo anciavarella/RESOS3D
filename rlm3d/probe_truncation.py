@@ -49,11 +49,42 @@ def divided(case, s, P, dt, t_max):
     for sign, out in ((1, plus), (-1, minus)):
         for i, x in enumerate(P.evolve(case.theta, sign*dt, steps)):
             out[i] = vector(*x)
-    O = vector.overlaps(plus, minus)
+    C, estimate = from_overlaps(vector.overlaps(plus, minus))
+    return dt*np.arange(2*steps + 1), C, estimate
+
+
+def from_overlaps(O):
+    """The correlator at the times m dt from the overlaps O[i, j] of the vectors at i dt and -j dt with i + j = m and i - j = 0 or 1, and the largest difference from it for all i + j = m."""
+    steps = len(O) - 1
     m = np.arange(2*steps + 1)
     C = O[(m + 1)//2, m//2]
-    estimate = np.array([np.abs(O[np.arange(max(0, k - steps), min(k, steps) + 1), k - np.arange(max(0, k - steps), min(k, steps) + 1)] - C[k]).max() for k in m])
-    return dt*m, C, estimate, O
+    rows = [np.arange(max(0, k - steps), min(k, steps) + 1) for k in m]
+    return C, np.array([np.abs(O[i, k - i] - C[k]).max() for k, i in zip(m, rows)])
+
+
+def apply_distinct(theta, Y, psi):
+    """The operator of apply_operator in exact_box.py on a state psi[x_1, x_2, x_3, x_4] of four nucleons of different components that is symmetric in the positions."""
+    N = len(theta)
+    one = (theta @ psi.reshape(N, -1)).reshape(psi.shape)
+    out = sum(np.moveaxis(one, 0, i) for i in range(4))
+    if Y is not None:
+        two = (Y.reshape(N*N, N*N) @ psi.reshape(N*N, N*N)).reshape(psi.shape)
+        out = out + sum(np.moveaxis(two, (0, 1), (i, j)) for i in range(4) for j in range(i + 1, 4))
+    return out
+
+
+def momentum_part(p, v, q):
+    """f[r_2, r_3, r_4] of the part exp(i k x_1) f(x_2 - x_1, x_3 - x_1, x_4 - x_1) of v with the total momentum k = 2 pi q/L on the periodic lattice of p.
+
+    The overlap of two such parts is N sum conj(f) f' for N sites.
+    """
+    L, N, c = p.L, p.n_sites, np.array(p.coordinates())
+    phase = np.exp(-2j*np.pi*(c @ np.array(q))/L)
+    f = np.zeros((N,)*3, complex)
+    for x, site in enumerate(c):
+        r = ((c + site) % L) @ np.array([L*L, L, 1])                 # the site x + r for every r
+        f += phase[x]*v[x][np.ix_(r, r, r)]
+    return f/N
 
 
 def replaced_spectator(Y, rho, lam=None):
@@ -356,7 +387,9 @@ def technique(case, s, name, dt, t_max, growth=True):
     if "stationary" in options:
         info["stationary"] = record
     if growth or "damped" in options:
-        info["growth"] = round(float(growth_rate(P)[0]), 3)
+        # the derivatives with the general contractions are slower, so that the estimate from the norm of a random operator is used for them
+        slow = "class" in options or (N > 8 and type(P) is not Probe)
+        info["growth"] = round(float(growth_rate(P, **(dict(tau=0.05, power=2.0) if slow else {}))[0]), 3)
     steps = round(t_max/dt)
     t = dt*np.arange(steps + 1)
 
@@ -364,7 +397,7 @@ def technique(case, s, name, dt, t_max, growth=True):
         """The results of one evolution."""
         start = time.time()
         if "divided" in options:
-            _, C, estimate, _ = divided(case, s, P, dt, t_max)
+            _, C, estimate = divided(case, s, P, dt, t_max)
             return {label: (t, C, estimate, info | dict(step=round((time.time() - start)/steps, 4)))}
         C, extra = [], []
         for y in P.evolve(case.theta, dt, steps):
