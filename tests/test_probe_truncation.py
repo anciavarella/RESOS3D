@@ -200,6 +200,7 @@ def test_operator_on_the_state():
         assert np.vdot(v, chi) == pytest.approx(X.expectation(psi, chi)(theta, Y))
         keep, weight = X.symmetric_part()
         assert weight.sum() == X.D**4 and np.sum(weight*np.abs(v.ravel()[keep])**2) == pytest.approx(np.vdot(v, v).real)
+        assert np.abs(X.expand(v.ravel()[keep]) - v).max() < 1e-10
 
 
 def test_divided_evolution():
@@ -337,3 +338,67 @@ def test_divided_evolution_in_the_periodic_box():
     assert np.abs(momentum_part(X.p, excited, (0, 1, 0))).max() < 1e-10 and N*np.sum(np.abs(momentum_part(X.p, excited, q))**2) == pytest.approx(C[0].real)
     corr, estimate = from_overlaps(O)
     assert corr[3] == O[2, 1] and estimate[0] == 0 and estimate[2] == pytest.approx(max(abs(O[2, 0] - O[1, 1]), abs(O[0, 2] - O[1, 1])))
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_derivative_for_a_determinant(n):
+    """For a determinant the removed normal ordered terms have no expectation value with a one-body operator, so that the derivative of the correlator with the replacement is the exact one.
+
+    The operator has random coefficients, and the Hamiltonian contains the interaction, for which the determinant is not an eigenstate. The exact derivative is i (<H Phi| O |chi> - <Phi| O H |chi>).
+    """
+    box, rng = OpenBox((2, 2, 1), 2.0, (20.0, -15.654)), np.random.default_rng(0)
+    X, N = ExactNucleus(box, n), box.N
+    phi = np.linalg.eigh(box.h + 0.3*np.diag(rng.normal(size=N)))[1][:, :n]
+    u = np.array([np.linalg.det(phi[list(s)]) for s in X.sets])
+    psi = np.einsum("a,b,c,d->abcd", u, u, u, u)
+    psi /= np.sqrt(np.sum(psi**2))
+    rho = phi @ phi.T
+    assert np.abs(X.density(psi) - rho).max() < 1e-12
+    chi = X.act(X.one_body(box.probe((0.3, 0.79, 0.4))[1]), psi)
+    chi = chi - np.vdot(psi, chi)*psi
+    theta, Y, Z = rng.normal(size=(N, N)) + 1j*rng.normal(size=(N, N)), symmetric(N, rng), rng.normal(size=(N,)*4) + 1j*rng.normal(size=(N,)*4)
+    Z = Z + Z.transpose(0, 2, 1, 3)
+
+    def value(left, right, o):
+        out = X.expectation(left, right)(o[0], o[1])
+        return out + np.sum(o[2]*X.class_expectation(left, right)) if len(o) == 3 else out
+    for P, o in ((Probe(box.h, box.V, rho, 2), (theta, Y)), (ClosureProbe(box.h, box.V, rho, None, 4*n, consistent=True), (theta, Y)), (ClassProbe(box.h, box.V, rho), (theta, Y, Z))):
+        exact = 1j*(value(X.apply(psi), chi, o) - value(psi, X.apply(chi), o))
+        d = list(P.derivative(*o))
+        a, b = hopping(box.h, o[0], o[1])
+        d[0], d[1] = d[0] + a, d[1] + b
+        if len(o) == 3:
+            d[2] = d[2] + 1j*(np.einsum("ak,klxm->alxm", box.h, Z) - np.einsum("klxm,mb->klxb", Z, box.h))
+        assert abs(value(psi, chi, d) - exact) < 1e-9*abs(exact)
+
+
+def test_crossed_term_against_the_exact_expectation_value():
+    """The term with one lam from each operator (A5) against <: z : X> in the Fock space for a weak interaction, where : z : is z without its replacement.
+
+    Both are of second order in the interaction. For X = c^dag_h c_p with an occupied orbital h and an empty orbital p, the contractions of one c^dag and one c between z and X vanish in this order, and the exact value is much
+    smaller than the term. The term is therefore canceled by the cumulant of four nucleons and is not the leading part of the omitted contribution.
+    """
+    N, M, rng = 3, 12, np.random.default_rng(5)
+    box = OpenBox((3, 1, 1), 2.0, (0.12, -0.4))
+    X = ExactNucleus(box, 1)
+    psi = X.ground_state()[1]
+    F, full = fock_state(box)
+    rho, G = X.density(psi).real, X.expectation(psi, psi).two.real
+    lam = pc.pair_cumulant(G, rho)
+    U = np.linalg.eigh(rho)[1]
+    x = np.outer(U[:, -1], U[:, 0])
+    chi = sum(x[k, m]*(F.cd[4*k + s] @ (F.c[4*m + s] @ full)) for k in range(N) for m in range(N) for s in range(4))
+    chi = chi - np.vdot(full, chi)*full
+
+    def lowered(v, r):
+        out = [v]
+        for _ in range(r):
+            out = [F.c[a] @ w for w in out for a in range(M)]
+        return np.array(out)
+    D = {r: (lowered(full, r).conj() @ lowered(chi, r).T).reshape((M,)*(2*r)) for r in (1, 2, 3)}
+    Z = rng.normal(size=(N,)*6) + 1j*rng.normal(size=(N,)*6)
+    z = [(Z, (0, 1, 2))]
+    W, theta = pc.single(z, 3, rho), pc.pairs(z, 3, lam) - pc.double(z, 3, rho)
+    exact = np.sum(spin_orbitals(Z, 3)*D[3]) - np.sum(spin_orbitals(W, 2)*D[2]) - np.sum(spin_orbitals(theta, 1)*D[1])
+    crossed = pc.contract(z + [(x, (3,))], 4, pc.crossed_pairs(), lam=lam)
+    assert abs(crossed) > 1e-4 and abs(exact) < 0.5*abs(crossed)

@@ -136,3 +136,17 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
 - `python scripts/check_binding.py` computes upper bounds of the energies of 4, 8, and 16 nucleons for the interaction of the model of helium-4 and appends to `data/explore_binding.csv`.
 - `python scripts/measure_nucleon_number.py run NX NY NZ A [--g G_0 G_1] [--states STATE ...] [--forms FORM ...]` compares the density response of 4 to 16 nucleons from the evolution of the probe with the exact one in small open boxes (`rlm3d/exact_box.py`) and appends to `data/explore_nucleon_number.csv` (seconds for 4 nucleons, and 5 to 10 minutes and 5 GB of memory for 16).
   The form `2:pairs` contains the correlations of two nucleons. The part `summary` prints the file.
+
+## Tests of the truncation methods (TRUNCATION_PLAN.md, 2026-12-27)
+
+- `python scripts/measure_truncation.py run NX NY NZ A [--g G_0 G_1] [--states STATE ...] [--techniques NAME ...] [--cache DIR]` runs the techniques of `rlm3d/probe_truncation.py` for the cases of `measure_nucleon_number.py` and appends to
+  `data/explore_truncation.csv`. A technique is a form (`1:field`, `2:field`, `2:pairs`) followed by options that are joined by `+`. The options are `divided` (A1), `sign`, `inverse`, and `normalized` (A2), `consistent` (A3), `class` (A4), `crossed` (A5), `damped` (A6), and `stationary` (A7).
+  The corrected correlator (A8) is written with every run as `NAME+corrected`. The ground states are stored in the folder of `--cache`. The runs take seconds to minutes for 8 sites, and 10 to 20 minutes for `divided` with 16 nucleons or 12 sites.
+  - `diagnose NX NY NZ A` appends the growth rates of the truncated generator, the weight of the modes that increase, and the violation of the relation for the number of nucleons to `data/explore_truncation_generator.csv` (A0, 5 minutes for each form at 8 sites).
+  - `helium A_FM L --q QX QY QZ [--techniques NAME ...]` runs the forms for the model of helium-4 in the periodic box with the product of pair functions and appends to `data/explore_truncation_helium.csv` (20 to 40 minutes for each form of rank 2 at `L = 4`).
+  - `helium-divided A_FM L --q QX QY QZ` is the divided evolution for the same model, with the overlaps from the sum over all positions and from sampled positions (`data/explore_truncation_helium_sampled.csv`).
+  - `baselines` compares the rows of the baselines with `data/explore_nucleon_number.csv`, `criteria [--eps EPS]` prints the table of the errors and the criteria of the plan, and `summary` prints the file.
+- `python scripts/measure_closure.py NX NY NZ A [--ranks RANK ...] [--states STATE ...]` computes the response from the diagonalization of `H` in the space of the operators of rank 1 or 2 on the state (the best closure, Part B) and appends to `data/explore_truncation.csv` with the technique `closure:RANK`.
+- `python scripts/measure_separate_scaling.py` measures the dependence of the error of the separate operators on the interaction and the hopping (C0) and appends to `data/explore_separate_scaling.csv` (5 minutes).
+- `python scripts/measure_cubic.py sparse L A --field transition` (or `source`) uses the transition density or the fixed density of the modes of the source in the replacement for the separate operators (C1).
+- `python scripts/plot_truncation.py` draws the figures of `writeup/truncation_note.tex` and does not overwrite an existing file.

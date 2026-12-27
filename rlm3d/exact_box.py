@@ -228,6 +228,18 @@ class ExactNucleus:
             self._sorted = keep, 24/count
         return self._sorted
 
+    def expand(self, values):
+        """The symmetric state psi[a, b, c, d] from its elements with sorted indices."""
+        if not hasattr(self, "_position"):
+            keep, _ = self.symmetric_part()
+            index, D = np.array(np.unravel_index(keep, (self.D,)*4)), self.D
+            self._position = np.zeros(D**4, np.int32)
+            for first in range(4):
+                rest = [i for i in range(4) if i != first]
+                for order in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)):
+                    self._position[np.ravel_multi_index(index[[first] + [rest[i] for i in order]], (D,)*4)] = np.arange(len(keep))
+        return values[self._position].reshape((self.D,)*4)
+
     def _matrix(self, key):
         i, j, s = self.elements[key]
         out = np.zeros((self.D, self.D))

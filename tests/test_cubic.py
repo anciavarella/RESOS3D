@@ -306,3 +306,31 @@ def test_sparse_operators_at_the_full_rank():
         errors.append(abs(X.vacuum_element(modes) - ref))
         assert X.record[0] > 0
     assert errors[1] < 1e-5 and errors[1] < 0.1*errors[0]
+
+
+def test_transition_field():
+    """The densities for the fields transition and source, and the error of three nucleons at one site against the state with the same Trotter circuit."""
+    p = lattice_params(4.0, 2)
+    source = product_source(p, point_nucleons(3), False)
+    (modes, x0), = source.items()
+    B = basis(p, source)
+    ref = propagate_state(B.compile(trotter_terms(p, 0.01)), B.vector(source), 10)[0][:, 0]
+    errors = {}
+    for field in ("separate", "transition", "source"):
+        X = SparseOperators(p, modes[::-1], 0.01, 2, field)
+        for _ in range(10):
+            X.step()
+        errors[field] = abs(x0**2*X.vacuum_element(modes) - ref[10])
+        orbitals = [X._orbital(op) for op in X.ops[:2]]
+        rho = sum(np.outer(phi, phi.conj()) for phi in orbitals)
+        D, sink = X._density(rho, orbitals), X.modes[:2]
+        if field == "transition":
+            # a projector that does not change the orbitals and vanishes outside the modes of the sink
+            Phi = np.array(orbitals).T
+            assert np.abs(D @ D - D).max() < 1e-12 and np.abs(D @ Phi - Phi).max() < 1e-12 and np.trace(D) == pytest.approx(2)
+            assert np.abs(np.delete(D, sink, axis=1)).max() == 0 and X.fallbacks == 0
+        elif field == "source":
+            assert D[sink, sink].sum() == 2 and np.abs(D).sum() == 2
+        else:
+            assert D is rho
+    assert errors["transition"] < errors["source"] < errors["separate"] and errors["transition"] < 0.3*errors["separate"]

@@ -4,7 +4,8 @@ Every technique changes Probe of probe_cubic.py or the way in which the correlat
 forms 1:field, 2:field, and 2:pairs of scripts/measure_nucleon_number.py. The options are the following.
 
 corrected    C(0) - i int_0^t <Theta(s) J> ds in place of C(t) (A8). It is returned with every run, since it requires no further evolution.
-divided      C(t) = <Psi| Theta(t/2) Theta(-t/2)^dag |Psi> with both operators truncated (A1), from the vectors Theta(s)^dag |Psi> of the exact state.
+divided      C(t) = <Psi| Theta(t/2) Theta(-t/2)^dag |Psi> with both operators truncated (A1), from the vectors Theta(s)^dag |Psi> of the exact state. With the option corrected in addition, the correlator
+             C(0) - i int_0^t <a(s/2)| H - E |a(-s/2)> ds is returned (combination of A1 and A8).
 others       the terms of ClosureProbe and the options of the function technique
 
 The terms that are added to the derivative use the general contractions of probe_contraction.py, whose cost limits them to boxes with at most 12 sites.
@@ -39,18 +40,26 @@ class Vectors:
         return np.array([(x.conj()*self.weight) @ right.T for x in left])
 
 
-def divided(case, s, P, dt, t_max):
+def divided(case, s, P, dt, t_max, energy=False):
     """The correlator <a(s_1)|a(-s_2)> with a(s) = Theta(s)^dag |Psi> for s_1 + s_2 = t and |s_1 - s_2| <= dt, and the largest difference from it for all divisions of t as the estimate of the error.
 
     Theta(-s) is obtained from an evolution with the step -dt, so that no symmetry is used. The overlap of two operators of rank 2 contains the density of four nucleons, which is included here through the exact state.
+    With energy, <a(s_1)| H - E |a(-s_2)> for the energy E of the state is returned in addition. For the exact evolution of an eigenstate it is i dC/dt, so that it has the role of <Theta(t) J> for the corrected
+    correlator. It contains the density of five nucleons.
     """
-    vector, steps = Vectors(case.X, s["psi"]), round(t_max/dt/2)
+    vector, steps, X = Vectors(case.X, s["psi"]), round(t_max/dt/2), case.X
     plus, minus = np.zeros((2, steps + 1, len(vector.keep)), complex)
     for sign, out in ((1, plus), (-1, minus)):
         for i, x in enumerate(P.evolve(case.theta, sign*dt, steps)):
             out[i] = vector(*x)
     C, estimate = from_overlaps(vector.overlaps(plus, minus))
-    return dt*np.arange(2*steps + 1), C, estimate
+    t = dt*np.arange(2*steps + 1)
+    if not energy:
+        return t, C, estimate
+    for i in range(steps + 1):
+        v = X.expand(minus[i])
+        minus[i] = (X.apply(v.real) + 1j*X.apply(v.imag)).ravel()[vector.keep] - s["energy"]*minus[i]
+    return t, C, estimate, from_overlaps(vector.overlaps(plus, minus))[0]
 
 
 def from_overlaps(O):
@@ -241,8 +250,7 @@ class ClassProbe(Probe):
         a, b = self.reduce((source, (0, 1, 2), (1, 2)))
         dtheta, dY = dtheta - a, dY - b
         # hopping of the two nucleons at fixed sites, [k, u, x, k', l] for the second nucleon
-        moved = Z.transpose(0, 3, 2, 1)
-        hop = 2j*self.h[None, :, None, None, :]*(moved[:, None, :, :, :] - moved[:, :, :, :, None].transpose(0, 4, 2, 3, 1))
+        hop = 2j*self.h[None, :, None, None, :]*(Z.transpose(0, 2, 3, 1)[:, None, :, :, :] - Z[:, :, :, :, None])
         a, b = self.reduce((hop, (0, 1, 2), (2,)))
         dtheta, dY = dtheta + a, dY + b
         # terms of rank 4
@@ -388,7 +396,7 @@ def technique(case, s, name, dt, t_max, growth=True):
         info["stationary"] = record
     if growth or "damped" in options:
         # the derivatives with the general contractions are slower, so that the estimate from the norm of a random operator is used for them
-        slow = "class" in options or (N > 8 and type(P) is not Probe)
+        slow = type(P) is not Probe
         info["growth"] = round(float(growth_rate(P, **(dict(tau=0.05, power=2.0) if slow else {}))[0]), 3)
     steps = round(t_max/dt)
     t = dt*np.arange(steps + 1)
@@ -397,8 +405,14 @@ def technique(case, s, name, dt, t_max, growth=True):
         """The results of one evolution."""
         start = time.time()
         if "divided" in options:
-            _, C, estimate = divided(case, s, P, dt, t_max)
-            return {label: (t, C, estimate, info | dict(step=round((time.time() - start)/steps, 4)))}
+            _, C, estimate, *rate = divided(case, s, P, dt, t_max, "corrected" in options)
+            more = info | dict(step=round((time.time() - start)/steps, 4))
+            if not rate:
+                return {label: (t, C, estimate, more)}
+            # the corrected correlator of the divided evolution, with the difference of the two as the estimate of both
+            new = C[0] - 1j*integrated(t, rate[0])
+            plain = label.replace("+corrected", "")
+            return {plain: (t, C, estimate, more), plain + "+corrected": (t, new, C - new, more)}
         C, extra = [], []
         for y in P.evolve(case.theta, dt, steps):
             C.append([x(*y[:2]) for x in s["values"]])
