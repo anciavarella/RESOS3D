@@ -183,6 +183,7 @@ data/  figures/   outputs (never deleted, looked at before overwriting)
 reports/          reports of analyses by agents, with their scripts and logs (not part of the package)
 requirements.txt  numpy, scipy, numba, matplotlib, pytest
 PLAN.md           this plan, with a status line per stage, and the results
+SPEED_PLAN.md     plan for the speed and memory of the engines on the cubic lattice (2026-12-27)
 ```
 
 Data files are named `<quantity>_<channel>_a<a>_l<l_max>_Nr<N_r>_om<omega>_dt<dt>_T<T>_<method>[_del<delta>_k<k_max>].npz`
@@ -3291,6 +3292,93 @@ implemented for components that are equivalent (`one_from_three` in `rlm3d/probe
 **Consequence.** The term improves the result strongly for 4 nucleons and by a factor of 1.3 to 2 at `epsilon = 20 MeV` for more nucleons. It does not give a controlled error at 10 MeV for 8 or more nucleons.
 
 **Limits.** These are the limits of the previous section. The term has not been applied to helium-4 in the periodic box with `L = 4`.
+
+## Proposals for the mean field truncation on the cubic lattice (2026-12-27)
+
+Anthony asked for a team of agents that proposes improvements of the mean field truncation on the cubic lattice, with a part of the agents on speed and memory and a part on a more accurate truncation. He selected the evolution of the probe and the separate operators `c(t)`, proposals without a change of the code, and both benchmarks (4 to 16 nucleons
+in the open boxes, and helium-4 in the periodic box with `L = 4`). Six agents made the proposals and a seventh checked the claims below with its own code. No file of the package was changed. The measurements were made with scripts in the temporary folder of the session, which is not part of the repository, so that every number of this section has to be
+reproduced by the implementation before it is used. The errors of the response are in percent of the largest value of the exact response for `g = (20, -15.654) MeV` and the exact state unless stated otherwise.
+
+**Finding 1. The closure limits the probe, and the missing rank 3 does not.** The rule `C z - C^2 z/2 + Lambda z` is the complete rule of the generalized normal ordering for the rank 3 (derived by two agents and checked by the review). The cumulant of three nucleons enters only a constant, which does not contribute to the connected correlator. Therefore, the density of three
+nucleons in the replacement changes nothing, and the statement of the previous section on the correlations of three nucleons is made more precise as follows. The only omitted object is the normal ordered operator of rank 3, and no rule of contractions at rank 2 includes it. A different closure is the orthogonal projection of the removed terms on the kept operators with the
+inner product `<Psi| A^dag B |Psi>` of the nucleus. With this projection the full rank 2 has an error of 0.6 percent at `epsilon = 10 MeV` for 8 nucleons on 8 sites, where the present rule gives 21 to 22 percent.
+
+**Finding 2. The generator of the rank 2 with the field has growing modes.** For 4 nucleons on 8 sites the rank 1 with and without the field and the rank 2 without the field have only real frequencies. The rank 2 with the field has growth rates up to 5.65 MeV (5.96 MeV with `lambda`), with 390 of 4160 eigenvalues above 1 MeV. Whether these modes are the reason that `epsilon = 5 MeV` is not reached was
+not shown, since their overlap with the probe was not measured.
+
+**Finding 3. The time of the separate operators is limited by the hopping more than by `V`.** With `V` and the hopping `t_h` scaled separately (`A = 3` at one site, `a = 4 fm`, `L = 2`, weight 3), the error of the correlator is approximately `(V t)^2 (t_h t)^3.8`. On the lattice both scale as `a^-2`, so that the earlier result of a time proportional to `1/|V|` is the same statement.
+The fields `state` and `separate` and the field with the exact cumulant give the same error of the state. The missing part is the connected component of rank 3, which no contraction restores. Since the error increases as about `t^5.8`, a prefactor that is smaller by a factor of 10 extends the time by a factor of 1.5. This finding is from one agent and was not repeated by the review.
+
+### Accuracy of the probe
+
+1. **Projection on the operators of rank 1 with the metric of the nucleus** (new for this project, found independently by two agents and reproduced by the review). The vectors are `E_{ll'} |Psi>` with `E_{ll'} = sum_s c^dag_{l s} c_{l' s}`. The matrices `S = <E^dag E>` and `K = <E^dag (H - E_0) E>` are computed, and `K x = w S x` gives the response. No evolution in time and no last time are used. The
+   frequencies are real, the response is positive, and the moments `m_0` to `m_3` are exact for an eigenstate, since `(H - E_0) Theta^dag |Psi> = J |Psi>` is in the space.
+
+   | case | state | operators / symmetric states | 5 MeV | 10 MeV | 20 MeV | rank 2 with `lambda`, 10 MeV |
+   |---|---|---|---|---|---|---|
+   | `A = 4`, 2x2x2 | exact | 64 / 330 | 1.2 | 0.7 | 0.3 | 3.5 |
+   | `A = 4`, 3x2x2 | exact | 144 / 1365 | 4.7 | 1.0 | 0.2 | 2.0 |
+   | `A = 4`, 3x3x3 | exact | 729 / 27405 | 2.2 | 0.6 | 0.1 | |
+   | `A = 8`, 2x2x2 | exact | 64 / 31465 | 14.7 | 7.0 | 2.8 | 22 |
+   | `A = 16`, 2x2x2 | exact | 64 / 1.1e6 | 3.2 | 1.6 | 0.6 | 34 |
+   | `A = 4`, 2x2x2 | determinant with pair functions | 64 | 3.1 | 1.5 | 0.8 | 3 to 4 |
+   | `A = 16`, 2x2x2 | determinant with pair functions | 64 | 9.1 | 7.1 | 5.7 | 54 |
+
+   - One agent obtained 4.9 percent at 10 MeV for `A = 12` on 8 sites and, for helium-4 at `L = 4` with the exact state, 0.2, 2.7, and 9.6 percent at 10 MeV for the three momenta. These were not checked by the review. The present values for helium-4 (4.4, 8.4, and 9.3 percent) are without `lambda` and with the product state, so that this comparison is not for equal inputs.
+   - The inputs are larger than those of the present method. `K` requires the density of three nucleons with one index contracted with `V` for an eigenstate, and the density of four nucleons for an approximate state. In the periodic box only `N` operators are required for each momentum (64 at `L = 4`).
+   - All eigenvalues of `S` have to be kept. A cutoff that removes directions increases the error (56, 33, and 19 percent for `A = 16` with a relative cutoff of `1e-3`). Noise of `1e-3` of the largest element of `S` and `K` increases the error for `A = 16` from 1.6 to 4.3 percent at 10 MeV in a model of the noise. With 10,000 sampled positions one agent obtained 0.7 percent against 0.68 for `A = 4`, and 7 percent with 1000.
+   - For an approximate state there is no estimate of the error. The open shell `A = 8` is the least accurate case. Not computed: 8 nucleons on 12 sites, the weaker interaction, and a nucleus in a box of normal size.
+   - Exact test: `S` and `K` against matrices of the Fock space with 3 sites and the moments against `ExactNucleus.response`.
+2. **Larger projected spaces.** With the operators `c^dag_l c_l' n_x` added (`N^3` in an open box, `N^2` for each momentum in the periodic box), the moments up to `m_5` are exact. The error at 10 MeV decreases from 7.0 to 4.4 percent for 8 nucleons on 8 sites and to 0.7 and 1.1 percent for helium-4 at the two larger momenta (single precision, and the result depends on the cutoff of the metric). With
+   `c^dag_l c_l' n_x n_y` added it is 0.8 percent for 8 nucleons. The metric requires densities of four and five nucleons with diagonal indices, which have to be sampled, and the noise for these spaces was not measured. The full rank 2 in the periodic box at `L = 4` has the dimension of the exact problem of helium-4 and is not a method.
+3. **Divided evolution** `C(t) = <Psi| Theta(t/2) Theta(-t/2)^dag |Psi>` for the present rank 2 with `lambda`. For 8 nucleons on 8 sites the error at 10 MeV decreases from 22 to 7 percent at the best time and to 10 to 12 percent at later times (checked by the review). For 4 nucleons there is no gain. It requires the density of four nucleons, it does not remove the growth of the norm, and it is less accurate
+   than item 1 at a higher cost. The form `half` of the operator products is the same idea.
+4. **Terms `c^dag_k c_k' n_l n_x` in the evolution with the rule of contractions for the rank 4.** These terms give the `t^3` error of the rank 2, with `N^4/2` coefficients and `N^5` for each step. The gain is a conjecture, and Finding 1 indicates that the closure and not the class of operators is the limit.
+5. **Largest growth rate of the generator as a diagnostic**, from a few Arnoldi vectors of `Probe.derivative`, reported with each run.
+
+Proposals from the literature that were not tested: a term of rank 2 that is linear in `lambda` and `Y` for the cumulant of three nucleons (Nakatsuji and Yasuda, with the normalization of Tohyama and Schuck), a replacement that is consistent with the number of nucleons, and densities `rho` and `lambda` that are stationary under the truncated equations. The projection of item 1 with a product state as the reference is the
+method of arXiv:2610.22069 for Pauli propagation. No reference was found for a mean field replacement in Majorana propagation.
+
+Tested and not recommended: the generalized normal ordering from the start (equivalent to the present rule), the double commutator form (sum rule of 0.81 to 0.84 and errors of 33 to 47 percent), moments alone, the correlator corrected by `error_estimate` (3.5 to 2.4 percent for 4 nucleons and no gain for 8), a fit of positive strengths, and the removal of the growing modes.
+
+### Accuracy of the separate operators
+
+1. **Transition field.** The density of the bra is replaced by `rho_tr = Phi (E^T Phi)^-1 E^T` between the orbitals `Phi` of the preceding operators and the modes `E` of the sink. The time with an error below 0.01 at weight 3 increases from 0.088 to 0.136 MeV^-1 for `A = 3` and from 0.067 to 0.097 for `A = 4` (`a = 4 fm`, `L = 2`, continuous time), which is the value of weight 5. No coefficients are added.
+   The review confirmed the formula and the measurement and added three limits. The removed terms vanish exactly only for a determinant as the bra and for the last operator. The fixed density of the modes of the source gives most of the gain (0.120 and 0.086). Only the matrix element with the sink for which the field is built is improved. The field is singular where `E^T Phi` is (0.30 MeV^-1 at `L = 2`), and a
+   regularization was not tested. The Trotter circuit, `L = 3`, and weight 5 were not run.
+2. **`Lambda` for a target that is correlated at the time zero.** For point sources the cumulant of the bra gives no gain, as recorded before. For one operator on a bound pair the error changes from the order `t^2` to `t^3` (8.8e-4 against 5.5e-3 at 0.03 MeV^-1). It is proposed for `PairField.derivative` in `rlm3d/pair_cubic.py`, with a gain at early times only.
+3. **Selection of the products of weight 5 by the densities of the bra and the ket** in place of the coefficient alone. Not measured.
+
+Tested and not recommended: a resummed interaction in the field (the field scaled by 0.5 gives the error of the deletion) and a field from the following operators. By Finding 3 no proposal reaches `T = 1 MeV^-1` for nucleons at one site.
+
+### Speed and memory of the probe (`rlm3d/probe_cubic.py`, `N = 64`, 2 threads)
+
+1. **One Numba kernel for the derivative that uses the range of `V`** (7 nonzero elements for each row). The derivative requires 0.52 s in place of 3.27 s without arrays of `N^4` as temporaries, and it agrees with `Probe.derivative` to `1e-15` (run again by the review). The kernel assumes a real `rho`, covers the form with the field without `lambda`, and is slower than numpy for 8 or 12 sites because of the
+   compilation.
+2. **Hopping inside the kernel in place of the interaction picture.** All operations of order `N^5` are removed. A step is estimated at 2.7 s in place of the measured 16.1 s, and the errors of `S(q, w)` at `dt = 0.01` are equal to three digits. The Runge-Kutta method of fourth order is then stable only for `dt` below about 0.014 at `a = 2 fm`.
+3. **Fixed arrays and single precision.** 13 arrays of `N^4` decrease to 4, and to 2 or 3 with a scheme of five stages. Single precision changes the correlator by `7e-5` of `C(0)`.
+4. **`one_from_three` with the range of `V`.** An estimate without a prototype (2.2 s to below 1 s).
+5. **Uniform density of the field**, which gives `N^3` coefficients. This changes the result (15 to 17 percent in place of 10 to 12 percent at 10 MeV for one momentum).
+
+With items 1 to 3, `L = 5` is estimated at 40 minutes and 8 to 16 GB for each run. `L = 6` with a dense `Y` requires 35 GB or more. `Y` is dense, has the full rank, and is spread over all sectors of the total momentum for the localized density. The FFT, a packed storage, a larger step, and a symmetric splitting are not recommended.
+
+### Speed and memory of the separate operators (`rlm3d/separate_sparse.py`)
+
+1. **Group of links as a map of blocks with a sort.** `_links` requires 66 to 84 percent of a step. A prototype without the hash table is 4.7 to 9.3 times faster for the half step and agrees to `5e-16` for `floor = 0`. For `floor > 0` it is a different truncation, since the present code removes every contribution below `floor` times `delta` before the sum. At `floor = 0.1` this removal has an error
+   of 3.7e-3 in one half step, in comparison with 6.0e-5 for the sum and with the weight 6.8e-3 below `delta`. The effect on the correlator was not measured.
+2. **Sparse engine with the rank 2 for `L >= 5`.** About 2e4 products are stored at `L = 5` and 6 for `delta = 1e-5` and times up to 0.12 MeV^-1, where the dense arrays require 469 MB and 2.4 GB for each copy.
+3. **Threads over the operators.** A factor of 1.6 to 2 with 4 threads and identical results.
+4. **Symmetry under permutations of the axes** for nucleons at one site (a factor of about 4.5, estimated), tables with half the size, and a cutoff of the intermediate states of `vacuum_element`.
+
+An index by site and the translations give no gain (4 percent of the products).
+
+**Implementation (Anthony, 2026-12-27).** The proposals for speed and memory are implemented in a cloud session on the branch `cubic-engines-speed-and-memory`, following `SPEED_PLAN.md`. The prototypes of the agents for them are in `reports/mean_field_truncation/scripts/`.
+
+### Decisions for Anthony
+
+- Whether the projection (item 1 of the accuracy of the probe) is admitted as the method under study. It replaces the truncated Heisenberg evolution by a diagonalization in a space of operators, and it requires the densities of three and four nucleons from sampled positions.
+- Which of the proposals are implemented. The proposed first tests of the projection are helium-4 at `L = 4` with the product state and sampled densities, 8 nucleons on 12 sites, and the weaker interaction.
+- Whether the work on the separate operators continues after Finding 3.
 
 ## After the milestone (not planned in detail)
 

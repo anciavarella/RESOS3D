@@ -1,0 +1,18 @@
+rho: trace 0.9999999999999996 eigenvalues [0.925712 0.029236 0.006168 0.006168 0.004909 0.004909 0.004909 0.003675
+ 0.002927 0.002927 0.001427 0.001427] number above 1e-3, 1e-6, 1e-9 of the largest: 13 51 64
+rho: fraction of elements above 1e-3, 1e-6 of the largest 0.84716796875 1.0
+two: fraction of elements above 1e-3, 1e-6 of the largest 0.44040626287460327 0.9981731176376343
+t=0.30 max|Y| 5.297e+00; fraction of elements above 1e-2, 1e-3, 1e-4 of the largest: 0.0558 0.8829 0.9986
+   fraction of elements that carry 99, 99.99, 99.9999 percent of the weight: 0.6805 0.965 0.9964
+   weight of the sectors of the total momentum: largest 0.17332304420712674 next [0.05785045 0.05785045 0.04775084] sectors for 99, 99.99 percent: 62 64
+   momentum basis: fraction of elements above 1e-2, 1e-3, 1e-4 of the largest: 0.6705 0.9954 0.9999
+   (k k'),(l l')  rank for the discarded weight 1e-4, 1e-6, 1e-8: 3532 3973 4070 of 4096
+   (k l),(k' l')  rank for the discarded weight 1e-4, 1e-6, 1e-8: 3804 4033 4083 of 4096
+t=0.60 max|Y| 3.361e+01; fraction of elements above 1e-2, 1e-3, 1e-4 of the largest: 0.0357 0.8511 0.9983
+   fraction of elements that carry 99, 99.99, 99.9999 percent of the weight: 0.7177 0.9693 0.9969
+   weight of the sectors of the total momentum: largest 0.09287973425759595 next [0.0441483  0.03263419 0.03263419] sectors for 99, 99.99 percent: 63 64
+   momentum basis: fraction of elements above 1e-2, 1e-3, 1e-4 of the largest: 0.7981 0.9975 1.0
+   (k k'),(l l')  rank for the discarded weight 1e-4, 1e-6, 1e-8: 3603 3991 4073 of 4096
+   (k l),(k' l')  rank for the discarded weight 1e-4, 1e-6, 1e-8: 3848 4044 4086 of 4096
+complex128 dt 0.01 seconds per step 13.55491023461024
+largest |C - stored C|/C(0) 1.7708578083370285e-10 C(0) (5.512072757520945-3.2959746043559335e-16j) (5.512072757525706-1.8388068845354155e-16j)

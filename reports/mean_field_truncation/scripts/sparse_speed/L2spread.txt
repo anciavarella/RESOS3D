@@ -1,0 +1,35 @@
+step 1 t=0.010 step 0.00s vac 0.000s (apply 0.000) counts [[7], [7, 52], [7, 52, 58], [7, 52, 58]] |C|=0.9960
+   _links                  0.002s calls   48 in       2330 out       2906  ns/in 1031
+   _collect                0.000s calls   62 in       3445 out       3445  ns/in 59
+   _derivative             0.000s calls    4 in        135 out        148  ns/in 450
+   _sum                    0.000s calls    7 in        411 out        304  ns/in 99
+   _exact_interaction      0.000s calls    3 in         21 out         87  ns/in 1143
+   python overhead 0.0006706997519358993 peak table n 252 cap 1024 stored 300
+step 6 t=0.060 step 0.33s vac 0.001s (apply 0.000) counts [[8], [8, 598], [8, 598, 2867], [8, 598, 2868]] |C|=0.8643
+   _links                  0.282s calls   48 in     128230 out     135194  ns/in 2201
+   _collect                0.003s calls   62 in     202828 out     202720  ns/in 17
+   _derivative             0.030s calls    4 in      22157 out      18608  ns/in 1363
+   _sum                    0.006s calls    7 in      66442 out      42448  ns/in 93
+   _exact_interaction      0.007s calls    3 in       4650 out       6578  ns/in 1446
+   python overhead 0.0025466002407483757 peak table n 7676 cap 65536 stored 7561
+step 11 t=0.110 step 2.82s vac 0.006s (apply 0.000) counts [[8], [8, 1100], [8, 1100, 17137], [8, 1100, 17454]] |C|=0.6092
+   _links                  2.136s calls   48 in     656837 out     688863  ns/in 3252
+   _collect                0.029s calls   62 in    1037480 out    1037215  ns/in 28
+   _derivative             0.522s calls    4 in     124657 out      89892  ns/in 4190
+   _sum                    0.039s calls    7 in     362282 out     228163  ns/in 109
+   _exact_interaction      0.077s calls    3 in      28031 out      30562  ns/in 2747
+   python overhead 0.01659130002371967 peak table n 35477 cap 262144 stored 37923
+step 16 t=0.160 step 10.35s vac 0.015s (apply 0.001) counts [[8], [8, 1736], [8, 1736, 55604], [8, 1770, 58038]] |C|=0.3395
+   _links                  7.260s calls   48 in    1944422 out    2023233  ns/in 3734
+   _collect                0.110s calls   62 in    3105378 out    3104341  ns/in 35
+   _derivative             2.368s calls    4 in     379643 out     303502  ns/in 6239
+   _sum                    0.147s calls    7 in    1157264 out     693412  ns/in 127
+   _exact_interaction      0.417s calls    3 in      83341 out      85231  ns/in 4999
+   python overhead 0.048357900173868984 peak table n 102505 cap 1048576 stored 118916
+step 20 t=0.200 step 14.43s vac 0.045s (apply 0.001) counts [[8], [8, 1958], [8, 1958, 107499], [8, 2051, 113986]] |C|=0.1733
+   _links                  9.579s calls   48 in    3361183 out    3460025  ns/in 2850
+   _collect                0.180s calls   62 in    5320977 out    5320234  ns/in 34
+   _derivative             3.629s calls    4 in     634377 out     568658  ns/in 5721
+   _sum                    0.221s calls    7 in    2053788 out    1149909  ns/in 108
+   _exact_interaction      0.752s calls    3 in     140849 out     142385  ns/in 5336
+   python overhead 0.07187629980035126 peak table n 169025 cap 2097152 stored 227484

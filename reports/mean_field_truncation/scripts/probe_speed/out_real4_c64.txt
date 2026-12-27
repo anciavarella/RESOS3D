@@ -1,0 +1,4 @@
+rho: trace 0.9999999999999996 eigenvalues [0.925712 0.029236 0.006168 0.006168 0.004909 0.004909 0.004909 0.003675
+ 0.002927 0.002927 0.001427 0.001427] number above 1e-3, 1e-6, 1e-9 of the largest: 13 51 64
+rho: fraction of elements above 1e-3, 1e-6 of the largest 0.84716796875 1.0
+two: fraction of elements above 1e-3, 1e-6 of the largest 0.44040626287460327 0.9981731176376343

@@ -1,0 +1,8 @@
+uniform density: trace 0.9999999999999993 diagonal 0.015624999999999991 largest change under a translation 1.5612511283791264e-17
+localized density, errors for T = 0.3 (eps 5, 10, 20) and T = 0.4: [0.317, 0.125, 0.024, 0.251, 0.098, 0.025]
+seconds per step (kernel and interaction picture, complex128) 7.409522306919098
+uniform density, errors: [0.309, 0.146, 0.049, 0.38, 0.175, 0.05]
+weight of the sectors of the total momentum at t = 0.4: largest 1.0 second 2.5997060309716474e-28
+direct rk4 errors: [0.317, 0.125, 0.024, 0.252, 0.098, 0.025]
+direct ck45 errors: [0.317, 0.125, 0.024, 0.252, 0.098, 0.025]
+complex64, errors: [0.317, 0.125, 0.024, 0.251, 0.098, 0.025]
