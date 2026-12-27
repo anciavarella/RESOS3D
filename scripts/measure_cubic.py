@@ -18,7 +18,8 @@ operators the same as separate for the operator at the origin with rlm3d/separat
           are at different sites of a cube with the distance sqrt(2) a.
 sparse    the same as operators with rlm3d/separate_sparse.py for any rank (3 is weight 5) and the cutoff delta. The reference is the evolution of the state with the same Trotter circuit, so that the
           error contains the truncation and the cutoff. The run ends if the error is larger than 0.05 and 0.05 |C(t)|, or at the limits --seconds and --max-terms. The times t01, t05, and r05
-          are interpolated linearly between the steps, and they are empty if they are not reached. Rows are appended to data/explore_cubic_sparse.csv.
+          are interpolated linearly between the steps, and they are empty if they are not reached. Rows are appended to data/explore_cubic_sparse.csv. With --links hash or --links block the form of the
+          group of links is given, and the rows are appended to data/explore_cubic_sparse_links.csv, which contains the form in an additional column. The default is hash.
 propagate evolves the pair with total momentum zero with rlm3d/prop_cubic.py, saves the correlator in data/explore_cubic_corr_*.npz, and appends p cot(delta) from it and
           from the exact correlator for the same T to data/explore_cubic_propagated.csv. With two values of --dt the extrapolation in dt^2 is added (dt = 0).
 phase     p cot(delta) of the exact pair on L^3 sites from the estimator for an infinite evolution time, appended to data/explore_cubic_phase.csv.
@@ -144,8 +145,9 @@ def crossing(t, err, limit):
 
 def sparse(args):
     p, base = parameters(args)
-    out = ResultsFile(ROOT/"data/explore_cubic_sparse.csv", ["a", "L", "scale", "A", "source", "rank", "field", "dt", "delta", "floor"])
-    item = base | dict(A=args.A, source="spread" if args.spread else "point", rank=args.rank, field=args.field, dt=args.dt, delta=args.delta, floor=args.floor)
+    form = {} if args.links is None else dict(links=args.links)
+    out = ResultsFile(ROOT/f"data/explore_cubic_sparse{'_links' if form else ''}.csv", ["a", "L", "scale", "A", "source", "rank", "field", "dt", "delta", "floor", *form])
+    item = base | dict(A=args.A, source="spread" if args.spread else "point", rank=args.rank, field=args.field, dt=args.dt, delta=args.delta, floor=args.floor) | form
     if out.has(item):
         return
     source = product_source(p, nucleons_of(args), False)
@@ -153,7 +155,7 @@ def sparse(args):
     n = round(args.t_max/args.dt)
     B = NucleonBasis(p, modes, codes=quantum_number_codes(p))
     ref = propagate_state(B.compile(trotter_terms(p, args.dt)), B.vector(source), n)[0][:, 0]
-    X, c, stop, start = SparseOperators(p, modes[::-1], args.dt, args.rank, args.field, args.delta, args.floor, args.max_terms), [1.0], "", time.time()
+    X, c, stop, start = SparseOperators(p, modes[::-1], args.dt, args.rank, args.field, args.delta, args.floor, args.max_terms, **form), [1.0], "", time.time()
     for k in range(1, n + 1):
         try:
             X.step()
@@ -298,6 +300,7 @@ if __name__ == "__main__":
             s.add_argument("--spread", action="store_true")
             s.add_argument("--seconds", type=float, default=1200.0)
             s.add_argument("--max-terms", type=int, default=3000000)
+            s.add_argument("--links", choices=["hash", "block"], help="form of the group of links, see above")
             s.add_argument("--verbose", action="store_true")
         else:
             if name == "propagate":

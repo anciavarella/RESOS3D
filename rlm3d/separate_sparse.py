@@ -12,6 +12,10 @@ nucleon in each cluster and the fields "vacuum" and "separate", and the evolutio
 Products with a coefficient below delta are deleted at the end of every step, and contributions
 below floor times delta are not added within a step. For delta = 0 both are switched off.
 
+The groups of links are applied with a hash table (links="hash", _links) or as a map of blocks with a sort (links="block", _links_block), which is faster. For floor = 0 the two forms are equal. For floor > 0 they are different
+truncations. _links removes every contribution to a product below floor times delta before the sum, and _links_block removes the summed coefficient of the product. The recorded results in data/explore_cubic_sparse.csv were computed
+with _links and are not reproduced by _links_block to all digits.
+
 The matrix element <0| X_1 ... X_A c^dag ... c^dag |0> is computed by applying X_A, X_{A-1}, ... to the state of the source. After X_A at most R - 1 nucleons have left their modes, and the number of nucleons decreases by one
 with every operator. For A <= 4 at most two nucleons are at arbitrary sites. For larger A the intermediate states contain up to A - 2 nucleons, so that this evaluation is limited to small lattices.
 """
@@ -24,6 +28,7 @@ from .cubic import site_terms
 from .records import RowBudgetExceeded
 
 FIELDS = ("vacuum", "separate")
+LINKS = ("hash", "block")
 
 
 # Hash tables with one integer as the key. The key is stored plus one, and zero denotes a free slot.
@@ -154,6 +159,92 @@ def _links(keys, x, partner, c, s, floor, bits):
                 continue
             tab, val, n = _add(tab, val, n, _encode(K2, r - 1, M2, r, bits), sign*y)
     return tab, val, n
+
+
+@njit(cache=True)
+def _links_block(keys, x, partner, c, s, floor, bits):
+    """The same as _links with a removal of the summed coefficients below floor. Returns the keys and the coefficients.
+
+    Every site has at most one partner. Therefore, the products that are created from one product are those in which every leg is at one of the two sites of its link, and they have the same key after every site is replaced by the smaller
+    one of its link (block). The products are sorted by this key, and the position of the legs is stored as the bits of an integer, with 1 for the larger site. Each leg is then rotated within the block. Two legs of K or of M with the same
+    component at both sites of one link are not changed, since c^2 + s^2 = 1.
+    """
+    n, top = len(keys), 1
+    block, where, val = np.empty(n, np.int64), np.empty(n, np.int64), np.empty(n, np.complex128)
+    K, M, K2, M2 = np.zeros(16, np.int64), np.zeros(16, np.int64), np.zeros(16, np.int64), np.zeros(16, np.int64)
+    for e in range(n):
+        r = _decode(keys[e], bits, K, M)
+        top = max(top, r)
+        sign, position = 1, 0
+        for i in range(2*r - 1):
+            v = K[i] if i < r - 1 else M[i - r + 1]
+            q = partner[v >> 2]
+            v = 2*(4*q + (v & 3)) + 1 if 0 <= q < v >> 2 else 2*v
+            sign *= _insert(K2, i, v) if i < r - 1 else _insert(M2, i - r + 1, v)
+        for i in range(r - 1):
+            position = position << 1 | (K2[i] & 1)
+            K2[i] >>= 1
+        for i in range(r):
+            position = position << 1 | (M2[i] & 1)
+            M2[i] >>= 1
+        block[e], where[e], val[e] = _encode(K2, r - 1, M2, r, bits), position, sign*x[e]
+    order = np.argsort(block)
+    size, m = max(1024, 2*n), 0
+    keys2, x2 = np.empty(size, np.int64), np.empty(size, np.complex128)
+    buf, used = np.zeros(1 << (2*top - 1), np.complex128), np.zeros(1 << (2*top - 1), np.int64)
+    turn = np.zeros(2*top - 1, np.bool_)
+    e = 0
+    while e < n:
+        first, key = e, block[order[e]]
+        while e < n and block[order[e]] == key:
+            buf[where[order[e]]] += val[order[e]]
+            e += 1
+        r = _decode(key, bits, K, M)
+        legs = 2*r - 1
+        for i in range(legs):
+            a, j, end = (K, i, r - 1) if i < r - 1 else (M, i - r + 1, r)
+            twice = (j > 0 and a[j - 1] == a[j]) or (j < end - 1 and a[j + 1] == a[j])
+            turn[i] = partner[a[j] >> 2] >= 0 and not twice
+        if e == first + 1:          # for one product only the elements that are not zero are computed
+            used[0], count = where[order[first]], 1
+            for i in range(legs):
+                if turn[i]:
+                    bit, g = 1 << (legs - 1 - i), -1j*s if i < r - 1 else 1j*s
+                    for t in range(count):
+                        y = buf[used[t]]
+                        used[count + t] = used[t] ^ bit
+                        buf[used[count + t]], buf[used[t]] = g*y, c*y
+                    count *= 2
+        else:
+            count = 1 << legs
+            for t in range(count):
+                used[t] = t
+            for i in range(legs):
+                if turn[i]:
+                    bit, g = 1 << (legs - 1 - i), -1j*s if i < r - 1 else 1j*s
+                    for t in range(count):
+                        if not t & bit:
+                            y, z = buf[t], buf[t | bit]
+                            buf[t], buf[t | bit] = c*y + g*z, g*y + c*z
+        if m + count > size:
+            size *= 2
+            old, old_x = keys2, x2
+            keys2, x2 = np.empty(size, np.int64), np.empty(size, np.complex128)
+            keys2[:m], x2[:m] = old[:m], old_x[:m]
+        for t in range(count):
+            y, position = buf[used[t]], used[t]
+            buf[position] = 0
+            if y == 0 or abs(y.real) + abs(y.imag) < floor:
+                continue
+            sign = 1
+            for i in range(legs):
+                v = K[i] if i < r - 1 else M[i - r + 1]
+                if position >> (legs - 1 - i) & 1:
+                    v = 4*partner[v >> 2] + (v & 3)
+                sign *= _insert(K2, i, v) if i < r - 1 else _insert(M2, i - r + 1, v)
+            keys2[m], x2[m] = _encode(K2, r - 1, M2, r, bits), sign*y
+            m += 1
+    return keys2[:m].copy(), x2[:m].copy()
 
 
 @njit(cache=True)
@@ -446,9 +537,11 @@ def site_table(p, tau=None):
 
 
 class SparseOperators:
-    """The operators c_{modes[0]}(t), c_{modes[1]}(t), ... with the largest rank and the cutoff delta."""
+    """The operators c_{modes[0]}(t), c_{modes[1]}(t), ... with the largest rank and the cutoff delta. links is "hash" or "block" (see above)."""
 
-    def __init__(self, p, modes, dt, rank=3, field="separate", delta=0.0, floor=0.01, max_terms=None):
+    def __init__(self, p, modes, dt, rank=3, field="separate", delta=0.0, floor=0.01, max_terms=None, links="hash"):
+        if links not in LINKS:
+            raise ValueError(f"links has to be one of {LINKS}")
         if rank < 1 or field not in FIELDS:
             raise ValueError(f"rank has to be positive, and field one of {FIELDS}")
         self.p, self.modes, self.dt, self.field, self.delta, self.max_terms = p, list(modes), dt, field, delta, max_terms
@@ -457,7 +550,7 @@ class SparseOperators:
             raise ValueError("a product does not fit into 63 bits")
         self.ranks = [min(rank, j + 1) for j in range(len(self.modes))]     # larger ranks give zero on the preceding nucleons
         self.use_field = [field == "separate" and j >= rank for j in range(len(self.modes))]
-        self.floor = floor*delta
+        self.floor, self.links = floor*delta, links
         self.exact = [j < rank for j in range(len(self.modes))]
         self.table, self.generator = site_table(p, dt), site_table(p)
         self.partners = self._partners()
@@ -495,7 +588,8 @@ class SparseOperators:
 
     def _kinetic(self, op, order):
         for q in order:
-            op = self._list(_links(*op, q, np.cos(self.angle), np.sin(self.angle), self.floor, self.bits))
+            args = (*op, q, np.cos(self.angle), np.sin(self.angle), self.floor, self.bits)
+            op = _links_block(*args) if self.links == "block" else self._list(_links(*args))
         return op
 
     @staticmethod
