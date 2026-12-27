@@ -165,6 +165,69 @@ class ExactNucleus:
                         two[k, l, l, o] -= one[k, o]
         return Expectation(one, two)
 
+    def _dense(self):
+        """E[k, k', a, b] = <a| c^dag_k c_k' |b> for one component."""
+        if not hasattr(self, "_E"):
+            self._E = np.zeros((self.box.N, self.box.N, self.D, self.D))
+            for (k, m), (i, j, s) in self.elements.items():
+                self._E[k, m, i, j] = s
+        return self._E
+
+    def apply_operator(self, theta, Y, psi):
+        """(sum theta[k, k'] c^dag_k c_k' + (1/2) sum Y[k, l, k', l'] c^dag_k c^dag_l c_l' c_k') psi with the sums over the components of probe_cubic.py, for a state psi that is symmetric in the components.
+
+        Y is symmetric under the exchange of the two nucleons or None. The operator on two different components is a matrix of dimension D^2, which is applied to the first two components, and the other pairs follow from the symmetry.
+        """
+        D, N, E = self.D, self.box.N, self._dense()
+        psi = psi.astype(complex)
+        M = np.einsum("km,kmab->ab", theta, E)
+        if Y is not None:
+            flat = E.reshape(N*N, D*D)
+            B = (Y.transpose(0, 2, 1, 3).reshape(N*N, N*N) @ flat)                              # sum over l, l' of Y[k, l, k', l'] E[l, l']
+            # two nucleons of one component, c^dag_k c^dag_l c_l' c_k' = E[k, k'] E[l, l'] - delta(k', l) E[k, l']
+            M = M + np.einsum("kmab,kmbc->ac", E, B.reshape(N, N, D, D))/2 - np.einsum("km,kmab->ab", np.einsum("kllm->km", Y), E)/2
+            K = (flat.T @ B).reshape(D, D, D, D).transpose(0, 2, 1, 3).reshape(D*D, D*D)
+            two = (K @ psi.reshape(D*D, D*D)).reshape(psi.shape)
+        one = (M @ psi.reshape(D, -1)).reshape(psi.shape)
+        out = sum(np.moveaxis(one, 0, i) for i in range(4))
+        if Y is not None:
+            out = out + sum(np.moveaxis(two, (0, 1), (i, j)) for i in range(4) for j in range(i + 1, 4))
+        return out
+
+    def class_expectation(self, left, chi):
+        """T[k, l, x, k'] = <left| sum over the components of c^dag_k c^dag_l c^dag_x c_x c_l c_k' |chi> for states that are symmetric in the components.
+
+        The operator is c^dag_k c_k' F, where the function F of the occupations of the sites is (N_l - delta(l, k')) (N_x - delta(x, k')) - delta(l, x) (N_l - delta(l, k')).
+        """
+        D, N, shape = self.D, self.box.N, (self.D,)*4
+        number = [sum(self.occupied[:, l].reshape([D if q == i else 1 for q in range(4)]) for i in range(4)) for l in range(N)]
+        one = lambda v: COMPONENTS*self._contract(left.conj().reshape(D, -1) @ v.reshape(D, -1).T)
+        plain, single = one(chi), [one(number[l]*chi) for l in range(N)]
+        T, s = np.zeros((N,)*4, complex), np.arange(N)
+        for l in range(N):
+            v = number[l]*chi
+            for x in range(l, N):
+                T[:, l, x, :] = T[:, x, l, :] = one(number[x]*v)
+            T[:, l, :, l] -= np.array(single).transpose(1, 0, 2)[:, :, l]               # delta(l, k') N_x
+            T[:, :, l, l] -= np.array(single).transpose(1, 0, 2)[:, :, l]               # delta(x, k') N_l
+            T[:, l, l, :] -= single[l]                                                    # delta(l, x) N_l
+            T[:, l, l, l] += 2*plain[:, l]
+        return T
+
+    def symmetric_part(self):
+        """The positions of the elements psi[a, b, c, d] with a <= b <= c <= d and the number of elements that are equal to each of them for a symmetric state."""
+        if not hasattr(self, "_sorted"):
+            a, b, c, d = np.meshgrid(*(np.arange(self.D),)*4, indexing="ij", sparse=True)
+            keep = np.flatnonzero(((a <= b) & (b <= c) & (c <= d)).ravel())
+            i = np.array(np.unravel_index(keep, (self.D,)*4))
+            runs, count = np.ones(len(keep)), np.ones(len(keep))
+            # 24 divided by the product of the factorials of the numbers of equal indices
+            for q in range(1, 4):
+                runs = np.where(i[q] == i[q - 1], runs + 1, 1)
+                count = count*runs
+            self._sorted = keep, 24/count
+        return self._sorted
+
     def _matrix(self, key):
         i, j, s = self.elements[key]
         out = np.zeros((self.D, self.D))
