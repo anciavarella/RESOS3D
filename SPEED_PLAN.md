@@ -1,5 +1,7 @@
 # Plan for the speed and memory of the engines on the cubic lattice
 
+This plan is completed, and its branch was merged into `main` and deleted. The results are in `PLAN.md`, "Speed and memory of the engines on the cubic lattice". The text below is the plan as it was written before the work.
+
 This plan is for a cloud session on the branch `cubic-engines-speed-and-memory`. It implements the proposals for speed and memory of `PLAN.md`, "Proposals for the mean field truncation on the cubic lattice" (2026-12-27), for the evolution of the probe (`rlm3d/probe_cubic.py`) and for the separate operators at weight 5 (`rlm3d/separate_sparse.py`).
 The truncation and its accuracy are not changed in this work. The proposals for the accuracy and the projection are not part of it.
 

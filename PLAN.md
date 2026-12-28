@@ -68,7 +68,7 @@ The following work was not done as a numbered stage. Each item has its own secti
 - RESOS estimator for two deuterons on the cubic lattice with exact correlators (2026-12-26). Completed. The scattering length is not determined for `epsilon >= 1 MeV` in boxes of up to 24 fm.
 - Density response of a model of helium-4 from the evolution of the probe (2026-12-26 and 2026-12-27). Completed, with an approximate state, a rule for the last time, and sampled densities.
 - Response of 4 to 16 nucleons in small boxes, without and with the correlations of two nucleons (2026-12-27). Completed. The next step is open.
-- Speed and memory of the engines on the cubic lattice (2026-12-27). All items of `SPEED_PLAN.md` are completed on the branch `cubic-engines-speed-and-memory`. Anthony settled the defaults
+- Speed and memory of the engines on the cubic lattice (2026-12-27). All items of `SPEED_PLAN.md` are completed, and the branch `cubic-engines-speed-and-memory` was merged into `main` and deleted. Anthony settled the defaults
   (section "Speed and memory of the engines on the cubic lattice").
 
 ## The factors of the Trotter step (settled in Stage 1)
@@ -3375,7 +3375,7 @@ With items 1 to 3, `L = 5` is estimated at 40 minutes and 8 to 16 GB for each ru
 
 An index by site and the translations give no gain (4 percent of the products).
 
-**Implementation (Anthony, 2026-12-27).** The proposals for speed and memory are implemented in a cloud session on the branch `cubic-engines-speed-and-memory`, following `SPEED_PLAN.md`. The prototypes of the agents for them are in `reports/mean_field_truncation/scripts/`.
+**Implementation (Anthony, 2026-12-27).** The proposals for speed and memory were implemented following `SPEED_PLAN.md` and are merged into `main` (section "Speed and memory of the engines on the cubic lattice"). The prototypes of the agents for them are in `reports/mean_field_truncation/scripts/`.
 
 ### Decisions for Anthony
 

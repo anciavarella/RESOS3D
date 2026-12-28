@@ -293,7 +293,6 @@ These points follow from the goals above and constrain any implementation. The i
 - Interaction for more than four nucleons (2026-12-27, `PLAN.md`, "Binding of larger nuclei and sampled densities for helium-4"). The interaction that is fitted to helium-4 binds 16 nucleons too strongly. The method is tested with two weaker interactions, and a three-body repulsion is not pursued as the next step.
 - Exact state of four nucleons (2026-12-24, `PLAN.md`, "Exact reference for two deuterons"). The exact evolution of four nucleons with total orbital angular momentum zero (`rlm3d/exact4b.py`, `rlm3d/dd_estimator.py`) is used only as a reference for the
   propagation methods. It is not a method under study.
-
 - Engines on the cubic lattice (2026-12-27, `PLAN.md`, "Speed and memory of the engines on the cubic lattice"). The evolution of the probe uses the Numba kernels (`rlm3d/probe_kernels.py`) for 27 or more sites, and the separate operators use the block form of the
   links, for which `floor` applies to the summed coefficient. The hopping in the kernel (`picture="direct"`) is an option, since its step is limited to about 0.012 MeV^-1 at `a = 2 fm`. `complex64` is an option and is used for results at `L >= 5` only after its accuracy is measured at this size.
 
@@ -319,4 +318,4 @@ Each of these is settled with Anthony before work that depends on it is started,
   For 8 to 16 nucleons it is 7 to 11 percent at 20 MeV and is not controlled at 10 MeV. The remaining error is caused by the fluctuations of three nucleons and their correlations in the nucleus, and which of them dominates is not known. The correlations of two nucleons have not been applied to helium-4 in the periodic box with `L = 4`.
 - Next step of the project. All items of the plan of improvements and the decisions D1 to D4 are done or ended (`PLAN.md`, "Decisions of 2026-12-25" and the sections after it), and the tests of the response that Anthony asked for are completed (2026-12-27). The next step is open.
   Proposals for the mean field truncation on the cubic lattice are ranked in `PLAN.md`, "Proposals for the mean field truncation on the cubic lattice". Those for the accuracy and the projection are not implemented, and the section lists the decisions.
-  The proposals for speed and memory are implemented on the branch `cubic-engines-speed-and-memory` (Anthony, 2026-12-27).
+  The proposals for speed and memory are implemented and merged into `main` (`PLAN.md`, "Speed and memory of the engines on the cubic lattice").
