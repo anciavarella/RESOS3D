@@ -25,7 +25,8 @@ The part helium-divided is the divided evolution (A1) for the same model. The ve
 The overlap is the sum over all positions, and for the product state also the average of conj(f_+(X)) f_-(X) over positions X that are sampled with the probability of the state, with f(X) the vector divided by the state.
 The largest difference of the response between a batch of samples and the sum over all positions (noise_mean and noise_max for the batches) is appended to data/explore_truncation_helium_sampled.csv.
 
-technique    FORM or FORM+OPTION+..., where FORM is a form of measure_nucleon_number.py (1:field, 2:field, 2:pairs) and the options are those of probe_truncation.technique
+technique    FORM or FORM+OPTION+..., where FORM is a form of measure_nucleon_number.py (1:field, 2:field, 2:pairs) or of the rank 3 (3:none, 3:field, 3:pairs, 3:triples of probe_rank3.py, not for 8 nucleons on 16 sites),
+             and the options are those of probe_truncation.technique. The rank 3 has the option corrected only.
 For the option stationary, the number of steps, the residuals, and the changes of the densities (stationary_densities in probe_truncation.py) are appended to data/explore_truncation_stationary.csv.
 
 state        exact or correlated (the determinant multiplied by a function of the distance for each pair), for the density, the correlations of two nucleons, and the expectation values
@@ -51,7 +52,8 @@ from rlm3d.exact_box import ExactNucleus, OpenBox  # noqa: E402
 from rlm3d.io import ResultsFile  # noqa: E402
 from rlm3d.probe_contraction import pair_cumulant  # noqa: E402
 from rlm3d.probe_cubic import Expectation, Probe, error_estimate, growth_rate, hartree_fock, stopping_time  # noqa: E402
-from rlm3d.probe_truncation import consistency, growing_modes, technique  # noqa: E402
+from rlm3d.probe_rank3 import TripleProbe  # noqa: E402
+from rlm3d.probe_truncation import consistency, growing_modes, technique, three_body  # noqa: E402
 
 FILE = ROOT/"data/explore_truncation.csv"
 GENERATOR = ROOT/"data/explore_truncation_generator.csv"
@@ -144,7 +146,8 @@ class Case:
         mean = 4*np.sum(self.right*rho)
         chi = None if self.large else X.act(X.one_body(self.right), psi) - mean*psi
         values = [self._expectation(psi, self.right, mean), self._expectation(psi, self.J)]
-        self.states[name] = dict(psi=psi, rho=rho, G=X.expectation(psi, psi).two.real, values=values, chi=chi, mean=mean, energy=float(np.sum(psi*X.apply(psi))),
+        file = None if self.name is None else self.name.with_name(self.name.stem + f"_{name}_three_{'_'.join(f'{x:g}' for x in self.q)}.npz")
+        self.states[name] = dict(file=file, psi=psi, rho=rho, G=X.expectation(psi, psi).two.real, values=values, chi=chi, mean=mean, energy=float(np.sum(psi*X.apply(psi))),
                                  overlap=float(abs(np.sum(psi*self.psi))))
         return self.states[name]
 
@@ -202,6 +205,16 @@ def diagnose(args):
     t = args.dt*np.arange(steps + 1)
     for form, state in todo:
         s, rank = case.state(state), int(form[0])
+        if rank == 3:
+            # for the rank 3 only the estimate of the growth rate from the norm of a random operator
+            kind = ("none", "field", "pairs", "triples").index(form[2:])
+            if kind > 2:
+                three_body(case, s, True)
+            P = TripleProbe(box.h, box.V, s["rho"] if kind else None, s["G"] if kind > 1 else None, s["T"] if kind > 2 else None)
+            row = base | dict(state=state, form=form, growth=round(float(growth_rate(P, tau=0.05, power=2.0)[0]), 3)) | dict.fromkeys(DIAGNOSTICS, "")
+            table.append(row)
+            print(*(f"{k}={v}" for k, v in row.items()), flush=True)
+            continue
         P = Probe(box.h, box.V, None if form.endswith("none") else s["rho"], rank, s["G"] if form == "2:pairs" else None)
         row = base | dict(state=state, form=form, growth=round(float(growth_rate(P)[0]), 3)) | dict.fromkeys(DIAGNOSTICS, "")
         if N <= 8:
@@ -350,19 +363,21 @@ def helium_divided(args):
 def convergence(args):
     """The difference of the response between consecutive ranks as an indicator of the error, against the true error (asked for by Anthony on 2026-12-28).
 
-    The sequence is the rank 1 with the field, the rank 2 with lambda, and the rank 2 with the operators of rank 3 with two nucleons at fixed sites (A4, for 8 sites). For each step, change is the largest difference of the two
+    The steps are from the rank 1 with the field to the rank 2 with lambda, and from there to the rank 2 with the operators of rank 3 with two nucleons at fixed sites (A4, for 8 sites) and to the full rank 3 with lambda
+    (3:pairs, up to 12 sites). For each step, change is the largest difference of the two
     responses at the last time of the rule of the higher rank, divided by the largest value of the response of the higher rank, so that it does not use the exact result. error is the true error of the higher rank at
     this time. Rows are appended to data/explore_truncation_convergence.csv.
     """
     out = ResultsFile(CONVERGENCE, ["box", "A", "g_0", "g_1", "state", "step", "eps"])
     base = dict(box="x".join(map(str, args.shape)), A=args.A, g_0=args.g[0], g_1=args.g[1], state=args.states[0])
-    names = ["1:field", "2:pairs"] + (["2:pairs+class"] if np.prod(args.shape) <= 8 else [])
-    if out.has(base | dict(step=f"{names[-2]} to {names[-1]}", eps=AVERAGES[-1])):
+    steps = [("1:field", "2:pairs")] + ([("2:pairs", "2:pairs+class")] if np.prod(args.shape) <= 8 else []) + ([("2:pairs", "3:pairs")] if np.prod(args.shape) <= 12 else [])
+    steps = [x for x in steps if not out.has(base | dict(step=f"{x[0]} to {x[1]}", eps=AVERAGES[-1]))]
+    if not steps:
         return
     case = Case(args.shape, args.A, args.a, args.g, args.q, args.cache)
     s = case.state(args.states[0])
-    found = {name: technique(case, s, name, args.dt, args.t_max, growth=False)[name] for name in names}
-    for low, high in zip(names, names[1:]):
+    found = {name: technique(case, s, name, args.dt, args.t_max, growth=False)[name] for name in sorted({x for pair in steps for x in pair})}
+    for low, high in steps:
         t, C, estimate, _ = found[high]
         for eps in AVERAGES:
             S = averaged_response(case.e, case.w, W, eps)

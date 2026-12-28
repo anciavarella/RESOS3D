@@ -219,6 +219,8 @@ def growth_rate(P, k=2, dense=False, tau=0.25, dt=0.005, tol=1e-4, vectors=None,
         y = [x[a:b].reshape(shape).astype(complex) for a, b, shape in zip([0, *ends[:-1]], ends, shapes)]
         if len(y) > 1:
             y[1] = (y[1] + y[1].transpose(1, 0, 3, 2))/2
+        if len(y) > 2 and y[2].ndim == 6:               # the rank 3 of probe_rank3.py
+            y[2] = sum(y[2].transpose(*q, *(3 + i for i in q)) for q in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)))/6
         y = tuple(y) if len(y) > 1 else (y[0], None)
         for _ in range(steps):
             y = P.step(y, tau/steps, u)
@@ -256,14 +258,16 @@ def probe_operators(p, q, h):
 
 
 class Expectation:
-    """<left| Theta(t) X |right> = sum theta one + (1/2) sum Y two for a one-body operator X."""
+    """<left| Theta(t) X |right> = sum theta one + (1/2) sum Y two + (1/6) sum Z three for a one-body operator X. three is required only for the rank 3 (probe_rank3.py)."""
 
-    def __init__(self, one, two):
-        self.one, self.two = one, two
+    def __init__(self, one, two, three=None):
+        self.one, self.two, self.three = one, two, three
 
-    def __call__(self, theta, Y):
+    def __call__(self, theta, Y, Z=None):
         value = np.sum(theta*self.one)
-        return value if Y is None else value + np.sum(Y*self.two)/2
+        if Y is not None:
+            value = value + np.sum(Y*self.two)/2
+        return value if Z is None else value + np.sum(Z*self.three)/6
 
 
 def symmetric_state(left, right, X, factor=1.0, two=True):

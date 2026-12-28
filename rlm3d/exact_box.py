@@ -165,6 +165,22 @@ class ExactNucleus:
                         two[k, l, l, o] -= one[k, o]
         return Expectation(one, two)
 
+    def expectation_three(self, left, chi, base=None):
+        """three[k, l, m, k', l', m'] = <left| c^dag_k c^dag_l c^dag_m c_m' c_l' c_k' |chi> summed over the components of the three nucleons, for the Expectation of the rank 3.
+
+        With E[k, k'] the sum over the components of c^dag_k c_k', the operator is E[k, k'] c^dag_l c^dag_m c_m' c_l' - delta(k', l) c^dag_k c^dag_m c_m' c_l' - delta(k', m) c^dag_k c^dag_l c_l' c_m', and the first term
+        is the array two of expectation for the state E[k', k] |left>. base is the Expectation of left and chi. The cost is N^2 times that of expectation.
+        """
+        N, E = self.box.N, self._dense()
+        two = (self.expectation(left, chi) if base is None else base).two
+        out = np.zeros((N,)*6, complex)
+        for k in range(N):
+            for o in range(N):
+                out[k, :, :, o] = self.expectation(self.act(E[o, k], left), chi).two
+                out[k, o, :, o] -= two[k]
+                out[k, :, o, o] -= two[k].transpose(0, 2, 1)
+        return out
+
     def _dense(self):
         """E[k, k', a, b] = <a| c^dag_k c_k' |b> for one component."""
         if not hasattr(self, "_E"):

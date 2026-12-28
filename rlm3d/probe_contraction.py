@@ -13,13 +13,16 @@ A contraction replaces operators of O by an expectation value in the nucleus. A 
     ("lam", (i1, i2), (j1, j2))     two c^dag and two c, with the value of the correlated part of the density of two nucleons,
                                     delta(s_i1, s_j1) delta(s_i2, s_j2) lam[u_i1, u_i2, l_j1, l_j2] - delta(s_i1, s_j2) delta(s_i2, s_j1) lam[u_i1, u_i2, l_j2, l_j1]
 
-Here lam[k, l, k', l'] = <c^dag_{k s} c^dag_{l s'} c_{l' s'} c_{k' s}> - rho[k, k'] rho[l, l'] for two different components (pair_cumulant). The sign of a term is that of the permutation of the fermion operators which moves the
+    ("lam3", (i1, i2, i3), (j1, j2, j3))    three c^dag and three c, with the value of the cumulant of three nucleons, which is the sum over the six permutations P of the c of
+                                    sign(P) lam3[u_i1, u_i2, u_i3, P(l_j1, l_j2, l_j3)] with the component of each c^dag equal to that of the c at its position
+
+Here lam[k, l, k', l'] = <c^dag_{k s} c^dag_{l s'} c_{l' s'} c_{k' s}> - rho[k, k'] rho[l, l'] for two different components (pair_cumulant), and lam3 is the corresponding part of the density of three nucleons with three different components (triple_cumulant). The sign of a term is that of the permutation of the fermion operators which moves the
 operators of every block together and brings the remaining ones into the order of the definition above. The components that are set equal by the blocks determine which c belongs to which c^dag in the result, and every component
 that remains free gives the factor 4. The same rules with one component are those of spin orbitals, which is used in the tests.
 
 The functions single, double, and pairs give C z, C^2 z/2, and Lambda z of probe_cubic.py for any rank. The cost is that of products of tensors with 2 R indices, so that these functions are used for boxes with at most 12 sites.
 """
-from itertools import combinations, product
+from itertools import combinations, permutations, product
 import string
 
 import numpy as np
@@ -32,6 +35,21 @@ def pair_cumulant(G, rho, components=COMPONENTS):
     c = components
     a = (c*G + G.transpose(0, 1, 3, 2))/(c*(c*c - 1))             # G = c^2 a - c a^x for the exchange a^x of the two c
     return a - np.multiply.outer(rho, rho).transpose(0, 2, 1, 3)
+
+
+def triple_cumulant(T, rho, lam, components=COMPONENTS):
+    """lam3 of the docstring from T[k, l, m, k', l', m'], the sum over the components of the three nucleons of <c^dag_k c^dag_l c^dag_m c_m' c_l' c_k'>.
+
+    T is the sum over the permutations P of the c of sign(P) c^n F with the n cycles of P, where F is the density for three different components. This sum over the group is inverted with the characters of
+    the three representations. lam3 is F without the products of rho and of rho with lam.
+    """
+    c = components
+    s = [c*(c - 1)*(c - 2), c*(c + 1)*(c + 2), c*(c - 1)*(c + 1)]                   # the value of the sum in the symmetric, the antisymmetric, and the mixed representation
+    x = {3: (1/s[0] + 1/s[1] + 4/s[2])/6, 2: (1/s[0] - 1/s[1])/6, 1: (1/s[0] + 1/s[1] - 2/s[2])/6}
+    cycles = lambda q: sum(1 for i in range(3) if min(i, q[i], q[q[i]]) == i)
+    F = sum(x[cycles(q)]*T.transpose(0, 1, 2, *(3 + i for i in q)) for q in permutations(range(3)))
+    out = F - np.einsum("ko,lp,mq->klmopq", rho, rho, rho, optimize=True)
+    return out - np.einsum("ko,lmpq->klmopq", rho, lam) - np.einsum("lp,kmoq->klmopq", rho, lam) - np.einsum("mq,klop->klmopq", rho, lam)
 
 
 def _parity(order):
@@ -58,6 +76,10 @@ def terms(R, blocks, components=COMPONENTS):
             choices.append([(1, [(i, j)], "rho", up[i] + low[j])])
             moved += [("u", i), ("l", j)]
             ups, lows = (i,), (j,)
+        elif b[0] == "lam3":
+            _, ups, lows = b
+            choices.append([(_parity(q), [(ups[x], lows[q[x]]) for x in range(3)], "lam3", "".join(up[i] for i in ups) + "".join(low[lows[x]] for x in q)) for q in permutations(range(3))])
+            moved += [("u", i) for i in ups] + [("l", j) for j in reversed(lows)]
         else:
             _, (i1, i2), (j1, j2) = b
             choices.append([(1, [(i1, j1), (i2, j2)], "lam", up[i1] + up[i2] + low[j1] + low[j2]), (-1, [(i1, j2), (i2, j1)], "lam", up[i1] + up[i2] + low[j2] + low[j1])])
@@ -96,18 +118,24 @@ def terms(R, blocks, components=COMPONENTS):
 _paths = {}
 
 
-def contract(factors, R, schemes, rho=None, lam=None, components=COMPONENTS):
+def contract(factors, R, schemes, rho=None, lam=None, components=COMPONENTS, lam3=None, diagonal=()):
     """The sum of the contractions of the operator for all sets of blocks in schemes.
 
     factors is a list of (array, nucleons) or (array, nucleons, diagonal), where the indices of the array are the u_i of its nucleons followed by their l_i. For a nucleon in diagonal the factor contains delta(u_i, l_i),
-    and the array has no index l_i.
+    and the array has no index l_i. A factor (array, (ups, lows)) has the indices u_i for i in ups followed by l_i for i in lows, so that it can depend on a part of the indices of several nucleons. The argument
+    diagonal names further nucleons with delta(u_i, l_i).
     """
     up, low = string.ascii_letters[:R], string.ascii_letters[R:2*R]
-    same = {low[i]: up[i] for f in factors if len(f) == 3 for i in f[2]}
+    same = {low[i]: up[i] for f in factors if len(f) == 3 for i in f[2]} | {low[i]: up[i] for i in diagonal}
     rename = lambda text: "".join(same.get(x, x) for x in text)
     arrays = [f[0] for f in factors]
-    names = ["".join(up[i] for i in f[1]) + "".join(low[i] for i in f[1] if low[i] not in same) for f in factors]
-    values, total = dict(rho=rho, lam=lam), 0
+    names = []
+    for f in factors:
+        if len(f[1]) == 2 and isinstance(f[1][0], tuple):
+            names.append(rename("".join(up[i] for i in f[1][0]) + "".join(low[i] for i in f[1][1])))
+        else:
+            names.append("".join(up[i] for i in f[1]) + "".join(low[i] for i in f[1] if low[i] not in same))
+    values, total = dict(rho=rho, lam=lam, lam3=lam3), 0
     for blocks in schemes:
         for factor, subscripts, kinds, result in terms(R, blocks, components):
             inputs, operands, result = names + [rename(x) for x in subscripts], arrays + [values[k] for k in kinds], rename(result)
@@ -151,6 +179,12 @@ def pair_blocks(R, select=None):
     """All contractions of two c^dag and two c with lam. select(ups, lows) restricts them."""
     sets = list(combinations(range(R), 2))
     return [[("lam", a, b)] for a in sets for b in sets if select is None or select(a, b)]
+
+
+def triple_blocks(R):
+    """All contractions of three c^dag and three c with lam3."""
+    sets = list(combinations(range(R), 3))
+    return [[("lam3", a, b)] for a in sets for b in sets]
 
 
 def single(factors, R, rho, components=COMPONENTS):

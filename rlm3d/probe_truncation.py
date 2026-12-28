@@ -16,6 +16,7 @@ import numpy as np
 
 from . import probe_contraction as pc
 from .probe_cubic import COMPONENTS, Probe, error_estimate, generator_matrix, growth_rate, hopping
+from .probe_rank3 import TripleProbe
 
 
 def adjoint(theta, Y):
@@ -400,6 +401,28 @@ def higher_order(case, s, P, name, order, dt, t, info):
     return out
 
 
+def three_body(case, s, density=False):
+    """Adds the arrays three for the rank 3 to the expectation values of the state s of the case, and with density the density T of three nucleons. They are stored in the file s["file"] if it is given."""
+    X, file = case.X, s.get("file")
+    if file is not None and file.exists():
+        with np.load(file) as f:
+            found = {k: f[k] for k in f.files}
+    else:
+        found = {}
+    rights = (s["chi"], X.act(X.one_body(case.J), s["psi"]))
+    for i, (v, right) in enumerate(zip(s["values"], rights)):
+        if v.three is None:
+            if f"three_{i}" not in found:
+                found[f"three_{i}"] = X.expectation_three(s["psi"], right, v)
+            v.three = found[f"three_{i}"]
+    if density and "T" not in s:
+        if "T" not in found:
+            found["T"] = X.expectation_three(s["psi"], s["psi"]).real
+        s["T"] = found["T"]
+    if file is not None:
+        np.savez(file, **found)
+
+
 WEIGHTS = {0.5: 8/3, 1.0: -2.0, 2.0: 1/3}        # extrapolation to no damping with a polynomial of degree 2
 
 
@@ -425,10 +448,16 @@ def technique(case, s, name, dt, t_max, growth=True):
         make = lambda: ClassProbe(box.h, box.V, density, pairs)
         if "three" not in s:
             s["three"] = [case.X.class_expectation(s["psi"], v) for v in (s["chi"], case.X.act(case.X.one_body(case.J), s["psi"]))]
+    elif rank == 3:
+        # the forms 3:none, 3:field, 3:pairs (with lam), and 3:triples (with lam and lam3) of probe_rank3.py
+        three_body(case, s, form == "3:triples")
+        kind = ("none", "field", "pairs", "triples").index(form[2:])
+        make = lambda: TripleProbe(box.h, box.V, density if kind else None, s["G"] if kind > 1 else None, s["T"] if kind > 2 else None)
+        growth = False
     else:
         make = lambda: Probe(box.h, box.V, density, rank, pairs)
     P = make()
-    info = dict(coefficients=N*N + (N**4 if rank == 2 else 0) + (N**4//2 if "class" in options else 0))
+    info = dict(coefficients=N*N + (N**4 if rank >= 2 else 0) + (N**4//2 if "class" in options else 0) + (N**6 if rank == 3 else 0))
     if "stationary" in options:
         info["stationary"] = record
     if "class" in options and N > 8:
@@ -455,7 +484,7 @@ def technique(case, s, name, dt, t_max, growth=True):
             return {plain: (t, C, estimate, more), plain + "+corrected": (t, new, C - new, more)}
         C, extra = [], []
         for y in P.evolve(case.theta, dt, steps):
-            C.append([x(*y[:2]) for x in s["values"]])
+            C.append([x(*y[:3 if rank == 3 else 2]) for x in s["values"]])
             if "class" in options:
                 C[-1] = [c + np.sum(y[2]*T) for c, T in zip(C[-1], s["three"])]
             if "crossed" in options:
