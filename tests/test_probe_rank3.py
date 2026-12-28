@@ -107,7 +107,7 @@ def test_expectation_of_rank_3():
     u = np.linalg.qr(rng.normal(size=(X.D, 3)))[0]
     left, right = both(np.einsum("abcd,ia,jb,kc,ld->ijkl", rng.normal(size=(3,)*4), u, u, u, u)), both(np.einsum("abcd,ia,jb,kc,ld->ijkl", rng.normal(size=(3,)*4), u, u, u, u))
     base = X.expectation(left, right)
-    three = X.expectation_three(left, right, base)
+    three = X.expectation_three(left, right)
     assert np.abs(np.einsum("klmopm->klop", three) - 6*base.two).max() < 1e-10*np.abs(base.two).max()
     assert np.abs(three - three.transpose(1, 0, 2, 4, 3, 5)).max() < 1e-10*np.abs(three).max() and np.abs(three - three.transpose(2, 1, 0, 5, 4, 3)).max() < 1e-10*np.abs(three).max()
 
@@ -128,7 +128,7 @@ def test_derivative_for_a_determinant(n):
 
     def value(left, right, o):
         base = X.expectation(left, right)
-        return Expectation(base.one, base.two, X.expectation_three(left, right, base))(*o)
+        return Expectation(base.one, base.two, X.expectation_three(left, right))(*o)
     exact = 1j*(value(X.apply(psi), chi, o) - value(psi, X.apply(chi), o))
     d = list(TripleProbe(box.h, box.V, rho).derivative(*o))
     a, b = hopping(box.h, o[0], o[1])
@@ -137,3 +137,14 @@ def test_derivative_for_a_determinant(n):
     # the determinant has no correlated parts
     T = X.expectation_three(psi, psi).real
     assert np.abs(pc.triple_cumulant(T, rho, np.zeros((N,)*4))).max() < 1e-10
+
+
+@pytest.mark.parametrize("shape, n", [((2, 2, 1), 1), ((5, 1, 1), 2), ((3, 2, 1), 2), ((5, 1, 1), 3), ((3, 2, 1), 4)])
+def test_expectation_from_the_other_sites(shape, n):
+    """The array three from the sums over the other sites of each component against the one from the products with the operators of one nucleon, for random states with n nucleons in each component."""
+    X, rng = ExactNucleus(OpenBox(shape, 2.0, (20.0, -15.654)), n), np.random.default_rng(4)
+    both = lambda a: sum(a.transpose(p) for p in permutations(range(4)))
+    real, left, right = both(rng.normal(size=(X.D,)*4)), both(random(rng, *(X.D,)*4)), both(random(rng, *(X.D,)*4))
+    for a in (real, left):
+        old, new = X.expectation_three_from_two(a, right), X.expectation_three(a, right)
+        assert np.abs(old).max() > 1 and np.abs(new - old).max() < 1e-11*np.abs(old).max()

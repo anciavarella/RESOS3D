@@ -3,7 +3,7 @@
 Every one of the four components contains n nucleons on N sites, and the interaction does not depend on the component. The state is an array psi[a, b, c, d] with the D = N!/(n! (N - n)!) sets of occupied sites of each component. The
 hopping acts on one index, and the interaction is diagonal. Boxes with N = 8 (up to A = 16) and N = 12 (up to A = 8) can be used. The box has walls, so that the density is not uniform and no projection on the total momentum is required.
 """
-from itertools import combinations, product
+from itertools import combinations, permutations, product
 
 import numpy as np
 from scipy.linalg import eigh_tridiagonal
@@ -12,6 +12,11 @@ from scipy.sparse.linalg import LinearOperator, eigsh
 
 from .basis import HBARC, M_N
 from .probe_cubic import COMPONENTS, Expectation
+
+
+def _sign(order):
+    """Sign of a permutation."""
+    return (-1)**sum(order[i] > order[j] for i in range(len(order)) for j in range(i + 1, len(order)))
 
 
 class OpenBox:
@@ -165,11 +170,78 @@ class ExactNucleus:
                         two[k, l, l, o] -= one[k, o]
         return Expectation(one, two)
 
-    def expectation_three(self, left, chi, base=None):
-        """three[k, l, m, k', l', m'] = <left| c^dag_k c^dag_l c^dag_m c_m' c_l' c_k' |chi> summed over the components of the three nucleons, for the Expectation of the rank 3.
+    def _removals(self, r):
+        """The sorted sets t of r sites and, for every set of n - r other sites, the index of the configuration a that contains both and the sign of c_t[r-1] ... c_t[0] |a>, which is 0 if the sets share a site."""
+        N, tuples, out = self.box.N, list(combinations(range(self.box.N), r)), []
+        for rest in combinations(range(N), self.n - r):
+            index, sign = np.zeros(len(tuples), int), np.zeros(len(tuples))
+            for q, t in enumerate(tuples):
+                if not set(t) & set(rest):
+                    a = tuple(sorted(rest + t))
+                    index[q], sign[q] = self.index[a], (-1)**sum(a.index(x) - i for i, x in enumerate(t))
+            out.append((index, sign))
+        return np.array(tuples), out
+
+    def expectation_three(self, left, chi):
+        """three[k, l, m, k', l', m'] = <left| c^dag_k c^dag_l c^dag_m c_m' c_l' c_k' |chi> summed over the components of the three nucleons, for the Expectation of the rank 3 and for states that are symmetric in the components.
+
+        The three nucleons are in three components (24 choices), two of them are in one component (12 choices for each of the three pairs), or all are in one component (4 choices). In a component, the matrix element of
+        c^dag_k c_k' between two configurations does not vanish only if both consist of k or k' and the same n - 1 other sites. Therefore, the sum over the configurations is a sum over the other sites of products of
+        matrices with the rows (k, l, m) and the columns (k', l', m'), and no array with more elements than the state is formed. The same holds for two and three nucleons in one component with n - 2 and n - 3 other
+        sites. For three components, the sets of other sites are taken in one order and the result is made symmetric. The cost for two nucleons in each component on 16 sites is 5e12 operations, where
+        expectation_three_from_two requires 256 products with 3e12 operations each.
+        """
+        if not np.iscomplexobj(left) and np.iscomplexobj(chi):
+            return self.expectation_three(left, chi.real) + 1j*self.expectation_three(left, chi.imag)
+        D, N, n = self.D, self.box.N, self.n
+        shape = lambda x, i, r: x.reshape([len(x) if q == i else 1 for q in range(r)])
+        _, one = self._removals(1)
+
+        def part(state, sets, tail):
+            """The elements of the state for the configurations of each set, with the signs, as a matrix with the remaining components as columns."""
+            out = state[np.ix_(*(x[0] for x in sets))]
+            for i, x in enumerate(sets):
+                out = out*shape(x[1], i, out.ndim)
+            return out.reshape(-1, tail)
+        # three components
+        total = np.zeros((N**3, N**3), np.result_type(left, chi))
+        for i in range(len(one)):
+            for j in range(i, len(one)):
+                for p in range(j, len(one)):
+                    sets = (one[i], one[j], one[p])
+                    total += (part(left, sets, D).conj() @ part(chi, sets, D).T)/{1: 6, 2: 2, 3: 1}[len({i, j, p})]
+        total = total.reshape((N,)*6)
+        out = 24*sum(total.transpose(*q, *(3 + x for x in q)) for q in permutations(range(3)))
+        if n >= 2:
+            # c^dag_k c^dag_l c_l' c_k' in one component for k < l and k' < l' and c^dag_m c_m' in another one
+            pairs, two = self._removals(2)
+            P = len(pairs)
+            total = np.zeros((P*N, P*N), out.dtype)
+            for x in two:
+                for y in one:
+                    total += part(left, (x, y), D*D).conj() @ part(chi, (x, y), D*D).T
+            total = total.reshape(P, N, P, N).transpose(0, 2, 1, 3)
+            U = np.zeros((N,)*6, out.dtype)
+            for a, b, sign in ((0, 1, 1), (1, 0, -1)):
+                for c, d, other in ((0, 1, 1), (1, 0, -1)):
+                    U[pairs[:, a][:, None], pairs[:, b][:, None], :, pairs[:, c][None, :], pairs[:, d][None, :], :] = sign*other*total
+            out += 12*(U + U.transpose(0, 2, 1, 3, 5, 4) + U.transpose(2, 0, 1, 5, 3, 4))
+        if n >= 3:
+            triples, three = self._removals(3)
+            R = left.reshape(D, -1).conj() @ chi.reshape(D, -1).T
+            total = sum(x[1][:, None]*x[1][None, :]*R[np.ix_(x[0], x[0])] for x in three)
+            U = np.zeros((N,)*6, out.dtype)
+            for q in permutations(range(3)):
+                for r in permutations(range(3)):
+                    U[tuple(triples[:, i][:, None] for i in q) + tuple(triples[:, i][None, :] for i in r)] = _sign(q)*_sign(r)*total
+            out += 4*U
+        return out
+
+    def expectation_three_from_two(self, left, chi, base=None):
+        """The array of expectation_three from N^2 calls of expectation, which is used as a check.
 
         With E[k, k'] the sum over the components of c^dag_k c_k', the operator is E[k, k'] c^dag_l c^dag_m c_m' c_l' - delta(k', l) c^dag_k c^dag_m c_m' c_l' - delta(k', m) c^dag_k c^dag_l c_l' c_m', and the first term
-        is the array two of expectation for the state E[k', k] |left>. base is the Expectation of left and chi. The cost is N^2 times that of expectation.
+        is the array two of expectation for the state E[k', k] |left>. base is the Expectation of left and chi.
         """
         N, E = self.box.N, self._dense()
         two = (self.expectation(left, chi) if base is None else base).two

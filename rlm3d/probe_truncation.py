@@ -409,11 +409,12 @@ def three_body(case, s, density=False):
             found = {k: f[k] for k in f.files}
     else:
         found = {}
-    rights = (s["chi"], X.act(X.one_body(case.J), s["psi"]))
+    # the right states are formed one at a time, since the state of 8 nucleons on 16 sites has 2e8 elements
+    rights = (lambda: X.act(X.one_body(case.right), s["psi"]) - s["mean"]*s["psi"] if s["chi"] is None else s["chi"], lambda: X.act(X.one_body(case.J), s["psi"]))
     for i, (v, right) in enumerate(zip(s["values"], rights)):
         if v.three is None:
             if f"three_{i}" not in found:
-                found[f"three_{i}"] = X.expectation_three(s["psi"], right, v)
+                found[f"three_{i}"] = X.expectation_three(s["psi"], right())
             v.three = found[f"three_{i}"]
     if density and "T" not in s:
         if "T" not in found:

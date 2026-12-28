@@ -25,7 +25,7 @@ The part helium-divided is the divided evolution (A1) for the same model. The ve
 The overlap is the sum over all positions, and for the product state also the average of conj(f_+(X)) f_-(X) over positions X that are sampled with the probability of the state, with f(X) the vector divided by the state.
 The largest difference of the response between a batch of samples and the sum over all positions (noise_mean and noise_max for the batches) is appended to data/explore_truncation_helium_sampled.csv.
 
-technique    FORM or FORM+OPTION+..., where FORM is a form of measure_nucleon_number.py (1:field, 2:field, 2:pairs) or of the rank 3 (3:none, 3:field, 3:pairs, 3:triples of probe_rank3.py, not for 8 nucleons on 16 sites),
+technique    FORM or FORM+OPTION+..., where FORM is a form of measure_nucleon_number.py (1:field, 2:field, 2:pairs) or of the rank 3 (3:none, 3:field, 3:pairs, 3:triples of probe_rank3.py),
              and the options are those of probe_truncation.technique. The rank 3 has the option corrected only.
 For the option stationary, the number of steps, the residuals, and the changes of the densities (stationary_densities in probe_truncation.py) are appended to data/explore_truncation_stationary.csv.
 
