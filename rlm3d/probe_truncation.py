@@ -409,12 +409,15 @@ def three_body(case, s, density=False):
             found = {k: f[k] for k in f.files}
     else:
         found = {}
-    # the right states are formed one at a time, since the state of 8 nucleons on 16 sites has 2e8 elements
-    rights = (lambda: X.act(X.one_body(case.right), s["psi"]) - s["mean"]*s["psi"] if s["chi"] is None else s["chi"], lambda: X.act(X.one_body(case.J), s["psi"]))
-    for i, (v, right) in enumerate(zip(s["values"], rights)):
+    # for a state with 2e8 elements (8 nucleons on 16 sites, chi is None) the real and the imaginary part of each right state are formed one at a time, since a complex state requires 3 GB and several are formed in X.act
+    matrices, means = (X.one_body(case.right), X.one_body(case.J)), (s["mean"], 0.0)
+    for i, (v, M, mean) in enumerate(zip(s["values"], matrices, means)):
         if v.three is None:
             if f"three_{i}" not in found:
-                found[f"three_{i}"] = X.expectation_three(s["psi"], right())
+                if s["chi"] is not None:
+                    found[f"three_{i}"] = X.expectation_three(s["psi"], s["chi"] if i == 0 else X.act(M, s["psi"]))
+                else:
+                    found[f"three_{i}"] = sum(z*X.expectation_three(s["psi"], X.act(m, s["psi"]) - c*s["psi"]) for z, m, c in ((1, M.real, np.real(mean)), (1j, M.imag, np.imag(mean))))
             v.three = found[f"three_{i}"]
     if density and "T" not in s:
         if "T" not in found:
