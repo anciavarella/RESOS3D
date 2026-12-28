@@ -3688,15 +3688,77 @@ Anthony asked for tests on a larger lattice, since the small boxes may not repre
 
 - For 4 nucleons the change from the rank 1 to the rank 2 is the error of the rank 1, and the error of the rank 2 is smaller by a factor of 5 to 8. For 8 and 16 nucleons the change is smaller than the error of the rank 2 by a factor of 1.4 to 2.4, since the errors of both ranks are of the same size and have a common part. For 12 nucleons it is larger by a factor of 2.7.
 - The ratio of the error to the change is between 0.12 and 2.4 for the step from the rank 1 to the rank 2 and up to 2.8 for the step to the operators of A4. Therefore, the change between two ranks is not an estimate of the error within a factor of 2, and it underestimates the error in the cases with the largest errors. The step to the operators of A4 increases the error in three of the four cases, so that the sequence does not converge at this order.
-- A check of the convergence on a lattice without an exact reference would require a third member that is a full rank 3 (`N^6` coefficients, 6 GB on 27 sites, not implemented), densities of more than 4 nucleons from sampled positions of an approximate state (`rlm3d/sampled_cubic.py` contains only 4 nucleons), and the memory of the rank 2 (`L = 4` or about 30 sites without the engines of `SPEED_PLAN.md`).
+- A check of the convergence on a lattice without an exact reference would require a third member that is a full rank 3 (`N^6` coefficients, 6 GB on 27 sites, implemented later, "Full rank 3"), densities of more than 4 nucleons from sampled positions of an approximate state (`rlm3d/sampled_cubic.py` contains only 4 nucleons), and the memory of the rank 2 (`L = 4` or about 30 sites without the engines of `SPEED_PLAN.md`).
 
 **Consequence.** The errors for 8 nucleons decrease with the number of sites, so that the boxes with 8 sites overestimate the error of the method for a nucleus of this size. The order of the techniques is not changed by the larger lattices. The corrected correlator gives the smallest error at the time of the rule for 4 nucleons on 12 to 27 sites, and the divided evolution gives the smallest error for 8 nucleons on 8 and 16 sites (7.0 percent at 10 MeV on 16 sites, where the corrected correlator has 10.0 and the rank 2 with `lambda` 15.7 percent). Whether the error for 8 to 16 nucleons continues to decrease in a box of normal size cannot be decided with an exact reference in this session, and the change between the ranks does not replace it.
+
+### Full rank 3 (asked for by Anthony, 2026-12-28)
+
+Anthony asked for the full rank 3 as the third member of the sequence of ranks. The probe is `Theta = theta c^dag c + (1/2) Y c^dag c^dag c c + (1/6) Z c^dag c^dag c^dag c c c` with `N^6` coefficients in `Z` (`TripleProbe` in `rlm3d/probe_rank3.py`). The terms of rank 4 of `i[V, Theta]` are deleted (`3:none`) or replaced by the contractions with the density (`3:field`), with the density and `lambda` (`3:pairs`), or with the density, `lambda`, and the cumulant of three nucleons (`3:triples`).
+The replacement is the rule of the rank 2 at one rank higher. With `C`, `Lambda`, and `Lambda_3` the single contraction with the density, the contraction with `lambda`, and that with the cumulant of three nucleons, the term `z` of rank 4 gives `C z` to the rank 3, `Lambda z - C^2 z/2` to the rank 2, and `C^3 z/6 - C Lambda z + Lambda_3 z` to the rank 1. The cost of one derivative is `N^7`.
+
+- **Expectation value.** The correlator requires `<c^dag c^dag c^dag c c c>` between the state and the right state (`N^6` elements, `expectation_three` in `rlm3d/exact_box.py`). The routine sums over the configurations of the other nucleons of each component and forms no array that is larger than the state. It requires 0.4 s for 8 nucleons on 8 sites and 16 s on 12 sites, where the first routine from `N^2` expectation values of two nucleons (`expectation_three_from_two`, kept as a check) requires 7.2 s on 8 sites.
+  For 8 nucleons on 16 sites the real and the imaginary part of the right state are formed one at a time (`three_body` in `rlm3d/probe_truncation.py`), and the run requires 7 GB.
+- **Checks.** `tests/test_probe_rank3.py` contains 11 tests. The derivative agrees with the general contractions of `rlm3d/probe_contraction.py` to 1e-12, the evolution of three nucleons without a replacement is exact (errors of 3e-6 and 7e-6 at `dt = 0.0025 MeV^-1`), the densities of three nucleons agree with the Fock space, and the two routines for the expectation value agree to 1e-15 in five cases with up to 16 nucleons on 6 sites.
+  For 4 nucleons on 8 sites the error at `t = 0.01 MeV^-1` is 1e-5, where the rank 2 with `lambda` has 7.6e-5.
+- **Cost.** One derivative requires 0.04, 0.2, and 0.6 s on 8 sites and 0.5, 2.2, and 5.8 s on 12 sites for the field, `lambda`, and the cumulant of three nucleons. The run of `3:pairs` for 4 nucleons on 16 sites required 3.5 hours on one core. `3:pairs` and `3:triples` were not run for 8 nucleons on 16 sites.
+
+**Errors.** Errors at the time of the rule in percent, with the smallest error in parentheses, for `(A, sites)`. The rows of the rank 2 are those of the tables above.
+
+At `epsilon = 10 MeV`.
+
+| technique | (4, 8) | (4, 12) | (4, 16) | (8, 8) | (8, 12) | (8, 16) | (12, 8) | (16, 8) |
+|---|---|---|---|---|---|---|---|---|
+| rank 2, `lambda` | 3.5 (3.5) | 2.0 (2.0) | 2.2 (2.1) | 21.5 (18.2) | 25.9 (15.3) | 15.7 (10.8) | 10.4 (10.0) | 34.2 (20.5) |
+| A8, corrected | 2.5 (2.5) | 1.3 (1.3) | 1.5 (1.5) | 26.0 (18.8) | 15.7 (14.7) | 10.0 (9.7) | 10.1 (9.6) | 32.2 (15.4) |
+| `3:none` | 10.8 (8.9) | - | - | - | - | - | - | - |
+| `3:field` | 15.6 (12.8) | 11.2 (9.4) | 6.7 (6.5) | 19.9 (13.0) | 12.4 (10.4) | 3.8 (3.6) | 27.6 (20.6) | 31.4 (26.5) |
+| `3:pairs` | 12.6 (12.6) | 6.2 (4.7) | 4.4 (4.1) | 12.1 (11.3) | 8.3 (7.9) | - | 20.8 (18.7) | 28.7 (24.9) |
+| `3:pairs+corrected` | 9.5 (8.9) | 4.7 (4.6) | 4.0 (4.0) | 18.5 (15.6) | 8.0 (7.1) | - | 22.6 (21.5) | 29.9 (29.5) |
+| `3:triples` | 8.2 (7.6) | 5.4 (4.3) | - | 9.8 (9.3) | 5.9 (5.6) | - | 20.0 (14.9) | 29.4 (20.0) |
+| `3:triples+corrected` | 6.3 (6.2) | 4.0 (4.0) | - | 18.6 (16.3) | 9.2 (8.9) | - | 22.5 (20.5) | 26.5 (22.6) |
+
+At `epsilon = 20 MeV`.
+
+| technique | (4, 8) | (4, 12) | (4, 16) | (8, 8) | (8, 12) | (8, 16) | (12, 8) | (16, 8) |
+|---|---|---|---|---|---|---|---|---|
+| rank 2, `lambda` | 1.1 (1.1) | 0.3 (0.3) | 0.8 (0.8) | 10.3 (7.0) | 11.1 (5.5) | 6.0 (4.5) | 7.0 (6.6) | 11.5 (8.3) |
+| `3:field` | 3.3 (3.3) | 2.1 (2.1) | 1.6 (1.6) | 6.2 (6.0) | 4.1 (3.1) | 1.6 (1.5) | 12.8 (7.9) | 17.2 (9.6) |
+| `3:pairs` | 2.6 (2.5) | 1.4 (1.4) | 0.8 (0.8) | 4.5 (3.2) | 2.0 (2.0) | - | 8.0 (6.7) | 13.4 (9.2) |
+| `3:triples` | 1.5 (1.3) | 0.9 (0.9) | - | 4.2 (3.8) | 2.5 (2.5) | - | 9.8 (5.3) | 15.7 (7.5) |
+
+Last time of the rule in MeV^-1 and largest growth rate in MeV (estimate from the norm of a random operator, 8 sites only for the rank 3).
+
+| | (4, 8) | (4, 12) | (4, 16) | (8, 8) | (8, 12) | (8, 16) | (12, 8) | (16, 8) |
+|---|---|---|---|---|---|---|---|---|
+| `T`, rank 2 with `lambda` | 0.91 | 0.99 | 1.0 | 0.18 | 0.265 | 0.29 | 0.72 | 0.43 |
+| `T`, `3:field` | 0.425 | 0.795 | 0.89 | 0.41 | 0.25 | 0.395 | 0.15 | 0.1 |
+| `T`, `3:pairs` | 0.38 | 0.465 | 0.505 | 0.295 | 0.505 | - | 0.165 | 0.13 |
+| growth, rank 2 with `lambda` | 6.0 | 4.9 | 3.2 | 4.7 | 3.5 | 4.1 | 15.6 | 26.1 |
+| growth, `3:none` | 0.004 | - | - | 0.004 | - | - | - | - |
+| growth, `3:field` | 18.4 | - | - | 14.4 | - | - | 36.4 | 57.3 |
+| growth, `3:pairs` | 18.8 | - | - | 15.4 | - | - | 35.6 | 56.9 |
+
+- For 4 nucleons the rank 3 is less accurate than the rank 2 with `lambda` in all boxes (4.4 against 2.2 percent at 10 MeV on 16 sites). The error of the rank 3 decreases with the number of sites.
+- For 8 nucleons the rank 3 is more accurate than the rank 2. With `lambda` the error at 10 MeV is 12.1 and 8.3 percent on 8 and 12 sites, where the rank 2 has 21.5 and 25.9 percent. On 16 sites `3:field` has 3.8 percent at 10 MeV and 1.6 percent at 20 MeV, where the rank 2 with `lambda` has 15.7 and 6.0 percent and the divided evolution 7.0 and 2.4 percent. This is the smallest error for 8 nucleons of all techniques.
+- For 12 and 16 nucleons on 8 sites the rank 3 is not more accurate than the rank 2 (20.8 and 28.7 percent against 10.4 and 34.2 percent at 10 MeV), and the rule selects times of 0.1 to 0.18 MeV^-1.
+- The cumulant of three nucleons reduces the error at 10 MeV in 5 of 6 cases, by at most a factor of 1.5. The corrected correlator of the rank 3 has no common sign of the change.
+- The deletion without a replacement has no growing mode, since it is the exact evolution of three nucleons. With the replacement the growth rates are 2 to 3 times those of the rank 2 with `lambda` in the four cases on 8 sites, and `lambda` and the cumulant of three nucleons change them by less than 1 MeV.
+
+**Origin of the growing modes** (4 and 8 nucleons on 8 sites, scratch scripts of the session that are not in the repository, so that these numbers have no data file). With the density multiplied by 0.5 and 0.25 the growth rate of `3:field` for 4 nucleons is 4.1 and 1.2 MeV in place of 18.4 MeV, i.e. it increases about as the square of the density.
+The term `C z` consists of the terms in which one index of `Z` is replaced through the density, the terms in which both indices of one nucleon of `Z` are contracted, and a term with the occupations that vanishes for a uniform density. Without the first group the growth rate is 4.2 and 3.5 MeV for 4 and 8 nucleons, and the error of `3:pairs` at 10 MeV changes from 12.6 to 7.5 percent for 4 nucleons and from 12.1 to 35.1 percent for 8 nucleons.
+Without `C z` and with the terms of the ranks 2 and 1 the growth rate is 23.1 and 54.8 MeV and the error 28.8 and 84.9 percent. Therefore, no part of the replacement that was tested can be removed without a loss of accuracy in one of the two cases. The peak density of the cases is 0.06 to 0.25 fm^-3 (0.5 to 2 nucleons per site of 8 fm^3), and it does not decrease with the number of sites for 8 nucleons (0.125 and 0.132 fm^-3 on 8 and 12 sites).
+
+**Convergence with the rank 3** (`data/explore_truncation_convergence.csv`, step `2:pairs to 3:pairs`, 8 sites, 10 MeV). The change of the response is 10.2, 30.4, 16.4, and 22.7 percent for 4, 8, 12, and 16 nucleons, and the true error of the rank 3 is 12.6, 12.1, 20.8, and 28.7 percent. The ratio of the error to the change is between 0.4 and 1.3, which is a narrower range than that of the step from the rank 1 to the rank 2 (0.12 to 2.4). The step was not computed on 12 and 16 sites.
+
+**Consequence.** The full rank 3 gives the smallest error for 8 nucleons, and its gain increases with the number of sites, where it is less accurate than the rank 2 for 4 nucleons and for 12 and 16 nucleons on 8 sites. The cases with 12 and 16 nucleons exist only on 8 sites, where the density is 0.19 and 0.25 fm^-3, so that the result for these nuclei in a larger box is not known. The number of coefficients is `N^6` (0.27 GB for one copy of `Z` on 16 sites and 6 GB on 27 sites), which limits the rank 3 in the present form to about 30 sites.
 
 ### Decisions for Anthony
 
 - Whether the corrected correlator (A8) is used in the evolution of the probe. It costs nothing, and it does not meet the criteria on the growing modes and on the last time.
 - Whether the divided evolution (A1) is pursued for a large nucleus, with the overlap from sampled positions. It fails the criterion on the dependence on `A`.
-- Whether a check of the convergence with the rank on a larger lattice is pursued. It requires a full rank 3, a sampler of an approximate state for more than 4 nucleons, and the engines of `SPEED_PLAN.md`, and in the small boxes the change between the ranks underestimates the error by up to a factor of 2.4 to 2.8.
+- Whether a check of the convergence with the rank on a larger lattice is pursued. The full rank 3 exists ("Full rank 3"). The check requires in addition the densities of three nucleons from a sampler of an approximate state for more than 4 nucleons and a form of the rank 3 with less than `N^6` coefficients for more than about 30 sites. On 8 sites the ratio of the error to the change from the rank 2 to the rank 3 is 0.4 to 1.3.
+- Whether the full rank 3 is pursued for nuclei with 8 or more nucleons. It gives 3.8 percent at 10 MeV for 8 nucleons on 16 sites with the field alone, it is less accurate than the rank 2 for 4 nucleons, and its growth rates are 2 to 3 times those of the rank 2.
 - Whether the work on the closure continues. The best closure for the operators of rank 1 has an error of 0.7 to 7 percent, where no technique of this section is below 9 percent for 8 to 16 nucleons in all cases.
 
 ## After the milestone (not planned in detail)
