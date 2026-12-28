@@ -29,7 +29,7 @@
 \begin{abstract}
 The density response of a nucleus can be computed from the Heisenberg evolution of the density operator with a cutoff of the rank, in which the removed terms are replaced by contractions with the densities of one and two nucleons of the nucleus. In this note, eight proposed changes of this truncation are tested against the exact response of $4$ to $16$ nucleons in boxes with $8$ and $12$ sites and of a model of helium-4 on $4^3$ sites. It is shown that the present replacement is the complete rule of contractions for the removed terms of rank $3$,
 and that the generator of the truncated evolution has growing modes with rates of $3$ to $26$ MeV. A correlator that is corrected with the integrated equation of motion reduces the error at no cost in most cases. An evolution that is divided between two operators reduces the error from $21.5$ to $10.3$ percent for $8$ nucleons and from $34.2$ to $24.7$ percent for $16$ nucleons at an average over $10$ MeV, and it requires the density of four nucleons. A term from the cumulant of three nucleons, a replacement that is consistent with the number of nucleons,
-additional operators of rank $3$, a correction with products of two cumulants, a damping, and stationary densities do not reduce the error. The diagonalization in the space of the same operators has an error of $0.6$ percent for $8$ nucleons. Therefore, the closure limits the accuracy, and none of the tested techniques meets the criteria for a use in a large nucleus.
+additional operators of rank $3$, a correction with products of two cumulants, a damping, and stationary densities do not reduce the error. The diagonalization in the space of the same operators has an error of $0.6$ percent for $8$ nucleons. Therefore, the closure limits the accuracy, and none of the tested techniques meets the criteria for a use in a large nucleus. For $8$ nucleons the errors decrease with the size of the box, to $7.0$ percent for the divided evolution on $16$ sites, and the change of the response between two ranks is not a reliable estimate of the error.
 \end{abstract}
 
 \maketitle
@@ -42,7 +42,7 @@ The nucleus enters through its densities, which can be obtained from sampled pos
 In earlier work in this repository, the truncation at the rank $2$ with a mean field and with the correlations of two nucleons gave errors of $2$ to $4$ percent for $4$ nucleons at $\epsilon=10$ MeV and errors of $10$ to $34$ percent for $8$ to $16$ nucleons in small boxes. Proposals for a more accurate truncation were collected, and their numbers were measured outside the repository.
 
 In this work, the proposals that keep the evolution in time are implemented and tested with a protocol that was fixed before the comparison. The method and the benchmarks are defined in Section~\ref{sec:method}. Diagnostics of the present method are given in Section~\ref{sec:diagnostics}. Each technique is described with its exact test and its result in Section~\ref{sec:techniques}, and all techniques are compared with the criteria in Section~\ref{sec:results}. The requirements for a large nucleus are discussed in Section~\ref{sec:large}.
-Two tests for separately evolved operators are reported in Section~\ref{sec:separate}. Every number in this note is contained in {\tt data/explore\_truncation.csv} or in the files that are named in the record of this work in {\tt PLAN.md}.
+Larger lattices and the convergence with the rank are discussed in Section~\ref{sec:larger}. Two tests for separately evolved operators are reported in Section~\ref{sec:separate}. Every number in this note is contained in {\tt data/explore\_truncation.csv} or in the files that are named in the record of this work in {\tt PLAN.md}.
 
 \section{Evolution of the Probe}
 \label{sec:method}
@@ -313,6 +313,36 @@ A1, divided & 5.6 (4.9) & 1.8 (1.5) & 3.2 (2.9) & 1.0 (1.0) & 9.3 (9.0) & 2.4 (2
 \end{figure}
 
 \FloatBarrier
+\section{Larger Lattices}
+\label{sec:larger}
+The boxes of Benchmark 1 are small, and the errors in them may not represent those in a larger box. The size is limited by the exact reference. With the vectors stored by their elements with sorted indices, the exact state and response were computed for $8$ nucleons on $16$ sites, where the state has $2.1\times10^8$ elements. Larger boxes for $12$ and $16$ nucleons do not fit in the memory that was available. For $4$ nucleons, boxes with up to $27$ sites and an edge of $6$ fm were used. Table~\ref{tab:larger} contains the errors.
+
+For $4$ nucleons the error of the rank $2$ with $\lambda$ is $2.0$ to $2.4$ percent from $12$ to $27$ sites, and that of the corrected correlator is $0.9$ to $1.5$ percent. The divided evolution gives no systematic gain. The largest growth rate decreases from $6.0$ MeV on $8$ sites to $2.0$ MeV on $27$ sites. For $8$ nucleons the errors decrease with the number of sites. The rank $2$ with $\lambda$ has $21.5$, $25.9$, and $15.7$ percent on $8$, $12$, and $16$ sites, the corrected correlator has $26.0$, $15.7$, and $10.0$ percent, and the divided evolution has $10.3$, $16.4$, and $7.0$ percent.
+At $\epsilon=20$ MeV the errors on $16$ sites are $6.0$, $3.3$, and $2.4$ percent. Therefore, the boxes with $8$ sites overestimate the error for $8$ nucleons, and the gain of the two techniques remains on the larger lattice. On $16$ sites the divided evolution was computed with a time step of $0.01$ MeV$^{-1}$ for the vectors and up to $0.6$ MeV$^{-1}$, which changes the error by at most $0.3$ and $2.4$ percent in two smaller cases.
+
+\begin{table}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccccc}
+\hline\hline
+Technique & $(4,8)$ & $(4,12)$ & $(4,16)$ & $(4,18)$ & $(4,27)$ & $(8,8)$ & $(8,12)$ & $(8,16)$ \\
+\hline
+Rank 1, field & 24.1 (21.6) & 16.7 (15.1) & 14.7 (13.5) & 12.6 (12.6) & 12.3 (12.3) & 20.7 (18.8) & 20.2 (16.9) & 12.6 (10.5) \\
+Rank 2, field & 14.6 (14.2) & 14.1 (12.4) & 13.2 (11.8) & 10.0 (8.1) & 6.7 (5.8) & 21.3 (21.2) & 30.9 (18.9) & 12.5 (12.5) \\
+Rank 2, $\lambda$ & 3.5 (3.5) & 2.0 (2.0) & 2.2 (2.1) & 2.4 (2.2) & 2.3 (2.1) & 21.5 (18.2) & 25.9 (15.3) & 15.7 (10.8) \\
+A8, corrected & 2.5 (2.5) & 1.3 (1.3) & 1.5 (1.5) & 0.9 (0.8) & 1.1 (0.9) & 26.0 (18.8) & 15.7 (14.7) & 10.0 (9.7) \\
+A1, divided & 4.7 (4.7) & 2.1 (2.0) & 1.2 (1.2) & 2.8 (2.5) & 2.4 (2.1) & 10.3 (6.9) & 16.4 (10.2) & 7.0 (6.3) \\
+Best closure, rank 1 & 0.7 & 1.0 & 0.8 & 0.8 & 0.6 & 7.0 & 5.6 & -- \\
+\hline\hline
+\end{tabular}
+\caption{Error of the response at $\epsilon=10$ MeV in percent for $4$ nucleons on $8$ to $27$ sites and for $8$ nucleons on $8$ to $16$ sites, in the form of Table~\ref{tab:errors}. The best closure was not computed for $(8,16)$.}
+\label{tab:larger}
+\end{table}
+
+Without an exact reference, the convergence with the rank is the available check. It was compared with the true error in the cases with a reference. The change of the response from the rank $1$ with the field to the rank $2$ with $\lambda$, at the last time of the rule and in units of the largest value of the response, is $13$ to $21$ percent for $4$ nucleons, where the error of the rank $2$ is $2.0$ to $3.5$ percent. For $8$ nucleons the change is $8.8$, $16.2$, and $7.6$ percent on $8$, $12$, and $16$ sites, where the error is $21.5$, $25.9$, and $15.7$ percent, and for $16$ nucleons it is $24.5$ percent for an error of $34.2$ percent.
+The ratio of the error to the change is between $0.12$ and $2.4$. The errors of the two ranks have a common part for $8$ and $16$ nucleons, so that the change underestimates the error in the cases with the largest errors. The step to the operators of Section~\ref{sec:class} increases the error in three of four cases. Therefore, the change between two ranks is not an estimate of the error. A check with a third rank requires the full rank $3$ with $N^6$ coefficients, which was not implemented.
+
+\FloatBarrier
 \section{Use for a Large Nucleus}
 \label{sec:large}
 Two techniques reduce the error in a part of the cases, and their requirements for a large nucleus are the following.
@@ -322,7 +352,7 @@ The corrected correlator requires the densities of one and two nucleons, which a
 The divided evolution has the same coefficients and twice the number of steps for half of the time. The overlap requires the density of four nucleons, which is replaced by an average over sampled positions. The evaluation of the two vectors at one set of positions of $A$ nucleons requires the sum over the $N^2$ coefficients of $\theta$ for each nucleon and over the $N^4$ coefficients of $Y$ for each pair of nucleons, of which only those with the sites of the pair in the lower indices contribute, i.e. $A^2N^2$ ratios of the state for each sample and each time. This was not implemented for more than four nucleons.
 It fails the criteria on the dependence on $A$ and on the growing modes.
 
-The following was not tested. The boxes with more than four nucleons have $8$ or $12$ sites and an edge of at most $6$ fm, which is smaller than a nucleus of $16$ nucleons. Only one momentum was used in these boxes, and the response consists of a small number of levels. No case with more than $16$ nucleons was computed, and an open shell with an approximate state was not computed, since a single determinant with pair functions has an overlap of at most $0.35$ with the exact state for $8$ and $12$ nucleons. The sampled overlap of the divided evolution was measured only for helium-4.
+The following was not tested. The boxes with more than four nucleons have $8$ to $16$ sites and an edge of at most $8$ fm in one direction, which is smaller than a nucleus of $16$ nucleons, and $12$ and $16$ nucleons were computed only on $8$ sites. Only one momentum was used in these boxes, and the response consists of a small number of levels. No case with more than $16$ nucleons was computed, and an open shell with an approximate state was not computed, since a single determinant with pair functions has an overlap of at most $0.35$ with the exact state for $8$ and $12$ nucleons. The sampled overlap of the divided evolution was measured only for helium-4.
 
 \section{Techniques that do not Reduce the Error}
 \label{sec:negative}
@@ -340,7 +370,7 @@ With the power of the time in the error, this gain is that of a prefactor that i
 \section{Discussion}
 \label{sec:discussion}
 In this note, eight proposed changes of the truncation of the evolution of the probe have been tested against exact results for $4$ to $16$ nucleons in small boxes and for a model of helium-4. The present replacement of the terms of rank $3$ is the complete rule of contractions, and its generator has growing modes with rates of $3$ to $26$ MeV, which increase with the number of nucleons on $8$ sites. The corrected correlator reduces the error at no cost in most cases, and the divided evolution reduces it by up to a factor of $2$ for $8$ and $16$ nucleons at the cost of an overlap with the density of four nucleons.
-The changes of the closure with the densities of one and two nucleons, the additional operators of rank $3$, the damping, and the stationary densities do not reduce the error. For $8$ to $16$ nucleons no technique gives an error below $10$ percent at $\epsilon=10$ MeV in all cases, where the best closure for the same operators has an error of $0.6$ percent. However, the boxes are smaller than a nucleus of this size, and the result for a box of normal size is not known.
+The changes of the closure with the densities of one and two nucleons, the additional operators of rank $3$, the damping, and the stationary densities do not reduce the error. For $8$ to $16$ nucleons no technique gives an error below $10$ percent at $\epsilon=10$ MeV in all cases, where the best closure for the same operators has an error of $0.6$ percent. However, the boxes are smaller than a nucleus of this size. For $8$ nucleons the errors decrease from $8$ to $16$ sites, to $7.0$ percent for the divided evolution, and the result for a box of normal size is not known.
 
 No technique meets the criteria that were fixed for a use in a large nucleus. The comparison with the best closure indicates that a change of the closure beyond the contractions with the densities of one and two nucleons is required for a controlled error. The selection of a technique as the method of the project is not made in this note.
 \appendix

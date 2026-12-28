@@ -3621,10 +3621,81 @@ Errors at 10 MeV for `g = (0, -9.978) MeV`, for which the nucleons form clusters
 - The boxes with more than four nucleons have 8 or 12 sites, one momentum was used in them, and the response consists of a small number of levels. No case with more than 16 nucleons, no open shell with an approximate state, and no box of normal size were computed. The sampled overlap of the divided evolution was measured only for helium-4, with independent positions from the exact probability and not with the sampler of `rlm3d/sampled_cubic.py`.
 - Not done: the growth rate at `L = 4`, the growth rate of A4 on 12 sites, C2, and the weight 5 for separated nucleons in C1. A7 was run only for the cases of Benchmark 2, as the plan states.
 
+### Larger lattices and convergence between ranks (asked for by Anthony, 2026-12-28)
+
+Anthony asked for tests on a larger lattice, since the small boxes may not represent the performance, and proposed checks of the convergence with the rank where no exact reference exists. The exact reference limits the size. With the vectors stored by their elements with sorted indices (`ground_state_symmetric`, `response_symmetric`, and `apply_operator_reduced` in `rlm3d/exact_box.py`, tested against the ordinary functions), 8 nucleons on 16 sites are possible (2.1e8 elements, 30 minutes for the ground state and 30 minutes for the response, 10 GB).
+12 or 16 nucleons on more than 8 sites and helium-4 at `L = 5` with the rank 2 are not possible in the memory of the session.
+
+**4 nucleons on 8 to 27 sites.** Errors at 10 MeV in percent at the time of the rule, with the smallest error in parentheses, and the largest growth rate in MeV. A2 and A5 use the general contractions and were run up to 16 sites.
+
+| technique | 8 sites | 12 sites | 16 sites | 18 sites | 27 sites |
+|---|---|---|---|---|---|
+| rank 1, field | 24.1 (21.6) | 16.7 (15.1) | 14.7 (13.5) | 12.6 (12.6) | 12.3 (12.3) |
+| rank 2, field | 14.6 (14.2) | 14.1 (12.4) | 13.2 (11.8) | 10.0 (8.1) | 6.7 (5.8) |
+| rank 2, `lambda` | 3.5 (3.5) | 2.0 (2.0) | 2.2 (2.1) | 2.4 (2.2) | 2.3 (2.1) |
+| A8, corrected | 2.5 (2.5) | 1.3 (1.3) | 1.5 (1.5) | 0.9 (0.8) | 1.1 (0.9) |
+| A1, divided | 4.7 (4.7) | 2.1 (2.0) | 1.2 (1.2) | 2.8 (2.5) | 2.4 (2.1) |
+| A2, `sign` | 9.2 (8.9) | 5.1 (5.1) | 4.0 (4.0) | 3.9 (3.9) | - |
+| A3, consistent | 4.8 (4.2) | 6.3 (5.9) | 6.5 (6.2) | 3.5 (3.3) | 2.5 (2.5) |
+| A4, class of rank 3 | 12.1 (10.5) | 6.6 (6.1) | 5.4 (5.1) | - | - |
+| A5, two `lambda` | 6.4 (6.0) | 2.6 (2.6) | 0.9 (0.9) | 2.1 (1.9) | - |
+| A6, damped | 3.7 (3.6) | 2.0 (2.0) | 2.2 (2.1) | 2.4 (2.2) | 2.3 (2.1) |
+| best closure, rank 1 | 0.7 | 1.0 | 0.8 | 0.8 | 0.6 |
+| growth rate, rank 2 with `lambda` | 5.963 | 4.943 | 3.187 | 2.883 | 2.02 |
+
+- The rank 2 with `lambda` has 2.0 to 2.4 percent from 12 to 27 sites, and the corrected correlator 0.9 to 1.5 percent. The divided evolution gives no systematic gain for 4 nucleons. The growth rate decreases from 6.0 MeV on 8 sites to 2.0 MeV on 27 sites.
+- The error of A3 decreases to that of the baseline on 27 sites, and that of A2 and A5 decreases with the number of sites. None of them is below the corrected correlator, except A5 on 16 sites (0.9 percent).
+
+**8 nucleons on 8, 12, and 16 sites.** Errors at 10 MeV (20 MeV in the second line of each technique).
+
+| technique | 8 sites | 12 sites | 16 sites |
+|---|---|---|---|
+| rank 1, field | 20.7 (18.8) | 20.2 (16.9) | 12.6 (10.5) |
+| | 12.0 (9.7) | 12.1 (10.6) | 6.4 (6.0) |
+| rank 2, field | 21.3 (21.2) | 30.9 (18.9) | 12.5 (12.5) |
+| | 13.6 (10.7) | 15.3 (8.2) | 6.4 (6.2) |
+| rank 2, `lambda` | 21.5 (18.2) | 25.9 (15.3) | 15.7 (10.8) |
+| | 10.3 (7.0) | 11.1 (5.5) | 6.0 (4.5) |
+| A8, corrected | 26.0 (18.8) | 15.7 (14.7) | 10.0 (9.7) |
+| | 9.4 (6.4) | 6.7 (4.7) | 3.3 (3.0) |
+| A1, divided | 10.3 (6.9) | 16.4 (10.2) | 7.0 (6.3) |
+| | 3.4 (2.9) | 4.5 (3.7) | 2.4 (2.2) |
+| growth rate, rank 2 with `lambda` | 4.734 | 3.454 | 4.128 |
+
+- The errors decrease from 8 and 12 sites to 16 sites for all forms. For the rank 2 with `lambda` the error at 10 MeV is 21.5, 25.9, and 15.7 percent, and for the corrected correlator 26.0, 15.7, and 10.0 percent. At 20 MeV the corrected correlator has 3.3 percent on 16 sites.
+- The divided evolution has 10.3, 16.4, and 7.0 percent at 10 MeV and 3.4, 4.5, and 2.4 percent at 20 MeV, so that its gain of a factor of 1.6 to 2.2 for 8 nucleons remains on 16 sites. On 16 sites it was run with the vectors at every second step (time grid of 0.01 MeV^-1) and up to 0.6 MeV^-1, since each of the 62 vectors requires about one minute, and the rule selects the last time. For (8, 8) and (4, 16) the coarser grid changes the error by at most 0.3 percent, and the shorter time by at most 2.4 percent at 10 MeV.
+- The rank 1 with the field is as accurate as the rank 2 at 10 MeV on 16 sites (12.6 and 12.5 to 15.7 percent). The growth rate does not decrease for 8 nucleons (4.7, 3.5, and 4.1 MeV).
+- A2 to A7 were not run on 16 sites for 8 nucleons (cost of the general contractions and of the setup of this case, which requires 20 minutes for each run).
+
+**Convergence between ranks as an estimate of the error** (`python scripts/measure_truncation.py convergence`, `data/explore_truncation_convergence.csv`). `change` is the largest difference of the response between two consecutive members of the sequence rank 1 with the field, rank 2 with `lambda`, and rank 2 with the operators of A4, at the time of the rule of the higher one, in percent of the largest value of the higher one. It does not use the exact response. `error` is the true error of the higher member. Values at 10 MeV.
+
+| `A` | sites | step | change | error | error of the lower member | error/change |
+|---|---|---|---|---|---|---|
+| 4 | 8 | rank 1 to rank 2 | 21.2 | 3.5 | 24.1 | 0.17 |
+| 4 | 8 | rank 2 to rank 2 with A4 | 12.9 | 12.1 | 4.0 | 0.94 |
+| 4 | 12 | rank 1 to rank 2 | 16.8 | 2.0 | 16.7 | 0.12 |
+| 4 | 16 | rank 1 to rank 2 | 16.2 | 2.2 | 14.7 | 0.13 |
+| 4 | 18 | rank 1 to rank 2 | 13.1 | 2.4 | 12.6 | 0.18 |
+| 8 | 8 | rank 1 to rank 2 | 8.8 | 21.5 | 27.0 | 2.43 |
+| 8 | 8 | rank 2 to rank 2 with A4 | 8.5 | 23.7 | 21.9 | 2.80 |
+| 8 | 12 | rank 1 to rank 2 | 16.2 | 25.9 | 30.0 | 1.59 |
+| 8 | 16 | rank 1 to rank 2 | 7.6 | 15.7 | 11.1 | 2.07 |
+| 12 | 8 | rank 1 to rank 2 | 28.4 | 10.4 | 34.6 | 0.36 |
+| 12 | 8 | rank 2 to rank 2 with A4 | 30.1 | 37.6 | 10.8 | 1.25 |
+| 16 | 8 | rank 1 to rank 2 | 24.5 | 34.2 | 59.8 | 1.40 |
+| 16 | 8 | rank 2 to rank 2 with A4 | 24.0 | 29.9 | 32.3 | 1.25 |
+
+- For 4 nucleons the change from the rank 1 to the rank 2 is the error of the rank 1, and the error of the rank 2 is smaller by a factor of 5 to 8. For 8 and 16 nucleons the change is smaller than the error of the rank 2 by a factor of 1.4 to 2.4, since the errors of both ranks are of the same size and have a common part. For 12 nucleons it is larger by a factor of 2.7.
+- The ratio of the error to the change is between 0.12 and 2.4 for the step from the rank 1 to the rank 2 and up to 2.8 for the step to the operators of A4. Therefore, the change between two ranks is not an estimate of the error within a factor of 2, and it underestimates the error in the cases with the largest errors. The step to the operators of A4 increases the error in three of the four cases, so that the sequence does not converge at this order.
+- A check of the convergence on a lattice without an exact reference would require a third member that is a full rank 3 (`N^6` coefficients, 6 GB on 27 sites, not implemented), densities of more than 4 nucleons from sampled positions of an approximate state (`rlm3d/sampled_cubic.py` contains only 4 nucleons), and the memory of the rank 2 (`L = 4` or about 30 sites without the engines of `SPEED_PLAN.md`).
+
+**Consequence.** The errors for 8 nucleons decrease with the number of sites, so that the boxes with 8 sites overestimate the error of the method for a nucleus of this size. The order of the techniques is not changed by the larger lattices. The corrected correlator gives the smallest error at the time of the rule for 4 nucleons on 12 to 27 sites, and the divided evolution gives the smallest error for 8 nucleons on 8 and 16 sites (7.0 percent at 10 MeV on 16 sites, where the corrected correlator has 10.0 and the rank 2 with `lambda` 15.7 percent). Whether the error for 8 to 16 nucleons continues to decrease in a box of normal size cannot be decided with an exact reference in this session, and the change between the ranks does not replace it.
+
 ### Decisions for Anthony
 
 - Whether the corrected correlator (A8) is used in the evolution of the probe. It costs nothing, and it does not meet the criteria on the growing modes and on the last time.
 - Whether the divided evolution (A1) is pursued for a large nucleus, with the overlap from sampled positions. It fails the criterion on the dependence on `A`.
+- Whether a check of the convergence with the rank on a larger lattice is pursued. It requires a full rank 3, a sampler of an approximate state for more than 4 nucleons, and the engines of `SPEED_PLAN.md`, and in the small boxes the change between the ranks underestimates the error by up to a factor of 2.4 to 2.8.
 - Whether the work on the closure continues. The best closure for the operators of rank 1 has an error of 0.7 to 7 percent, where no technique of this section is below 9 percent for 8 to 16 nucleons in all cases.
 
 ## After the milestone (not planned in detail)
