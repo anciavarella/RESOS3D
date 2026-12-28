@@ -402,3 +402,21 @@ def test_crossed_term_against_the_exact_expectation_value():
     exact = np.sum(spin_orbitals(Z, 3)*D[3]) - np.sum(spin_orbitals(W, 2)*D[2]) - np.sum(spin_orbitals(theta, 1)*D[1])
     crossed = pc.contract(z + [(x, (3,))], 4, pc.crossed_pairs(), lam=lam)
     assert abs(crossed) > 1e-4 and abs(exact) < 0.5*abs(crossed)
+
+
+def test_higher_orders_of_the_corrected_correlator(nucleus):
+    """The orders 2 and 3 against the exact correlator at early times, where the error of the truncated operator is small, for four nucleons on four sites."""
+    from types import SimpleNamespace
+    from rlm3d.probe_truncation import higher_order
+    box, X, psi, rho, G = nucleus
+    theta, right, _ = box.probe((0.0, 0.79, 0.3))
+    chi = X.act(X.one_body(right), psi) - 4*np.sum(right*rho)*psi
+    E = float(np.sum(psi*X.apply(psi)))
+    e, w = X.response(chi)
+    t = 0.002*np.arange(11)
+    exact = np.exp(-1j*np.outer(t, e - E)) @ w
+    case, s = SimpleNamespace(X=X, theta=theta), dict(psi=psi, chi=chi, energy=E)
+    out = higher_order(case, s, Probe(box.h, box.V, rho, 2, G), "2:pairs+order3", 3, 0.002, t, {})
+    assert set(out) == {"2:pairs+order2", "2:pairs+order3"}
+    for C in (x[1] for x in out.values()):
+        assert C[0] == pytest.approx(w.sum()) and np.abs(C[:4] - exact[:4]).max() < 1e-5*w.sum()

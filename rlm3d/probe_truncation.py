@@ -363,6 +363,32 @@ def integrated(t, x):
     return np.concatenate([[0], np.cumsum(step)])
 
 
+def higher_order(case, s, P, name, order, dt, t, info):
+    """The corrected correlator with derivatives up to the given order (asked for by Anthony on 2026-12-28).
+
+    For an eigenstate d^n C/dt^n = (-i)^n <Theta(t) J_n> with J_n |Psi> = (H - E)^n Theta^dag |Psi>. The correlator of the order n is the Taylor series with the exact derivatives at the time zero up to n - 1 and the n-fold
+    integral of (-i)^n <Theta(s) J_n> from the truncated evolution. The order 1 is the corrected correlator of A8. The vectors (H - E)^n Theta^dag |Psi> are formed with the exact state, and for a large nucleus J_n requires the
+    density of 2 + n nucleons. The estimate is that of the order 0, so that all orders have the same last time. Returns the orders 2 to order with the names NAME+orderN.
+    """
+    X, vectors = case.X, [s["chi"]]
+    for _ in range(order):
+        v = vectors[-1]
+        vectors.append(X.apply(v.real) + 1j*X.apply(v.imag) - s["energy"]*v)
+    values = [X.expectation(s["psi"], v) for v in vectors]
+    D = np.array([[x(*y) for x in values] for y in P.evolve(case.theta, dt, len(t) - 1)])
+    estimate = error_estimate(t, D[:, 0], D[:, 1])
+    out, base = {}, "+".join(x for x in name.split("+") if not x.startswith("order"))
+    for n in range(2, order + 1):
+        C, factor = np.zeros(len(t), complex), 1.0
+        for k in range(n):
+            C, factor = C + factor*np.vdot(vectors[0], vectors[k]), factor*(-1j*t)/(k + 1)
+        rest = D[:, n]
+        for _ in range(n):
+            rest = integrated(t, rest)
+        out[f"{base}+order{n}"] = (t, C + (-1j)**n*rest, estimate, info)
+    return out
+
+
 WEIGHTS = {0.5: 8/3, 1.0: -2.0, 2.0: 1/3}        # extrapolation to no damping with a polynomial of degree 2
 
 
@@ -370,7 +396,7 @@ def technique(case, s, name, dt, t_max, growth=True):
     """Dictionary from the name of each result of the technique to (times, connected correlator, estimate of its error, further columns).
 
     case is the Case of scripts/measure_truncation.py and s is its dictionary of the state. The options are corrected and divided of the docstring of the module, the arguments consistent, sign, inverse, and normalized of
-    ClosureProbe, crossed (A5, the integral of ClosureProbe.crossed is added to the correlators), class (A4, ClassProbe), stationary (A7, the densities of stationary_densities in the field, for the form 2:pairs), and damped (A6, with the rates 0.5, 1, and 2 times the largest growth rate without damping and the extrapolation to no
+    ClosureProbe, crossed (A5, the integral of ClosureProbe.crossed is added to the correlators), class (A4, ClassProbe), stationary (A7, the densities of stationary_densities in the field, for the form 2:pairs), orderN (higher_order), and damped (A6, with the rates 0.5, 1, and 2 times the largest growth rate without damping and the extrapolation to no
     damping, which has the name of the technique).
     """
     form, *options = name.split("+")
@@ -429,6 +455,9 @@ def technique(case, s, name, dt, t_max, growth=True):
         more = info | dict(step=round((time.time() - start)/steps, 4))
         # the corrected correlator has the same estimate with the opposite sign
         return {label: (t, C[:, 0], estimate, more), label + "+corrected": (t, C[:, 0] + estimate, -estimate, more)}
+    orders = [int(x[5:]) for x in options if x.startswith("order")]
+    if orders:
+        return higher_order(case, s, P, name, max(orders), dt, t, info)
     if "damped" not in options:
         return one(P, name)
     out, total = {}, {}
