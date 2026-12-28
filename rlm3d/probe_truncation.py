@@ -31,6 +31,12 @@ class Vectors:
         self.keep, self.weight = X.symmetric_part()
 
     def __call__(self, theta, Y):
+        if self.X.D**4 > 5e7:
+            # a state with more elements than can be stored several times
+            if not hasattr(self, "short"):
+                self.short = self.psi.ravel()[self.keep]
+            v = self.X.apply_operator_reduced(*adjoint(theta, Y), self.psi)
+            return v - np.sum(self.weight*self.short*v)*self.short
         v = self.X.apply_operator(*adjoint(theta, Y), self.psi)
         v = v - np.vdot(self.psi, v)*self.psi
         return v.ravel()[self.keep]
@@ -40,20 +46,25 @@ class Vectors:
         return np.array([(x.conj()*self.weight) @ right.T for x in left])
 
 
-def divided(case, s, P, dt, t_max, energy=False):
+def divided(case, s, P, dt, t_max, energy=False, every=1):
     """The correlator <a(s_1)|a(-s_2)> with a(s) = Theta(s)^dag |Psi> for s_1 + s_2 = t and |s_1 - s_2| <= dt, and the largest difference from it for all divisions of t as the estimate of the error.
 
     Theta(-s) is obtained from an evolution with the step -dt, so that no symmetry is used. The overlap of two operators of rank 2 contains the density of four nucleons, which is included here through the exact state.
     With energy, <a(s_1)| H - E |a(-s_2)> for the energy E of the state is returned in addition. For the exact evolution of an eigenstate it is i dC/dt, so that it has the role of <Theta(t) J> for the corrected
-    correlator. It contains the density of five nucleons.
+    correlator. It contains the density of five nucleons. With every, the vectors are formed only at every given number of steps, and the correlator is returned at the times that are multiples of every dt.
     """
-    vector, steps, X = Vectors(case.X, s["psi"]), round(t_max/dt/2), case.X
-    plus, minus = np.zeros((2, steps + 1, len(vector.keep)), complex)
+    vector, steps, X = Vectors(case.X, s["psi"]), round(t_max/dt/2)//every, case.X
+    large = X.D**4 > 5e7
+    if large:
+        X.potential = None              # not required for the vectors, and of the size of the state
+    plus, minus = np.zeros((2, steps + 1, len(vector.keep)), np.complex64 if large else complex)
     for sign, out in ((1, plus), (-1, minus)):
-        for i, x in enumerate(P.evolve(case.theta, sign*dt, steps)):
+        for i, x in enumerate(P.evolve(case.theta, sign*dt, steps*every, every)):
             out[i] = vector(*x)
     C, estimate = from_overlaps(vector.overlaps(plus, minus))
-    t = dt*np.arange(2*steps + 1)
+    if large:
+        X.potential = X._pairs(X.box.V)
+    t = dt*every*np.arange(2*steps + 1)
     if not energy:
         return t, C, estimate
     for i in range(steps + 1):
@@ -423,8 +434,8 @@ def technique(case, s, name, dt, t_max, growth=True):
     if "class" in options and N > 8:
         growth = False              # two further evolutions of 20 minutes each
     if growth or "damped" in options:
-        # the derivatives with the general contractions are slower, so that the estimate from the norm of a random operator is used for them
-        slow = type(P) is not Probe
+        # the derivatives with the general contractions are slower, so that the estimate from the norm of a random operator is used for them and for more than 12 sites
+        slow = type(P) is not Probe or N > 12
         info["growth"] = round(float(growth_rate(P, **(dict(tau=0.05, power=2.0) if slow else {}))[0]), 3)
     steps = round(t_max/dt)
     t = dt*np.arange(steps + 1)
@@ -433,10 +444,11 @@ def technique(case, s, name, dt, t_max, growth=True):
         """The results of one evolution."""
         start = time.time()
         if "divided" in options:
-            _, C, estimate, *rate = divided(case, s, P, dt, t_max, "corrected" in options)
+            # for a large state the vectors are formed at every second step
+            times, C, estimate, *rate = divided(case, s, P, dt, t_max, "corrected" in options, 2 if case.X.D**4 > 5e7 else 1)
             more = info | dict(step=round((time.time() - start)/steps, 4))
             if not rate:
-                return {label: (t, C, estimate, more)}
+                return {label: (times, C, estimate, more)}
             # the corrected correlator of the divided evolution, with the difference of the two as the estimate of both
             new = C[0] - 1j*integrated(t, rate[0])
             plain = label.replace("+corrected", "")

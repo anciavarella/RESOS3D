@@ -214,6 +214,30 @@ class ExactNucleus:
             T[:, l, l, l] += 2*plain[:, l]
         return T
 
+    def apply_operator_reduced(self, theta, Y, psi):
+        """The elements with sorted indices of apply_operator, for a real state psi with more elements than can be stored several times.
+
+        The matrices and the results are stored in single precision, and the sum over the components is taken only for the elements with sorted indices.
+        """
+        D, N, E = self.D, self.box.N, self._dense()
+        keep, _ = self.symmetric_part()
+        index = np.array(np.unravel_index(keep, (D,)*4))
+        pick = lambda array, order: array.ravel()[np.ravel_multi_index(index[order], (D,)*4)]
+        psi = psi.astype(np.float32)
+        flat = E.reshape(N*N, D*D).astype(np.float32)
+        B = Y.transpose(0, 2, 1, 3).reshape(N*N, N*N).astype(np.complex64) @ flat
+        M = np.einsum("km,kmab->ab", theta, E) + np.einsum("kmab,kmbc->ac", E, B.reshape(N, N, D, D))/2 - np.einsum("km,kmab->ab", np.einsum("kllm->km", Y), E)/2
+        one = (M.astype(np.complex64) @ psi.reshape(D, -1)).reshape((D,)*4)
+        out = sum(pick(one, [i] + [q for q in range(4) if q != i]) for i in range(4)).astype(complex)
+        del one
+        K = np.ascontiguousarray((flat.T @ B).reshape(D, D, D, D).transpose(0, 2, 1, 3)).reshape(D*D, D*D)
+        two = (K @ psi.reshape(D*D, D*D)).reshape((D,)*4)
+        del K
+        for i in range(4):
+            for j in range(i + 1, 4):
+                out += pick(two, [i, j] + [q for q in range(4) if q not in (i, j)])
+        return out
+
     def symmetric_part(self):
         """The positions of the elements psi[a, b, c, d] with a <= b <= c <= d and the number of elements that are equal to each of them for a symmetric state."""
         if not hasattr(self, "_sorted"):
@@ -239,6 +263,43 @@ class ExactNucleus:
                 for order in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)):
                     self._position[np.ravel_multi_index(index[[first] + [rest[i] for i in order]], (D,)*4)] = np.arange(len(keep))
         return values[self._position].reshape((self.D,)*4)
+
+    def _reduced_apply(self, y):
+        """H on a symmetric state that is given by its elements with sorted indices times the square root of their multiplicity, which are the coefficients in an orthonormal basis of the symmetric states."""
+        keep, weight = self.symmetric_part()
+        root = np.sqrt(weight)
+        out = self.apply(self.expand(y.real/root)).ravel()[keep]*root
+        if np.iscomplexobj(y):
+            out = out + 1j*self.apply(self.expand(y.imag/root)).ravel()[keep]*root
+        return out
+
+    def ground_state_symmetric(self):
+        """The ground state as in ground_state, with the Lanczos vectors in the space of the symmetric states. Only one state of all D^4 elements is stored at a time, which is required for 8 nucleons on 16 sites."""
+        keep, weight = self.symmetric_part()
+        root = np.sqrt(weight)
+        T = np.linalg.eigh(self.T)[1][:, 0]
+        start = (np.exp(-(self.potential - self.potential.min())/40)*np.einsum("a,b,c,d->abcd", T, T, T, T)).ravel()[keep]*root
+        H = LinearOperator((len(keep),)*2, matvec=self._reduced_apply, dtype=float)
+        e, v = eigsh(H, k=1, which="SA", v0=start, tol=1e-9, ncv=20)
+        psi = self.expand(v[:, 0]/root)
+        return float(e[0]), psi/np.sqrt(np.sum(psi**2))
+
+    def response_symmetric(self, chi, steps=120):
+        """Energies and strengths as in response, for a symmetric state chi that is given by its elements with sorted indices."""
+        keep, weight = self.symmetric_part()
+        v = chi*np.sqrt(weight)
+        norm = np.vdot(v, v).real
+        v, old, alpha, beta = v/np.sqrt(norm), None, [], []
+        for _ in range(steps):
+            w = self._reduced_apply(v)
+            alpha.append(np.vdot(v, w).real)
+            w = w - alpha[-1]*v - (beta[-1]*old if old is not None else 0)
+            beta.append(np.sqrt(np.vdot(w, w).real))
+            if beta[-1] < 1e-9:
+                break
+            old, v = v, w/beta[-1]
+        e, u = eigh_tridiagonal(alpha, beta[:-1])
+        return e, norm*u[0]**2
 
     def _matrix(self, key):
         i, j, s = self.elements[key]

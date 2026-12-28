@@ -4,6 +4,7 @@
     python scripts/measure_truncation.py diagnose NX NY NZ A [--states STATE ...] [--forms FORM ...] [--cache DIR]
     python scripts/measure_truncation.py helium A_FM L --q QX QY QZ [--techniques NAME ...]
     python scripts/measure_truncation.py helium-divided A_FM L --q QX QY QZ [--techniques FORM ...] [--samples N ...]
+    python scripts/measure_truncation.py convergence NX NY NZ A [--cache DIR]
     python scripts/measure_truncation.py baselines
     python scripts/measure_truncation.py criteria [--eps EPS]
     python scripts/measure_truncation.py summary
@@ -49,13 +50,14 @@ from rlm3d.alpha_cubic import averaged_response  # noqa: E402
 from rlm3d.exact_box import ExactNucleus, OpenBox  # noqa: E402
 from rlm3d.io import ResultsFile  # noqa: E402
 from rlm3d.probe_contraction import pair_cumulant  # noqa: E402
-from rlm3d.probe_cubic import Probe, error_estimate, growth_rate, hartree_fock, stopping_time  # noqa: E402
+from rlm3d.probe_cubic import Expectation, Probe, error_estimate, growth_rate, hartree_fock, stopping_time  # noqa: E402
 from rlm3d.probe_truncation import consistency, growing_modes, technique  # noqa: E402
 
 FILE = ROOT/"data/explore_truncation.csv"
 GENERATOR = ROOT/"data/explore_truncation_generator.csv"
 STATIONARY = ROOT/"data/explore_truncation_stationary.csv"
 HELIUM = ROOT/"data/explore_truncation_helium.csv"
+CONVERGENCE = ROOT/"data/explore_truncation_convergence.csv"
 HELIUM_SAMPLED = ROOT/"data/explore_truncation_helium_sampled.csv"
 OLD = ROOT/"data/explore_nucleon_number.csv"
 W = np.arange(0, 80.1, 1.0)
@@ -77,20 +79,45 @@ class Case:
         self.box, self.A, self.q = OpenBox(shape, a, g), A, q
         self.X, n = ExactNucleus(self.box, A//4), A//4
         name = None if cache is None else Path(cache)/f"ground_{'x'.join(map(str, shape))}_{A}_{a:g}_{g[0]:g}_{g[1]:g}.npz"
+        # for more than 5e7 elements the vectors are stored by their elements with sorted indices, and complex vectors of all elements are not formed
+        self.large = self.X.D**4 > 5e7
         if name is not None and name.exists():
             with np.load(name) as f:
                 self.E, self.psi = float(f["E"]), f["psi"]
         else:
-            self.E, self.psi = self.X.ground_state()
+            self.E, self.psi = self.X.ground_state_symmetric() if self.large else self.X.ground_state()
             if name is not None:
                 np.savez(name, E=self.E, psi=self.psi)
         self.name, self.states = name, {}
         self.theta, self.right, self.J = self.box.probe(q)
         X, psi = self.X, self.psi
         self.rho = X.density(psi)
-        chi = X.act(X.one_body(self.right), psi) - 4*np.sum(self.right*self.rho)*psi
-        e, self.w = X.response(chi)
+        mean = 4*np.sum(self.right*self.rho)
+        if not self.large:
+            chi = X.act(X.one_body(self.right), psi) - mean*psi
+            e, self.w = X.response(chi)
+        else:
+            file = None if name is None else name.with_name(name.stem + "_response.npz")
+            if file is not None and file.exists():
+                with np.load(file) as f:
+                    e, self.w = f["e"], f["w"]
+            else:
+                keep = X.symmetric_part()[0]
+                M = X.one_body(self.right)
+                chi = (X.act(M.real, psi) - mean.real*psi).ravel()[keep] + 1j*(X.act(M.imag, psi) - mean.imag*psi).ravel()[keep]
+                e, self.w = X.response_symmetric(chi)
+                if file is not None:
+                    np.savez(file, e=e, w=self.w)
         self.e = e - self.E
+
+    def _expectation(self, psi, M, mean=0.0):
+        """The Expectation for the state psi at the left and (sum M c^dag c - mean) psi at the right, from the real and the imaginary part of the right state for a large case."""
+        X = self.X
+        M = X.one_body(M)
+        if not self.large:
+            return X.expectation(psi, X.act(M, psi) - mean*psi)
+        parts = [X.expectation(psi, X.act(m, psi) - c*psi) for m, c in ((M.real, np.real(mean)), (M.imag, np.imag(mean)))]
+        return Expectation(parts[0].one + 1j*parts[1].one, parts[0].two + 1j*parts[1].two)
 
     def state(self, name):
         """Dictionary with the state psi, its density rho, the density G of two nucleons, the expectation values with Theta^dag - <Theta^dag> and J, and the energy."""
@@ -115,8 +142,8 @@ class Case:
                     np.savez(file, psi=psi)
         rho = X.density(psi)
         mean = 4*np.sum(self.right*rho)
-        chi = X.act(X.one_body(self.right), psi) - mean*psi
-        values = [X.expectation(psi, chi), X.expectation(psi, X.act(X.one_body(self.J), psi))]
+        chi = None if self.large else X.act(X.one_body(self.right), psi) - mean*psi
+        values = [self._expectation(psi, self.right, mean), self._expectation(psi, self.J)]
         self.states[name] = dict(psi=psi, rho=rho, G=X.expectation(psi, psi).two.real, values=values, chi=chi, mean=mean, energy=float(np.sum(psi*X.apply(psi))),
                                  overlap=float(abs(np.sum(psi*self.psi))))
         return self.states[name]
@@ -320,6 +347,33 @@ def helium_divided(args):
                 print(*(f"{z}={row[z]}" for z in ("technique", "samples", "eps", "batches", "T", "noise_mean", "noise_max")), flush=True)
 
 
+def convergence(args):
+    """The difference of the response between consecutive ranks as an indicator of the error, against the true error (asked for by Anthony on 2026-12-28).
+
+    The sequence is the rank 1 with the field, the rank 2 with lambda, and the rank 2 with the operators of rank 3 with two nucleons at fixed sites (A4, for 8 sites). For each step, change is the largest difference of the two
+    responses at the last time of the rule of the higher rank, divided by the largest value of the response of the higher rank, so that it does not use the exact result. error is the true error of the higher rank at
+    this time. Rows are appended to data/explore_truncation_convergence.csv.
+    """
+    out = ResultsFile(CONVERGENCE, ["box", "A", "g_0", "g_1", "state", "step", "eps"])
+    base = dict(box="x".join(map(str, args.shape)), A=args.A, g_0=args.g[0], g_1=args.g[1], state=args.states[0])
+    names = ["1:field", "2:pairs"] + (["2:pairs+class"] if np.prod(args.shape) <= 8 else [])
+    if out.has(base | dict(step=f"{names[-2]} to {names[-1]}", eps=AVERAGES[-1])):
+        return
+    case = Case(args.shape, args.A, args.a, args.g, args.q, args.cache)
+    s = case.state(args.states[0])
+    found = {name: technique(case, s, name, args.dt, args.t_max, growth=False)[name] for name in names}
+    for low, high in zip(names, names[1:]):
+        t, C, estimate, _ = found[high]
+        for eps in AVERAGES:
+            S = averaged_response(case.e, case.w, W, eps)
+            T, _ = stopping_time(t, C, estimate, W, eps)
+            k = int(np.argmin(np.abs(t - T)))
+            a, b = transform(t, found[low][1], eps)[:, k], transform(t, C, eps)[:, k]
+            row = base | dict(step=f"{low} to {high}", eps=eps, T=round(T, 4), change=f"{np.abs(a - b).max()/np.abs(b).max():.4f}", error=f"{np.abs(b - S).max()/S.max():.4f}", error_lower=f"{np.abs(a - S).max()/S.max():.4f}")
+            out.append(row)
+            print(*(f"{k}={v}" for k, v in row.items()), flush=True)
+
+
 def baselines(args):
     """The largest difference of the errors of the baselines from the recorded ones."""
     with open(OLD, newline="") as fh:
@@ -406,6 +460,16 @@ if __name__ == "__main__":
     s.add_argument("--states", nargs="+", default=["exact"])
     s.add_argument("--forms", nargs="+", default=["1:field", "2:none", "2:field", "2:pairs"])
     s.add_argument("--cache")
+    s = sub.add_parser("convergence")
+    s.add_argument("shape", type=int, nargs=3)
+    s.add_argument("A", type=int)
+    s.add_argument("--a", type=float, default=2.0)
+    s.add_argument("--g", type=float, nargs=2, default=[20.0, -15.654])
+    s.add_argument("--q", type=float, nargs=3, default=[0.0, 0.79, 0.79])
+    s.add_argument("--dt", type=float, default=0.005)
+    s.add_argument("--t-max", type=float, default=1.0)
+    s.add_argument("--states", nargs="+", default=["exact"])
+    s.add_argument("--cache")
     s = sub.add_parser("helium")
     s.add_argument("a", type=float)
     s.add_argument("L", type=int)
@@ -426,4 +490,4 @@ if __name__ == "__main__":
     s.add_argument("--width", type=float, default=2.0)
     s.add_argument("--workers", type=int, default=2)
     args = ap.parse_args()
-    {"run": run, "summary": summary, "criteria": criteria, "baselines": baselines, "diagnose": diagnose, "helium": helium, "helium-divided": helium_divided}[args.part](args)
+    {"run": run, "summary": summary, "criteria": criteria, "baselines": baselines, "diagnose": diagnose, "helium": helium, "convergence": convergence, "helium-divided": helium_divided}[args.part](args)

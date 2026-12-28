@@ -125,3 +125,17 @@ def test_pairs_of_a_determinant():
     theta, Y = rng.normal(size=(4, 4)) + 0j, symmetric(4, rng)
     a, b = Probe(box.h, box.V, rho).derivative(theta, Y), Probe(box.h, box.V, rho, 2, 16*G - 4*G.transpose(0, 1, 3, 2)).derivative(theta, Y)
     assert np.abs(a[0] - b[0]).max() < 1e-10*np.abs(a[0]).max() and np.abs(a[1] - b[1]).max() == 0
+
+
+def test_symmetric_vectors():
+    """The ground state and the response with the Lanczos vectors in the space of the symmetric states against those with all elements, for 8 nucleons on 4 sites."""
+    box = OpenBox((2, 2, 1), 2.0, (20.0, -15.654))
+    X = ExactNucleus(box, 2)
+    E, psi = X.ground_state()
+    E_s, psi_s = X.ground_state_symmetric()
+    assert E_s == pytest.approx(E) and abs(np.sum(psi*psi_s)) == pytest.approx(1)
+    right = box.probe((0.0, 0.79, 0.79))[1]
+    chi = X.act(X.one_body(right), psi)
+    e, w = X.response(chi)
+    e_s, w_s = X.response_symmetric(chi.ravel()[X.symmetric_part()[0]])
+    assert w_s.sum() == pytest.approx(w.sum()) and np.sum(w_s*e_s) == pytest.approx(np.sum(w*e)) and np.sum(w_s*e_s**2) == pytest.approx(np.sum(w*e**2))

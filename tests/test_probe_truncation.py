@@ -201,6 +201,8 @@ def test_operator_on_the_state():
         keep, weight = X.symmetric_part()
         assert weight.sum() == X.D**4 and np.sum(weight*np.abs(v.ravel()[keep])**2) == pytest.approx(np.vdot(v, v).real)
         assert np.abs(X.expand(v.ravel()[keep]) - v).max() < 1e-10
+        # the same elements with reduced storage, in single precision
+        assert np.abs(X.apply_operator_reduced(*adjoint(theta, Y), psi) - v.ravel()[keep]).max() < 1e-5*np.abs(v).max()
 
 
 def test_divided_evolution():
