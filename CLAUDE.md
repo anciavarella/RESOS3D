@@ -16,11 +16,12 @@ in the later sections of `PLAN.md`. The results are summarized in the following 
 | `nd_estimator_note.tex`, `nd_results_note.tex` | neutron-deuteron scattering in the quartet channel (Stages 12 and 13) |
 | `majorana_note.tex` | Majorana propagation (Stages 3, 11, 14, and 15) |
 | `separate_note.tex` | separately evolved operators, ended on 2026-12-26 |
+| `truncation_note.tex` | tests of the proposed truncation methods for the evolution of the probe (2026-12-28) |
 
 The work in the basis `|r l m>` is done, and the work continues on a periodic cubic lattice (Anthony, 2026-12-26). The studies on
 the lattice are in the sections of `PLAN.md` from "Mean field propagation on a cubic lattice" to "Correlations of two nucleons in
 the replacement of the terms of rank 3", and no note in `writeup/` describes them. The last of them compute the density response of a nucleus from
-the evolution of the probe (`rlm3d/probe_cubic.py`).
+the evolution of the probe (`rlm3d/probe_cubic.py`). The tests of the proposed truncation methods for this evolution are in `PLAN.md`, "Tests of the proposed truncation methods", and in `writeup/truncation_note.tex`.
 
 Read the status and the relevant sections of `PLAN.md` before any work, and follow its rules for cloud sessions. Each open decision
 below is settled with Anthony, and a session does not choose for him.
@@ -313,8 +314,12 @@ Each of these is settled with Anthony before work that depends on it is started,
 - Separate operators and pair operators on the cubic lattice (`PLAN.md`, sections from "Engines for larger cubic lattices" to "Pair operators on the cubic lattice at small `epsilon`"). The correlators are accurate only for times that are shorter than those that the scattering lengths require
   (`PLAN.md`, "Accuracy of the RESOS estimator for correlators at short times"). A larger weight, other sources, and an improved interpolation to the complex momentum of the energy at a large `epsilon` are open, and the work continued with the response function.
 - Accuracy of the response for more nucleons (`PLAN.md`, "Error of the evolution of the probe for 4 to 16 nucleons in small boxes" and "Correlations of two nucleons in the replacement of the terms of rank 3"). With the correlations of two nucleons the error in small boxes is 2 to 4 percent for 4 nucleons at `epsilon = 10 MeV`.
-  For 8 to 16 nucleons it is 7 to 11 percent at 20 MeV and is not controlled at 10 MeV. The remaining error is caused by the fluctuations of three nucleons and their correlations in the nucleus, and which of them dominates is not known. The correlations of two nucleons have not been applied to helium-4 in the periodic box with `L = 4`.
+  For 8 to 16 nucleons it is 7 to 11 percent at 20 MeV and is not controlled at 10 MeV. The remaining error is caused by the fluctuations of three nucleons and their correlations in the nucleus, and which of them dominates is not known. For helium-4 in the periodic box with `L = 4` the correlations of two nucleons give 8.9, 5.9, and 6.8 percent at 10 MeV for the three momenta, where the rank 2 with the field gives 4.4, 8.4, and 9.3 percent.
+  Eight proposed techniques were tested (`PLAN.md`, "Tests of the proposed truncation methods", `TRUNCATION_PLAN.md`, 2026-12-28). None meets the five criteria for a large nucleus. The corrected correlator (`2:pairs+corrected` in `scripts/measure_truncation.py`) reduces the error at no cost in most cases, and the divided evolution
+  reduces it by a factor of 1.4 to 2.1 for 8 and 16 nucleons and requires the density of four nucleons. The term from the cumulant of three nucleons, the consistent replacement, the operators `c^dag c n n`, the products of two `lambda`, the damping, and the stationary densities do not reduce the error. The generator of the rank 2 with the field has growth
+  rates of 5 to 26 MeV, and the best closure for the same operators has an error of 0.6 to 7 percent. Whether the corrected correlator or the divided evolution is used, and whether the work on the closure continues, is open.
 - Next step of the project. All items of the plan of improvements and the decisions D1 to D4 are done or ended (`PLAN.md`, "Decisions of 2026-12-25" and the sections after it), and the tests of the response that Anthony asked for are completed (2026-12-27). The next step is open.
   Proposals for the mean field truncation on the cubic lattice are ranked in `PLAN.md`, "Proposals for the mean field truncation on the cubic lattice". None is implemented, and the section lists the decisions.
   The proposals for speed and memory are implemented on the branch `cubic-engines-speed-and-memory` following `SPEED_PLAN.md` (Anthony, 2026-12-27).
-  The proposals for the accuracy that keep the evolution in time are tested on the branch `mean-field-truncation-tests` following `TRUNCATION_PLAN.md`, and the projection is set aside for another project (Anthony, 2026-12-27).
+  The proposals for the accuracy that keep the evolution in time were tested on the branch `mean-field-truncation-tests` following `TRUNCATION_PLAN.md` (completed on 2026-12-28, with the result in the item above), and the projection is set aside for another project (Anthony, 2026-12-27).
+  The transition field for the separate operators increases the time by a factor of 1.4 to 1.9 for nucleons at one site and does not change the conclusion on them.

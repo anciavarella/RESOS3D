@@ -42,11 +42,14 @@ def closure(case, s, rank, cut=1e-9):
             a = np.zeros((N, N))
             a[k, m] = 1
             units.append(X.one_body(a).real)
-    first = [X.act(u, psi) for u in units]
-    vectors = [reduce(v) for v in first]
-    if rank == 2:
-        vectors += [reduce(X.act(units[j], v)) for i, v in enumerate(first) for j in range(i, len(units))]
-    del first
+    vectors, products = [], []
+    for i, u in enumerate(units):
+        v = X.act(u, psi)
+        vectors.append(reduce(v))
+        if rank == 2:
+            products += [reduce(X.act(units[j], v)) for j in range(i, len(units))]
+    vectors += products
+    del products
     B = np.array(vectors)
     del vectors
     # an orthonormal basis of the space from the eigenvectors of the matrix of overlaps, followed by a second orthogonalization

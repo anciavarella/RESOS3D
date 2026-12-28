@@ -394,6 +394,8 @@ def technique(case, s, name, dt, t_max, growth=True):
     info = dict(coefficients=N*N + (N**4 if rank == 2 else 0) + (N**4//2 if "class" in options else 0))
     if "stationary" in options:
         info["stationary"] = record
+    if "class" in options and N > 8:
+        growth = False              # two further evolutions of 20 minutes each
     if growth or "damped" in options:
         # the derivatives with the general contractions are slower, so that the estimate from the norm of a random operator is used for them
         slow = type(P) is not Probe
