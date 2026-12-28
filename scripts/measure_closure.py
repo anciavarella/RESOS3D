@@ -52,11 +52,13 @@ def closure(case, s, rank, cut=1e-9):
     del products
     B = np.array(vectors)
     del vectors
-    # an orthonormal basis of the space from the eigenvectors of the matrix of overlaps, followed by a second orthogonalization
+    # an orthonormal basis of the space from the eigenvectors of the matrix of overlaps, followed by a second orthogonalization of the same kind, which requires less memory than a QR decomposition
     values, U = np.linalg.eigh(B @ B.T)
     use = values > cut*values.max()
-    Q = np.linalg.qr(((U[:, use]/np.sqrt(values[use])).T @ B).T)[0].T
+    Q = (U[:, use]/np.sqrt(values[use])).T @ B
     del B
+    values, U = np.linalg.eigh(Q @ Q.T)
+    Q = (U/np.sqrt(values)).T @ Q
     H = np.array([Q @ reduce(X.apply(expand(v))) for v in Q])
     e, u = np.linalg.eigh((H + H.T)/2)
     c = Q @ (reduce(s["chi"].real) + 1j*reduce(s["chi"].imag))

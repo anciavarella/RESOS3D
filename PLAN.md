@@ -3386,6 +3386,244 @@ An index by site and the translations give no gain (4 percent of the products).
 - Which of the proposals are implemented. The proposed first tests of the projection are helium-4 at `L = 4` with the product state and sampled densities, 8 nucleons on 12 sites, and the weaker interaction.
 - Whether the work on the separate operators continues after Finding 3.
 
+## Tests of the proposed truncation methods (2026-12-27 and 2026-12-28)
+
+The proposals of the previous section for the accuracy were tested following `TRUNCATION_PLAN.md` on the branch `mean-field-truncation-tests`. The code is `rlm3d/probe_contraction.py` (general contractions), `rlm3d/probe_truncation.py` (techniques), the functions `growth_rate`, `generator_matrix`, and `hopping` in `rlm3d/probe_cubic.py`, `apply_operator`, `class_expectation`, `symmetric_part`, and `expand` in `rlm3d/exact_box.py`, and the fields `transition` and `source` in `rlm3d/separate_sparse.py`. The tests are
+`tests/test_probe_truncation.py` and `test_transition_field` in `tests/test_cubic.py`. The scripts are `scripts/measure_truncation.py`, `scripts/measure_closure.py`, `scripts/measure_separate_scaling.py`, and `scripts/plot_truncation.py`, and the note is `writeup/truncation_note.tex`. The data are `data/explore_truncation.csv` (all techniques and the best closure), `data/explore_truncation_generator.csv` (A0), `data/explore_truncation_stationary.csv` (A7),
+`data/explore_truncation_helium.csv`, `data/explore_truncation_helium_sampled.csv`, and `data/explore_truncation_helium_*.npz` (Benchmark 3), and `data/explore_separate_scaling.csv` and new rows of `data/explore_cubic_sparse.csv` (Part C). The defaults of `Probe` and of the scripts were not changed. Every number of the previous section that is used here was reproduced, and the reproduced values are marked.
+
+**Result.** No technique meets the five criteria for a large nucleus. The corrected correlator (A8) is the only technique that reduces the error according to the criterion of the plan. The divided evolution (A1) has the largest gain (a factor of 1.4 to 2.1 for 8 and 16 nucleons at 10 MeV) and fails the criterion by 0.2 percent for 4 nucleons on 8 sites. A2 to A7 do not reduce the error. The selection of a technique is a decision for Anthony.
+
+**Baselines.** The techniques `1:field`, `2:field`, and `2:pairs` reproduce the 54 rows of `data/explore_nucleon_number.csv` for the six cases with the exact state without a difference (`python scripts/measure_truncation.py baselines`), and the rows of the approximate state for (4, 8) and (16, 8). The baselines of Benchmark 3 reproduce the rows of `data/explore_response_approximate.csv` for the rank 1 and 2 with the field (4.4, 8.4, and 9.3 percent at 10 MeV for the rank 2).
+
+**Changes of the plan, with their reasons.** They were applied to all techniques.
+
+- arXiv cannot be reached from the session. The term of A2 was therefore not taken from Donsa et al. and Tohyama and Schuck. Its form, sign, and normalization were fixed with the second order of perturbation theory and tested against the exact cumulant of three nucleons (below).
+- The first form of A3 corrected only the average of the removed term over the site of the third nucleon. It vanishes in the cubic box by symmetry. The form that was run projects on the partial trace, as in Lackner et al.
+- A5 was added to `dC/dt` and not to `d theta/dt`, since the conversion to an operator of rank 1 requires the inverse of the metric of the nucleus, which is the projection that was set aside.
+- The exact test of A4 against `separate_field.py` was replaced by three other tests (below).
+- The growth rate is computed from Arnoldi vectors of the evolution over 0.25 MeV^-1 and not of the generator, since the imaginary parts of the eigenvalues are larger than the real parts by a factor of 30 and the iteration for the generator does not converge. For the slower derivatives with the general contractions, the rate is estimated from the norm of a random operator over 2 MeV^-1, which is about 5 percent below the largest rate. For `L = 4` no growth rate was computed (cost of about 50 evolutions).
+- The divided evolution failed the criterion by 0.2 percent. It was run on Benchmark 3 in addition to the protocol, since the statistical error of its sampled overlap is required for the decision.
+- All runs use one thread for each process. With two threads and more processes than cores, the setup of a case with 12 nucleons did not finish in 20 minutes.
+
+### A0. Diagnostics
+
+Growth rates in MeV, number of eigenvalues with a real part above 1 MeV (of 4160), part of `C(0)` in the modes that increase (`|sum b_j|` and `sum |b_j|` divided by `C(0)`), error at 10 MeV without these modes, and violation of `sum_p c^dag_p y c_p = (A - 2) y` for a random `y` and for the `Y` of the evolution at 0.1 MeV^-1, for the rank 2 with `lambda` (`python scripts/measure_truncation.py diagnose`). The values without `lambda` differ by less than 10 percent, except for the part of `C(0)`.
+
+| `A` | sites | growth rate | above 1 MeV | part of `C(0)` | error without the modes | violation (random, evolved) |
+|---|---|---|---|---|---|---|
+| 4 | 8 | 5.963 | 382 | 0.5808, 2.374 | 74 | 0.2168, 0.2786 |
+| 4 | 12 | 4.943 | - | - | - | 0.2159, 0.3221 |
+| 8 | 8 | 4.734 | 409 | 0.3539, 3.481 | 54 | 0.1042, 0.0814 |
+| 8 | 12 | 3.454 | - | - | - | 0.1441, 0.1181 |
+| 12 | 8 | 15.607 | 547 | 0.3516, 9.696 | 68 | 0.0404, 0.0325 |
+| 16 | 8 | 26.147 | 614 | 0.7410, 2.857 | 94 | 0.0229, 0.0190 |
+
+- The rank 1 with the field and the rank 2 without the field have no growing modes on 8 sites (largest real part below `1e-9` MeV from the full matrix). On 12 sites the rank 1 with the field has rates of 0.18 and 0.27 MeV.
+- The earlier values of 5.65 and 5.96 MeV for 4 nucleons on 8 sites are reproduced (5.649 and 5.963). The rate increases with the number of nucleons on 8 sites, to 26 MeV for 16.
+- The modes that increase are not a small part of the operator. The correlator without them has errors of 30 to 74 percent, and the sum over the modes cancels strongly, since the eigenvectors are not orthogonal. For 16 nucleons the sum over the modes differs from the evolution with the Runge-Kutta steps at late times by more than `C(0)`, so that this decomposition is not accurate there.
+- Whether the growth is the reason that `epsilon = 5 MeV` is not reached: the damping (A6) removes the growth and does not reduce the error at 5 MeV, and the error of `C(t)` exceeds 5 percent after 0.03 to 0.04 MeV^-1 for 8 to 16 nucleons, which is before the growth acts. The growth is therefore not the only reason.
+- The replacement violates the relation for the number of nucleons by 22 to 34 percent for 4 nucleons and by 2 percent for 16. For a determinant the violation vanishes (tested). Since the growth rate is above 2 MeV, A6 was run in the order of the plan.
+
+### Errors on Benchmark 1
+
+Error of the response in percent of the largest exact value at the time of the rule, with the smallest error for all times in parentheses, for the exact state and `g = (20, -15.654) MeV` (`python scripts/measure_truncation.py criteria`). The cases are (`A`, sites). The corrected correlator (A8) of every technique is in the file with the ending `+corrected`.
+
+`epsilon = 10 MeV`
+
+| technique | (4, 8) | (4, 12) | (8, 8) | (8, 12) | (12, 8) | (16, 8) |
+|---|---|---|---|---|---|---|
+| rank 1, field | 24.1 (21.6) | 16.7 (15.1) | 20.7 (18.8) | 20.2 (16.9) | 20.8 (18.0) | 23.9 (23.0) |
+| rank 2, field | 14.6 (14.2) | 14.1 (12.4) | 21.3 (21.2) | 30.9 (18.9) | 17.0 (14.4) | 30.9 (23.2) |
+| rank 2, `lambda` | 3.5 (3.5) | 2.0 (2.0) | 21.5 (18.2) | 25.9 (15.3) | 10.4 (10.0) | 34.2 (20.5) |
+| A8, corrected | 2.5 (2.5) | 1.3 (1.3) | 26.0 (18.8) | 15.7 (14.7) | 10.1 (9.6) | 32.2 (15.4) |
+| A1, divided | 4.7 (4.7) | 2.1 (2.0) | 10.3 (6.9) | 16.4 (10.2) | 11.0 (10.9) | 24.7 (16.9) |
+| A1 with A8 | 12.7 (10.8) | 4.7 (4.6) | 23.2 (20.7) | - | 28.2 (23.3) | - |
+| A2, `sign` | 9.2 (8.9) | 5.1 (5.1) | 21.7 (17.4) | 29.0 (16.2) | 15.8 (15.7) | 22.4 (21.3) |
+| A2, `inverse` | 9.2 (9.0) | 5.5 (5.4) | 21.1 (18.0) | 32.9 (17.2) | 28.4 (28.4) | 25.9 (24.5) |
+| A2, `normalized` | 9.0 (8.7) | 4.8 (4.8) | 21.6 (17.4) | 28.8 (16.1) | 14.8 (14.8) | 17.3 (16.7) |
+| A3, consistent | 4.8 (4.2) | 6.3 (5.9) | 21.4 (18.1) | 28.0 (15.5) | 9.3 (9.3) | 32.1 (20.5) |
+| A4, class of rank 3 | 12.1 (10.5) | 6.6 (6.1) | 23.7 (18.1) | 12.8 (10.3) | 37.6 (14.7) | 29.9 (20.4) |
+| A5, two `lambda` | 6.4 (6.0) | 2.6 (2.6) | 32.7 (18.4) | 16.1 (12.2) | 27.8 (20.9) | 27.5 (16.0) |
+| A5 with A8 | 3.2 (3.1) | 2.7 (2.7) | 18.9 (11.1) | 30.4 (12.3) | 19.9 (15.7) | 25.8 (19.9) |
+| A6, damped | 3.7 (3.6) | 2.0 (2.0) | 21.6 (18.2) | 25.9 (15.3) | 13.0 (12.9) | 26.9 (21.6) |
+| A7, stationary | 5.0 (5.0) | - | - | - | - | 25.6 (17.0) |
+| best closure, rank 1 | 0.7 | 1.0 | 7.0 | 5.6 | 4.9 | 1.6 |
+| best closure, rank 2 | 0.0 | 0.0 | 0.6 | - | - | - |
+
+`epsilon = 20 MeV`
+
+| technique | (4, 8) | (4, 12) | (8, 8) | (8, 12) | (12, 8) | (16, 8) |
+|---|---|---|---|---|---|---|
+| rank 1, field | 9.0 (8.7) | 6.0 (5.9) | 12.0 (9.7) | 12.1 (10.6) | 10.6 (9.7) | 11.9 (9.9) |
+| rank 2, field | 4.4 (4.1) | 3.8 (3.2) | 13.6 (10.7) | 15.3 (8.2) | 13.7 (10.5) | 17.6 (11.8) |
+| rank 2, `lambda` | 1.1 (1.1) | 0.3 (0.3) | 10.3 (7.0) | 11.1 (5.5) | 7.0 (6.6) | 11.5 (8.3) |
+| A8, corrected | 0.8 (0.8) | 0.5 (0.5) | 9.4 (6.4) | 6.7 (4.7) | 4.6 (4.0) | 9.4 (5.8) |
+| A1, divided | 0.7 (0.7) | 0.3 (0.3) | 3.4 (2.9) | 4.5 (3.7) | 5.2 (4.9) | 7.7 (6.2) |
+| A1 with A8 | 2.1 (1.9) | 1.3 (1.1) | 9.1 (5.7) | - | 12.7 (8.4) | - |
+| A2, `sign` | 3.2 (3.1) | 1.8 (1.7) | 10.0 (6.4) | 11.8 (5.5) | 6.9 (5.9) | 7.8 (6.6) |
+| A2, `inverse` | 3.3 (3.1) | 1.9 (1.9) | 10.4 (6.8) | 13.7 (5.9) | 12.6 (10.5) | 8.5 (7.0) |
+| A2, `normalized` | 3.1 (3.0) | 1.6 (1.6) | 9.9 (6.4) | 11.7 (5.5) | 6.7 (5.9) | 7.9 (7.1) |
+| A3, consistent | 0.7 (0.7) | 1.0 (1.0) | 10.1 (6.7) | 11.5 (5.5) | 6.9 (6.5) | 11.1 (8.1) |
+| A4, class of rank 3 | 2.5 (2.5) | 1.4 (1.4) | 10.6 (6.9) | 4.3 (3.4) | 12.1 (6.7) | 15.7 (7.9) |
+| A5, two `lambda` | 2.5 (2.4) | 1.1 (1.0) | 9.0 (6.2) | 5.4 (4.1) | 10.4 (10.1) | 10.2 (8.8) |
+| A5 with A8 | 0.7 (0.7) | 0.8 (0.8) | 6.5 (4.3) | 9.3 (4.4) | 10.4 (5.5) | 13.3 (6.3) |
+| A6, damped | 1.1 (1.1) | 0.3 (0.3) | 10.3 (7.0) | 11.1 (5.5) | 7.4 (6.5) | 12.4 (8.8) |
+| A7, stationary | 1.5 (1.5) | - | - | - | - | 7.7 (6.9) |
+| best closure, rank 1 | 0.3 | 0.2 | 2.8 | 1.9 | 1.6 | 0.6 |
+| best closure, rank 2 | 0.0 | 0.0 | 0.1 | - | - | - |
+
+**Criteria.** `reduces` is the number of the four cases with 8 to 16 nucleons with an error below the rank 2 with `lambda` at 10 MeV, and whether the error for 4 nucleons is not larger by more than 1 percent. Criterion 3 is the error for (16, 8) with the approximate state divided by that with the exact state (at most 2). Criterion 4 is whether the error does not increase from 8 to 12 to 16 nucleons on 8 sites. Criterion 5 is the largest ratio of the error at the time of the rule to the smallest error (at most 1.5), or no growing modes.
+
+| technique | reduces | criterion 3 | criterion 4 | criterion 5 | growth rate (MeV) |
+|---|---|---|---|---|---|
+| rank 2, `lambda` | 0 of 4, yes | 1.58 | yes | 1.69 | 3.5 to 26.1 |
+| A8, corrected | 3 of 4, yes | 1.39 | yes | 2.10 | 3.5 to 26.1 |
+| A1, divided | 3 of 4, no | 1.53 | no | 1.61 | 3.5 to 26.1 |
+| A1 with A8 | 0 of 2, no | - | - | 1.21 | 4.7 to 15.6 |
+| A2, `sign` | 1 of 4, no | 1.14 | yes | 1.78 | 2.1 to 14.2 |
+| A2, `inverse` | 2 of 4, no | - | yes | 1.92 | 2.0 to 29.5 |
+| A2, `normalized` | 1 of 4, no | - | yes | 1.79 | 1.7 to 13.2 |
+| A3, consistent | 3 of 4, no | 1.70 | yes | 1.81 | 2.5 to 25.7 |
+| A4, class of rank 3 | 2 of 4, no | 0.80 | yes | 2.55 | 11.8 to 29.2 |
+| A5, two `lambda` | 2 of 4, no | 0.82 | yes | 1.78 | 2.2 to 26.1 |
+| A5 with A8 | 2 of 4, yes | 1.14 | no | 2.46 | 2.2 to 26.1 |
+| A6, damped | 1 of 4, yes | 1.33 | yes | 1.69 | 2.2 to 26.1 |
+| A7, stationary | 1 of 1, - | 1.22 | - | 1.51 | 5.8 to 24.8 |
+
+- Criterion 1 (cost). A8, A3, A6, and A7 have the coefficients and the cost of the rank 2. A1 has the same coefficients and requires the overlap from sampled positions. A2 and A5 cost `N^6` with the general contractions, and A4 has `N^4/2` further coefficients and was run only with the general contractions.
+- Criterion 2 (densities). A1 requires the density of four nucleons through sampled positions, and A4 the density of three nucleons with two diagonal indices. All others require the densities of one and two nucleons.
+- For 16 nucleons most techniques are below the baseline at the time of the rule. The rule selects 0.43 MeV^-1 for the baseline, where its error is 34.2 percent, and the smallest error for all times is 20.5 percent. The smallest errors of the techniques are 16 to 25 percent, so that this is a consequence of the last time.
+
+### Techniques
+
+- **A8, corrected correlator.** `C(0) - i int <Theta(s) J> ds`, with the estimate and the last time of the uncorrected correlator. The earlier values (3.5 to 2.4 percent for (4, 8), no gain for 8 nucleons on 8 sites) are reproduced (3.5 to 2.5, and 21.5 to 26.0). It reduces the error for (8, 12) from 25.9 to 15.7 percent and at 20 MeV in all cases with 8 to 16 nucleons. For the rank 1 and for the rank 2 without `lambda` it increases the error for more than 4 nucleons.
+- **A1, divided evolution.** Tests: for two nucleons all divisions of the time give the exact correlator to `1e-5`, and in the periodic box the overlap with the vector at the time zero is the correlator from the expectation values to `1e-10`. The earlier value for (8, 8) is reproduced (21.5 to 10.3 percent at the time of the rule, 6.9 at the best time). The new estimate is the largest difference of the overlaps for all divisions of the time. No gain for 12 nucleons, and 1.2 percent worse for (4, 8).
+- **A1 with A8.** `C(0) - i int <a(s/2)| H - E |a(-s/2)> ds`. Less accurate than both (12.7, 23.2, and 28.2 percent for 4, 8, and 12 nucleons on 8 sites).
+- **A2, cumulant of three nucleons.** `lambda_3 = -A sum lambda_2 sigma lambda_2` with the sign of `2 n - 1` in the natural orbitals. Test: for 4 nucleons on 3 sites and the interaction multiplied by 0.01 the product agrees with the exact cumulant to 0.2 percent for the operators with one or two particles above the occupied orbital in both `c^dag` and `c`, and it vanishes for a determinant. The elements with three particles and three holes are of the same order and are not contained. The term that is added is `N z - C N z`, where `N z` is the
+  operator of rank 2 that remains if one of the two `lambda` is not contracted, and the change of `sigma` is neglected. It corresponds to an evolution of the densities in which the cumulant of three nucleons follows `lambda`, and it is not part of the rule of contractions. The forms `inverse` (`1/(2 n - 1)`) and `normalized` (Tohyama and Schuck) give the same conclusion.
+- **A3, consistent replacement.** `z -> (A - 2) y' + R(z - T y')` with `y' = (S T)^-1 S z`. Tests: for `V[k, x] = (v_k + v_x)/2` the replacement is `(A - 2) y` to `1e-14`, and for a determinant the correction does not change the operator at the left of the state. No gain, and worse for 4 nucleons, where the violation is largest.
+- **A4, operators `c^dag_k c_k' n_l n_x`.** Tests: the expectation value against the Fock space, the power 4 in place of 3 of the time in the error without the field, and the exact derivative of the correlator for a determinant with random coefficients (`test_derivative_for_a_determinant`). The last test found an error in the hopping of the nucleons at fixed sites in the first version, and the rows of that version were removed from the data file before they were used. The response is less accurate than the baseline, and the growth rate is 12 to 29 MeV.
+- **A5, products of two `lambda`.** Tests: the general contractions with four components against those with one component for spin orbitals, and against a sum for antisymmetric tensors. The comparison with the exact `<: z : X>` for a weak interaction shows that the term is canceled by the cumulant of four nucleons for `X = c^dag_h c_p` (exact value smaller than the term by a factor of 4 at the interaction multiplied by 0.01), and that the terms with the cumulant of three nucleons are of the same order for other `X`. The term is therefore not the
+  leading part of the omitted contribution.
+- **A6, damping.** Rates of 0.5, 1, and 2 times the largest growth rate and the extrapolation with a polynomial of degree 2. The extrapolation returns the undamped error for 4 and 8 nucleons within 0.2 percent. No gain.
+- **A7, stationary densities.** Newton steps of the smallest norm for the densities that are invariant under the symmetries of the box. Converged in 4 steps for (4, 8) and (16, 8), with the largest rate of change of an expectation value from 4.8 to 81 MeV at the start to below `1e-12` MeV, and changes of `rho` and `G` of 3 to 4 and 4 to 10 percent (`data/explore_truncation_stationary.csv`). With these densities in the field, the error at 10 MeV for (16, 8) decreases from 34.2 to 25.6 percent with the exact state and from 53.8 to 31.3 percent with the approximate state. For (4, 8) it increases from 3.5 to 5.0 and from 3.1 to 4.6 percent. The sensitivity to the state decreases, and the error is not below that of the other techniques.
+
+### Part B. Best closure
+
+Response from the diagonalization of `H` in the space of the operators of rank 1 or 2 on the exact state (`python scripts/measure_closure.py`), in percent at 5, 10, and 20 MeV. The earlier values are reproduced (0.7, 7.0, 1.6, and 4.9 percent at rank 1 and 0.6 percent at rank 2 for (8, 8), all at 10 MeV).
+
+| case | rank 1 | rank 2 |
+|---|---|---|
+| (4, 8) | 1.2, 0.7, 0.3 | 0.0, 0.0, 0.0 |
+| (4, 12) | 4.7, 1.0, 0.2 | 0.0, 0.0, 0.0 |
+| (8, 8) | 14.7, 7.0, 2.8 | 1.7, 0.6, 0.1 |
+| (8, 12) | 15.3, 5.6, 1.9 | - |
+| (12, 8) | 14.7, 4.9, 1.6 | - |
+| (16, 8) | 3.2, 1.6, 0.6 | - |
+
+### Benchmark 2. Approximate state
+
+Errors at 10 MeV with the determinant multiplied by pair functions (overlap 0.9995 for (4, 8) and 0.991 for (16, 8)).
+
+| technique | (4, 8) exact | (4, 8) approximate | (16, 8) exact | (16, 8) approximate |
+|---|---|---|---|---|
+| rank 1, field | 24.1 (21.6) | 24.3 (21.8) | 23.9 (23.0) | 24.7 (23.8) |
+| rank 2, field | 14.6 (14.2) | 14.2 (13.8) | 30.9 (23.2) | 31.1 (21.4) |
+| rank 2, `lambda` | 3.5 (3.5) | 3.1 (3.1) | 34.2 (20.5) | 53.8 (21.9) |
+| A8, corrected | 2.5 (2.5) | 2.0 (2.0) | 32.2 (15.4) | 44.7 (18.1) |
+| A1, divided | 4.7 (4.7) | 4.0 (3.9) | 24.7 (16.9) | 37.7 (19.6) |
+| A2, `sign` | 9.2 (8.9) | 8.6 (8.5) | 22.4 (21.3) | 25.7 (21.2) |
+| A3, consistent | 4.8 (4.2) | 5.7 (4.7) | 32.1 (20.5) | 54.5 (21.7) |
+| A4, class of rank 3 | 12.1 (10.5) | 12.0 (10.7) | 29.9 (20.4) | 24.0 (23.4) |
+| A5, two `lambda` | 6.4 (6.0) | 5.9 (5.6) | 27.5 (16.0) | 22.5 (16.6) |
+| A5 with A8 | 3.2 (3.1) | 2.6 (2.6) | 25.8 (19.9) | 29.3 (20.7) |
+| A6, damped | 3.7 (3.6) | 3.3 (3.3) | 26.9 (21.6) | 35.7 (22.5) |
+| A7, stationary | 5.0 (5.0) | 4.6 (4.6) | 25.6 (17.0) | 31.3 (18.2) |
+| best closure, rank 1 | 0.7 | 1.5 | 1.6 | 7.1 |
+
+- The earlier value for (16, 8) with the approximate state and `lambda` is reproduced (53.8 percent, 54 before). For 4 nucleons the errors are those of the exact state within 1 percent.
+- The ratio of the errors for (16, 8) is at most 1.70 for all techniques, so that criterion 3 is met by all of them. The forms without `lambda` have ratios of 1.01 and 1.03.
+- The best closure for the operators of rank 1 has 7.1 percent with the approximate state in place of 1.6 percent (earlier values 7.1 and 1.6).
+
+### Benchmark 3. Helium-4 at `L = 4`
+
+Errors in percent at 10 and 20 MeV for the three momenta, with the product of pair functions for the densities and the expectation values (`python scripts/measure_truncation.py helium` and `helium-divided`). The values with the expectation values of the exact state differ by less than 1 percent.
+
+| technique | 0.79 fm^-1, 10 MeV | 0.79, 20 MeV | 1.11, 10 MeV | 1.11, 20 MeV | 1.36, 10 MeV | 1.36, 20 MeV |
+|---|---|---|---|---|---|---|
+| rank 1, field | 6.7 (5.8) | 2.5 (1.2) | 27.5 (27.5) | 9.2 (9.0) | 41.9 (33.6) | 15.6 (12.0) |
+| rank 1, field, corrected | 2.5 (2.4) | 1.0 (1.0) | 19.1 (18.1) | 6.5 (6.5) | 32.8 (28.7) | 13.7 (13.3) |
+| rank 2, field | 4.4 (3.9) | 1.9 (1.7) | 8.4 (8.4) | 2.3 (2.3) | 9.3 (8.3) | 3.3 (3.2) |
+| rank 2, field, corrected | 2.0 (1.6) | 0.5 (0.5) | 7.1 (6.7) | 2.8 (2.4) | 14.5 (14.0) | 5.6 (5.0) |
+| rank 2, `lambda` | 8.9 (8.7) | 3.0 (2.8) | 5.9 (5.3) | 2.0 (1.8) | 6.8 (6.4) | 2.0 (1.8) |
+| A8, corrected | 4.0 (2.7) | 0.6 (0.6) | 7.6 (6.1) | 2.2 (2.0) | 8.2 (7.0) | 2.3 (2.2) |
+| A1, divided | 5.6 (4.9) | 1.8 (1.5) | 3.2 (2.9) | 1.0 (1.0) | 9.3 (9.0) | 2.4 (2.4) |
+
+- The rank 2 with `lambda`, which had not been applied to this model, reduces the error at 10 MeV for the two larger momenta (8.4 to 5.9 and 9.3 to 6.8 percent) and increases it for the smallest one (4.4 to 8.9 percent).
+- The corrected correlator reduces the error for the smallest momentum for all forms (to 2.5, 2.0, and 4.0 percent) and increases it for the rank 2 at the larger momenta, except for the rank 2 with the field at 1.11 fm^-1.
+- The divided evolution gives 5.6, 3.2, and 9.3 percent at 10 MeV, so that it reduces the error for the two smaller momenta and increases it for the largest one. No technique is the most accurate for all three momenta.
+- Statistical error of the sampled overlap of the divided evolution: the mean difference of the response from that with all positions, in percent of the largest exact value at 10 MeV, is 1.8, 3.7, and 6.8 for 1000 positions (100 batches), 0.7, 1.0, and 2.5 for 10,000 (10 batches), and 0.2, 0.2, and 0.6 for 100,000 (one batch) for the three momenta. The largest value for a batch of 1000 is 20 percent. The positions are independent samples from the exact probability `Psi_0 Psi` of the product state.
+- The growth rate at `L = 4` was not computed.
+
+### Second interaction (check)
+
+Errors at 10 MeV for `g = (0, -9.978) MeV`, for which the nucleons form clusters.
+
+| technique | (4, 8) | (8, 8) |
+|---|---|---|
+| rank 1, field | 9.1 (7.6) | 7.3 (7.1) |
+| rank 2, field | 2.9 (2.9) | 1.9 (1.8) |
+| rank 2, `lambda` | 1.4 (1.4) | 4.5 (3.0) |
+| A8, corrected | 1.4 (1.4) | 2.0 (1.2) |
+| A1, divided | 1.1 (1.1) | 2.3 (2.0) |
+| A2, `sign` | 1.5 (1.5) | 6.0 (5.5) |
+| A3, consistent | 1.4 (1.4) | 4.6 (3.1) |
+| A5, two `lambda` | 1.6 (1.5) | 8.9 (2.9) |
+| A5 with A8 | 2.3 (2.3) | 10.5 (3.8) |
+| A6, damped | 1.4 (1.4) | 5.0 (3.0) |
+| best closure, rank 1 | 0.4 | 1.2 |
+
+- The rank 2 with `lambda` reproduces the earlier values (1.4 and 4.5 percent). The corrected correlator and the divided evolution reduce the error for 8 nucleons to 2.0 and 2.3 percent. As before, these errors are not evidence for the accuracy in a nucleus.
+
+### Part C. Separate operators
+
+- **C0, scaling of the error.** The error of the correlator of three nucleons at one site (`a = 4 fm`, `L = 2`, weight 3, field `separate`) was measured in the sparse engine with the Trotter circuit and `dt = 0.002 MeV^-1`, against the state with the same circuit, with the couplings multiplied by `f_V` and the hopping by `f_h` for 25 pairs of factors between 0.5 and 2
+  (`python scripts/measure_separate_scaling.py`, `data/explore_separate_scaling.csv`). The fit to the 1006 errors between `1e-7` and `1e-2` is `error = c f_V^2.10 f_h^3.51 t^5.46`, with a deviation of 0.5 in the logarithm. The earlier value `(V t)^2 (t_h t)^3.8` from one agent in continuous time is reproduced within this deviation. The error increases with a higher power of the hopping than of the interaction.
+- **C1, transition field.** The fields `transition` (`rho_tr = Phi (E^T Phi)^-1 E^T`) and `source` (the fixed density of the modes of the source) are values of the field of `SparseOperators` (`_density` in `rlm3d/separate_sparse.py`). The threshold for the smallest singular value of `E^T Phi` was fixed as 0.05 before the runs, below which the density of the orbitals is used. Tests (`test_transition_field` in `tests/test_cubic.py`): the transition density is a projector that does not
+  change the orbitals and vanishes outside the modes of the sink, and the error of three nucleons at one site decreases from `separate` to `source` to `transition`. The exact test of the plan (vanishing matrix element of the removed terms for a determinant as the bra and as the ket) was not written, since the engine has no function for the matrix element of the removed terms. Largest time in MeV^-1 with an error below 0.01 (`a = 4 fm`, `dt = 0.01 MeV^-1`, `python scripts/measure_cubic.py sparse L A --a 4 --rank R --field FIELD`, rows
+  appended to `data/explore_cubic_sparse.csv`):
+
+  | `L` | `A` | nucleons | weight | `separate` | `source` | `transition` | ratio `transition`/`separate` |
+  |---|---|---|---|---|---|---|---|
+  | 2 | 3 | one site | 3 | 0.085 | 0.113 | 0.133 | 1.58 |
+  | 2 | 4 | one site | 3 | 0.067 | 0.085 | 0.095 | 1.43 |
+  | 3 | 3 | one site | 3 | 0.107 | 0.143 | 0.165 | 1.54 |
+  | 3 | 4 | one site | 3 | 0.084 | 0.108 | 0.118 | 1.40 |
+  | 2 | 4 | one site | 5 | 0.100 | 0.159 | 0.191 | 1.90 |
+  | 3 | 4 | one site | 5 | 0.130 | 0.173 | 0.195 | 1.49 |
+  | 2 | 3 | separated | 3 | 0.441 | 0.349 | 0.351 | 0.80 |
+  | 2 | 4 | separated | 3 | 0.364 | 0.303 | 0.305 | 0.84 |
+  | 3 | 3 and 4 | separated | 3 | above 0.6 | above 0.6 | above 0.6 | |
+
+  - For nucleons at one site the time increases by a factor of 1.4 to 1.6 at weight 3 and of 1.5 to 1.9 at weight 5, and the fixed density of the source gives about 60 to 70 percent of the gain. The earlier values in continuous time (0.088 to 0.136 for `A = 3` and 0.067 to 0.097 for `A = 4`) are reproduced with the Trotter circuit (0.085 to 0.133 and 0.067 to 0.095).
+  - For separated nucleons at `L = 2` the time decreases by a factor of 0.8. The overlap `E^T Phi` has a smallest singular value of 0.04 to 0.05 at 0.42 to 0.47 MeV^-1, and the regularization was used in 4 evaluations at the end of the run with `A = 3`. At `L = 3` the error of all three fields remains below 0.01 up to 0.6 MeV^-1.
+  - The weight 5 for separated nucleons was not run (more than 1200 s for each run in the recorded data), and the runs of the weight 5 with `transition` and `source` at `L = 3` ended at the limit of 900 s after the error of 0.01 was reached. For three nucleons the weight 5 is exact.
+  - The conclusion on the separate operators is not changed. A factor of 1.5 in the time is the gain that the power of the time in C0 allows for a prefactor that is smaller by a factor of 10, and the times remain below those that the estimator requires.
+- **C2, `Lambda` in the pair operators.** Not tested. C1 shows a gain for nucleons at one site, so that the condition of the plan for C2 is met, and it was not done in this session for lack of time.
+
+### Tests and limits
+
+- `tests/test_probe_truncation.py` contains 16 tests. The general contractions agree with the functions of `Probe`, with the same contractions for spin orbitals, and with the exact cumulant of three nucleons.
+- The boxes with more than four nucleons have 8 or 12 sites, one momentum was used in them, and the response consists of a small number of levels. No case with more than 16 nucleons, no open shell with an approximate state, and no box of normal size were computed. The sampled overlap of the divided evolution was measured only for helium-4, with independent positions from the exact probability and not with the sampler of `rlm3d/sampled_cubic.py`.
+- Not done: A1 with A8 for (8, 12), the growth rate at `L = 4`, C2, and the weight 5 for separated nucleons in C1.
+
+### Decisions for Anthony
+
+- Whether the corrected correlator (A8) is used in the evolution of the probe. It costs nothing, and it does not meet the criteria on the growing modes and on the last time.
+- Whether the divided evolution (A1) is pursued for a large nucleus, with the overlap from sampled positions. It fails the criterion on the dependence on `A`.
+- Whether the work on the closure continues. The best closure for the operators of rank 1 has an error of 0.7 to 7 percent, where no technique of this section is below 9 percent for 8 to 16 nucleons in all cases.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic
