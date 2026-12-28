@@ -3438,7 +3438,7 @@ Error of the response in percent of the largest exact value at the time of the r
 | rank 2, `lambda` | 3.5 (3.5) | 2.0 (2.0) | 21.5 (18.2) | 25.9 (15.3) | 10.4 (10.0) | 34.2 (20.5) |
 | A8, corrected | 2.5 (2.5) | 1.3 (1.3) | 26.0 (18.8) | 15.7 (14.7) | 10.1 (9.6) | 32.2 (15.4) |
 | A1, divided | 4.7 (4.7) | 2.1 (2.0) | 10.3 (6.9) | 16.4 (10.2) | 11.0 (10.9) | 24.7 (16.9) |
-| A1 with A8 | 12.7 (10.8) | 4.7 (4.6) | 23.2 (20.7) | - | 28.2 (23.3) | - |
+| A1 with A8 | 12.7 (10.8) | 4.7 (4.6) | 23.2 (20.7) | 26.5 (18.8) | 28.2 (23.3) | - |
 | A2, `sign` | 9.2 (8.9) | 5.1 (5.1) | 21.7 (17.4) | 29.0 (16.2) | 15.8 (15.7) | 22.4 (21.3) |
 | A2, `inverse` | 9.2 (9.0) | 5.5 (5.4) | 21.1 (18.0) | 32.9 (17.2) | 28.4 (28.4) | 25.9 (24.5) |
 | A2, `normalized` | 9.0 (8.7) | 4.8 (4.8) | 21.6 (17.4) | 28.8 (16.1) | 14.8 (14.8) | 17.3 (16.7) |
@@ -3460,7 +3460,7 @@ Error of the response in percent of the largest exact value at the time of the r
 | rank 2, `lambda` | 1.1 (1.1) | 0.3 (0.3) | 10.3 (7.0) | 11.1 (5.5) | 7.0 (6.6) | 11.5 (8.3) |
 | A8, corrected | 0.8 (0.8) | 0.5 (0.5) | 9.4 (6.4) | 6.7 (4.7) | 4.6 (4.0) | 9.4 (5.8) |
 | A1, divided | 0.7 (0.7) | 0.3 (0.3) | 3.4 (2.9) | 4.5 (3.7) | 5.2 (4.9) | 7.7 (6.2) |
-| A1 with A8 | 2.1 (1.9) | 1.3 (1.1) | 9.1 (5.7) | - | 12.7 (8.4) | - |
+| A1 with A8 | 2.1 (1.9) | 1.3 (1.1) | 9.1 (5.7) | 11.2 (6.4) | 12.7 (8.4) | - |
 | A2, `sign` | 3.2 (3.1) | 1.8 (1.7) | 10.0 (6.4) | 11.8 (5.5) | 6.9 (5.9) | 7.8 (6.6) |
 | A2, `inverse` | 3.3 (3.1) | 1.9 (1.9) | 10.4 (6.8) | 13.7 (5.9) | 12.6 (10.5) | 8.5 (7.0) |
 | A2, `normalized` | 3.1 (3.0) | 1.6 (1.6) | 9.9 (6.4) | 11.7 (5.5) | 6.7 (5.9) | 7.9 (7.1) |
@@ -3480,7 +3480,7 @@ Error of the response in percent of the largest exact value at the time of the r
 | rank 2, `lambda` | 0 of 4, yes | 1.58 | yes | 1.69 | 3.5 to 26.1 |
 | A8, corrected | 3 of 4, yes | 1.39 | yes | 2.10 | 3.5 to 26.1 |
 | A1, divided | 3 of 4, no | 1.53 | no | 1.61 | 3.5 to 26.1 |
-| A1 with A8 | 0 of 2, no | - | - | 1.21 | 4.7 to 15.6 |
+| A1 with A8 | 0 of 3, no | - | - | 1.41 | 3.5 to 15.6 |
 | A2, `sign` | 1 of 4, no | 1.14 | yes | 1.78 | 2.1 to 14.2 |
 | A2, `inverse` | 2 of 4, no | - | yes | 1.92 | 2.0 to 29.5 |
 | A2, `normalized` | 1 of 4, no | - | yes | 1.79 | 1.7 to 13.2 |
@@ -3619,7 +3619,7 @@ Errors at 10 MeV for `g = (0, -9.978) MeV`, for which the nucleons form clusters
 
 - `tests/test_probe_truncation.py` contains 16 tests. The general contractions agree with the functions of `Probe`, with the same contractions for spin orbitals, and with the exact cumulant of three nucleons.
 - The boxes with more than four nucleons have 8 or 12 sites, one momentum was used in them, and the response consists of a small number of levels. No case with more than 16 nucleons, no open shell with an approximate state, and no box of normal size were computed. The sampled overlap of the divided evolution was measured only for helium-4, with independent positions from the exact probability and not with the sampler of `rlm3d/sampled_cubic.py`.
-- Not done: A1 with A8 for (8, 12), the growth rate at `L = 4`, C2, and the weight 5 for separated nucleons in C1.
+- Not done: the growth rate at `L = 4`, the growth rate of A4 on 12 sites, C2, and the weight 5 for separated nucleons in C1. A2 `inverse` and `normalized`, A4, and A7 were not run for all cases, as the tables show.
 
 ### Decisions for Anthony
 
