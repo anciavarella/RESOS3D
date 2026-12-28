@@ -31,3 +31,7 @@ box,A,g_0,g_1,state,form,growth,growth_dense,modes_above_0p01,modes_above_1,weig
 2x2x2,8,20.0,-15.654,exact,3:field,14.447,,,,,,,,
 2x2x2,8,20.0,-15.654,exact,3:pairs,15.36,,,,,,,,
 2x2x2,8,20.0,-15.654,exact,3:triples,15.233,,,,,,,,
+2x2x2,12,20.0,-15.654,exact,3:field,36.405,,,,,,,,
+2x2x2,12,20.0,-15.654,exact,3:pairs,35.64,,,,,,,,
+2x2x2,16,20.0,-15.654,exact,3:field,57.298,,,,,,,,
+2x2x2,16,20.0,-15.654,exact,3:pairs,56.904,,,,,,,,
