@@ -176,6 +176,7 @@ rlm3d/
   sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
   exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
   probe_contraction.py  contractions of operators of any rank with the densities of one and two nucleons, for small boxes (2026-12-27)
+  probe_rank3.py       evolution of the probe with all operators of rank 3 and the replacement of the terms of rank 4 (2026-12-28)
   probe_truncation.py  proposed changes of the truncation of the probe: divided evolution, terms added to the derivative, operators of rank 3 with two nucleons at fixed sites, stationary densities (2026-12-27)
   pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
   dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
