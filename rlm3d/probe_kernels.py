@@ -8,6 +8,9 @@ With the one-body Hamiltonian h the kernels also compute the hopping (hopping), 
 The derivative is dY = i (H + H^T), where the transpose exchanges the two nucleons, H^T[k, l, k', l'] = H[l, k, l', k']. The function half computes H, and symmetrize forms dY in place. All coefficients of H are real. Therefore, the
 complex arrays are passed as real arrays with twice the length in the last index (function real), and the products are products of real numbers in the precision of the arrays.
 
+The kernels field_three, symmetrize_three, leading_three, and pair_from_three compute the derivative of the rank 3 in probe_rank3.py. They have the same cost N^7 as the form with numpy for the products with rho. However, all work arrays belong to
+one pair of indices (k, l), so that no temporary array of N^6 elements is required.
+
 Assumptions, which are checked in Kernels except for the last one:
 
 - V and h are real and symmetric.
@@ -264,9 +267,9 @@ def combine(out, A, x, B, factor=1.0):
 
 
 def free_in_place(Y, buffer, u):
-    """Y -> exp(i h tau) Y exp(-i h tau) for both nucleons with u = exp(-i h tau). The buffer is overwritten."""
-    N, a, b = len(Y), Y, buffer
-    for v in (u.conj(), u.conj(), u, u):        # each product moves the first index to the end, and the result of the fourth one is in Y
+    """Y -> exp(i h tau) Y exp(-i h tau) for all nucleons (two or three) with u = exp(-i h tau). The buffer is overwritten."""
+    N, R, a, b = len(Y), Y.ndim//2, Y, buffer
+    for v in (u.conj(),)*R + (u,)*R:            # each product moves the first index to the end, and the result of the last one is in Y, since their number is even
         np.matmul(a.reshape(N, -1).T, v, out=b.reshape(-1, N))
         a, b = b, a
 
@@ -354,6 +357,179 @@ def two_pairs(Y, G, V, near, v, M, M_turned, own, one, mixed, cross, weight):
                         for p in range(N):
                             R[2*o] -= c*acc[2*p]
                             R[2*o + 1] -= c*acc[2*p + 1]
+
+
+# Rank 3 ------------------------------------------------------------------------------------------------------------------
+
+@njit(parallel=True, cache=True)
+def field_three(Z, H, V, near, v, r, n, components):
+    """H for the replacement C z of the terms of rank 4 (probe_rank3.py), for real views Z and H. The derivative is i times the sum of H over the six permutations of the nucleons (symmetrize_three).
+
+    near, v   neighbors of V
+    r, n      rho and V rho_diagonal
+    """
+    N, z = Z.shape[0], near.shape[1]
+    for pair in prange(N*N):
+        k, l = pair//N, pair % N
+        A, D = Z[k, l], H[k, l]
+        a, b = np.empty((N, N, 2*N)), np.empty((N, N, 2*N))
+        c, trace = np.zeros((N, N, 2*N)), np.zeros((N, 2*N))                    # for the terms in which both indices of the third nucleon are contracted
+        for m in range(N):
+            # the index m of c^dag is replaced, a = sum_o r[o, m] Z[k, l, o], and b with V[o, m] r[o, m]
+            a[:], b[:] = 0, 0
+            for o in range(N):
+                x, y, B = r[o, m], V[o, m]*r[o, m], A[o]
+                for q in range(N):
+                    for p in range(N):
+                        for s in range(2*N):
+                            a[q, p, s] += x*B[q, p, s]
+                        if y != 0:
+                            for s in range(2*N):
+                                b[q, p, s] += y*B[q, p, s]
+            for q in range(N):
+                for p in range(N):
+                    x, w = V[m, k] + V[m, l] - V[m, q] - V[m, p], components/2*(n[k] - n[q])
+                    for s in range(N):
+                        y = 0.5*(x - V[m, s])
+                        D[m, q, p, 2*s] = w*A[m, q, p, 2*s] - 0.5*b[q, p, 2*s] - y*a[q, p, 2*s]
+                        D[m, q, p, 2*s + 1] = w*A[m, q, p, 2*s + 1] - 0.5*b[q, p, 2*s + 1] - y*a[q, p, 2*s + 1]
+            # the index k' of c is replaced, a = sum_o r[q, o] Z[k, l, m, o]
+            B = A[m]
+            for q in range(N):
+                w, C = V[k, q] + V[l, q] + V[m, q], a[q]
+                C[:] = 0
+                for o in range(N):
+                    x = r[q, o]
+                    for p in range(N):
+                        for s in range(2*N):
+                            C[p, s] += x*B[o, p, s]
+                for p in range(N):
+                    x = w - V[q, p]
+                    for s in range(N):
+                        y = 0.5*(x - V[q, s])
+                        D[m, q, p, 2*s] -= y*C[p, 2*s]
+                        D[m, q, p, 2*s + 1] -= y*C[p, 2*s + 1]
+                for j in range(z):
+                    o = near[q, j]
+                    x = 0.5*v[q, j]*r[q, o]
+                    if x != 0:
+                        for p in range(N):
+                            for s in range(2*N):
+                                D[m, q, p, s] += x*B[o, p, s]
+            # c[m] = L[m] - R[m], where L is summed over the index of c with rho[m, .] and R over that of c^dag, and trace is the sum of L. The factors are components/2 for c of the third nucleon and -1 for c of the second one
+            for q in range(N):
+                for p in range(N):
+                    for s in range(N):
+                        x, y = B[q, p, 2*s], B[q, p, 2*s + 1]
+                        w = components/2*r[m, s]
+                        c[m, q, 2*p] += w*x
+                        c[m, q, 2*p + 1] += w*y
+                        trace[q, 2*p] += w*x
+                        trace[q, 2*p + 1] += w*y
+                        c[s, q, 2*p] -= w*x
+                        c[s, q, 2*p + 1] -= w*y
+                        w = r[m, p]
+                        c[m, q, 2*s] -= w*x
+                        c[m, q, 2*s + 1] -= w*y
+                        trace[q, 2*s] -= w*x
+                        trace[q, 2*s + 1] -= w*y
+                        c[p, q, 2*s] += w*x
+                        c[p, q, 2*s + 1] += w*y
+        # the fourth nucleon is at the site x
+        for x in range(N):
+            for q in range(N):
+                w = V[k, x] + V[l, x] - V[x, q]
+                for p in range(N):
+                    y = w - V[x, p]
+                    s, t = y*trace[q, 2*p], y*trace[q, 2*p + 1]
+                    for j in range(z):
+                        o = near[x, j]
+                        s += v[x, j]*c[o, q, 2*p]
+                        t += v[x, j]*c[o, q, 2*p + 1]
+                    D[x, q, p, 2*x] += s
+                    D[x, q, p, 2*x + 1] += t
+
+
+@njit(parallel=True, cache=True)
+def symmetrize_three(H):
+    """H -> i times the sum of H over the six permutations of the nucleons for a real view."""
+    N = H.shape[0]
+    for pair in prange(N*N):
+        k, l = pair//N, pair % N
+        if l < k:
+            continue
+        S = np.empty((N, N, 2*N))
+        for m in range(l, N):
+            A, B, C, D, E, F = H[k, l, m], H[l, k, m], H[m, l, k], H[k, m, l], H[l, m, k], H[m, k, l]
+            for q in range(N):
+                for p in range(N):
+                    for s in range(N):
+                        x = A[q, p, 2*s] + B[p, q, 2*s] + C[s, p, 2*q] + D[q, s, 2*p] + E[p, s, 2*q] + F[s, q, 2*p]
+                        y = A[q, p, 2*s + 1] + B[p, q, 2*s + 1] + C[s, p, 2*q + 1] + D[q, s, 2*p + 1] + E[p, s, 2*q + 1] + F[s, q, 2*p + 1]
+                        S[q, p, 2*s], S[q, p, 2*s + 1] = -y, x
+            # all blocks are read before they are written, since some of them are equal if two of the sites are equal
+            for q in range(N):
+                for p in range(N):
+                    for s in range(N):
+                        x, y = S[q, p, 2*s], S[q, p, 2*s + 1]
+                        A[q, p, 2*s], A[q, p, 2*s + 1] = x, y
+                        B[p, q, 2*s], B[p, q, 2*s + 1] = x, y
+                        C[s, p, 2*q], C[s, p, 2*q + 1] = x, y
+                        D[q, s, 2*p], D[q, s, 2*p + 1] = x, y
+                        E[p, s, 2*q], E[p, s, 2*q + 1] = x, y
+                        F[s, q, 2*p], F[s, q, 2*p + 1] = x, y
+
+
+@njit(parallel=True, cache=True)
+def leading_three(Z, Y, dZ, V, add):
+    """The terms of rank 3 of i [V, Y] and i [V, Z] for real views, which are added to dZ if add is True and written into it otherwise."""
+    N = Z.shape[0]
+    for pair in prange(N*N):
+        k, l = pair//N, pair % N
+        for m in range(N):
+            A, D, first = Z[k, l, m], dZ[k, l, m], V[k, l] + V[k, m] + V[l, m]
+            if not add:
+                D[:] = 0
+            for q in range(N):
+                for p in range(N):
+                    w = first - V[q, p]
+                    for s in range(N):
+                        x = w - V[q, s] - V[p, s]
+                        D[q, p, 2*s] -= x*A[q, p, 2*s + 1]
+                        D[q, p, 2*s + 1] += x*A[q, p, 2*s]
+            # one nucleon is at one site, and the two others have the indices of Y
+            for q in range(N):
+                for p in range(N):
+                    x = V[m, k] + V[m, l] - V[m, q] - V[m, p]
+                    D[q, p, 2*m] -= x*Y[k, l, q, 2*p + 1]
+                    D[q, p, 2*m + 1] += x*Y[k, l, q, 2*p]
+                    x = V[l, k] + V[l, m] - V[l, q] - V[l, p]
+                    D[q, l, 2*p] -= x*Y[k, m, q, 2*p + 1]
+                    D[q, l, 2*p + 1] += x*Y[k, m, q, 2*p]
+                    x = V[k, l] + V[k, m] - V[k, q] - V[k, p]
+                    D[k, q, 2*p] -= x*Y[l, m, q, 2*p + 1]
+                    D[k, q, 2*p + 1] += x*Y[l, m, q, 2*p]
+
+
+@njit(parallel=True, cache=True)
+def pair_from_three(Z, r, direct, exchange):
+    """direct[k, l, k', l'] = sum Z[k, l, m, k', l', s] r[m, s] and exchange[k, l, k', s] = sum Z[k, l, m, k', p, s] r[m, p]."""
+    N = Z.shape[0]
+    for pair in prange(N*N):
+        k, l = pair//N, pair % N
+        S, T = direct[k, l], exchange[k, l]
+        S[:], T[:] = 0, 0
+        for m in range(N):
+            for q in range(N):
+                for p in range(N):
+                    A, w, x, y = Z[k, l, m, q, p], r[m, p], 0.0, 0.0
+                    for s in range(N):
+                        x += r[m, s]*A[2*s]
+                        y += r[m, s]*A[2*s + 1]
+                    S[q, 2*p] += x
+                    S[q, 2*p + 1] += y
+                    for s in range(2*N):
+                        T[q, s] += w*A[s]
 
 
 class Kernels:

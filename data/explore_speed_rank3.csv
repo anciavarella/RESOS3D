@@ -1,0 +1,15 @@
+box,densities,engine,threads,derivative,step
+2x2x2,none,numpy,4,0.0153,0.1507
+2x2x2,none,numba,4,0.0011,0.032
+2x2x2,field,numpy,4,0.1322,0.7545
+2x2x2,field,numba,4,0.0086,0.0895
+2x2x2,pairs,numpy,4,0.6231,2.6682
+2x2x2,pairs,numba,4,0.4549,2.0278
+3x2x2,none,numpy,4,0.174,1.5816
+3x2x2,none,numba,4,0.0066,0.5502
+3x2x2,field,numpy,4,0.858,4.4231
+3x2x2,field,numba,4,0.086,0.8322
+3x2x2,pairs,numpy,4,4.3944,13.5361
+3x2x2,pairs,numba,4,3.1474,9.6833
+4x2x2,field,numpy,4,6.7132,42.5742
+4x2x2,field,numba,4,0.7983,4.5907

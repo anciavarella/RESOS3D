@@ -21,7 +21,8 @@ def random(rng, *n):
     return rng.normal(size=n) + 1j*rng.normal(size=n)
 
 
-def test_derivative_against_general_contractions():
+@pytest.mark.parametrize("engine", ["numpy", "numba"])
+def test_derivative_against_general_contractions(engine):
     """The derivative against the general contractions of the terms of rank 4 as one array with the factor of the interaction, for random densities."""
     N, rng = 3, np.random.default_rng(0)
     V = OpenBox((3, 1, 1), 2.0, (20.0, -15.654)).V
@@ -33,14 +34,14 @@ def test_derivative_against_general_contractions():
     at = lambda i, j: V.reshape([N if q in (i, j) else 1 for q in range(7)])
     z = [((1j/6)*(sum(at(i, 3) for i in range(3)) - sum(at(3, 4 + i) for i in range(3)))*Z[:, :, :, None], (0, 1, 2, 3), (3,))]             # [k, l, m, x, k', l', m']
     close = lambda a, b: np.abs(a - b).max() < 1e-11*np.abs(b).max()
-    P = TripleProbe(np.zeros((N, N)), V, rho, G, T)
+    P = TripleProbe(np.zeros((N, N)), V, rho, G, T, engine)
     W = symmetric(pc.single(z, 4, rho))
     assert close(P.field_three(Z), W)
     assert close(two_from_three(Z, rho), pc.symmetric(pc.single([(Z/6, (0, 1, 2))], 3, rho)))
     assert close(third_from_two(V, Y), symmetric(np.einsum("klxop,xy->klxopy", pc.third_rank(V, Y)[0], np.eye(N))))
-    free = TripleProbe(np.zeros((N, N)), V).derivative(theta, Y, Z)
+    free = TripleProbe(np.zeros((N, N)), V, engine=engine).derivative(theta, Y, Z)
     assert not np.any(free[0])
-    for P, pairs, triples in ((TripleProbe(np.zeros((N, N)), V, rho), 0, 0), (TripleProbe(np.zeros((N, N)), V, rho, G), 1, 0), (P, 1, 1)):
+    for P, pairs, triples in ((TripleProbe(np.zeros((N, N)), V, rho, engine=engine), 0, 0), (TripleProbe(np.zeros((N, N)), V, rho, G, engine=engine), 1, 0), (P, 1, 1)):
         d = P.derivative(theta, Y, Z)
         assert close(d[2] - free[2], W)
         assert close(d[1] - free[1], pc.symmetric(pairs*pc.pairs(z, 4, lam) - pc.double(z, 4, rho)))
@@ -49,7 +50,8 @@ def test_derivative_against_general_contractions():
         assert close(d[2], symmetric(d[2])/6) and close(d[1], symmetric(d[1])/2)
 
 
-def test_three_nucleons():
+@pytest.mark.parametrize("engine", ["numpy", "numba"])
+def test_three_nucleons(engine):
     """The rank 3 without a field against the exact evolution of three nucleons with different components."""
     box, rng = OpenBox((2, 2, 1), 2.0, (20.0, -15.654)), np.random.default_rng(1)
     N, h, V, I = box.N, box.h, box.V, np.eye(box.N)
@@ -60,7 +62,7 @@ def test_three_nucleons():
     left, right = both(random(rng, N, N, N)), both(random(rng, N, N, N))
     theta, X, _ = box.probe((0.3, 0.79, 0.4))
     value, chi, dt = Expectation(*distinct_state(left, right, X)), big(X) @ right.ravel(), 0.0025
-    for i, y in enumerate(TripleProbe(h, V).evolve(theta, dt, 80)):
+    for i, y in enumerate(TripleProbe(h, V, engine=engine).evolve(theta, dt, 80)):
         if i % 40 == 0:
             u = (U*np.exp(-1j*e*i*dt)) @ U.conj().T
             exact = left.ravel().conj() @ u.conj().T @ big(theta) @ u @ chi
@@ -148,3 +150,50 @@ def test_expectation_from_the_other_sites(shape, n):
     for a in (real, left):
         old, new = X.expectation_three_from_two(a, right), X.expectation_three(a, right)
         assert np.abs(old).max() > 1 and np.abs(new - old).max() < 1e-11*np.abs(old).max()
+
+
+def densities(N, rng):
+    """Random densities of one, two, and three nucleons with the symmetries that the kernels assume."""
+    r = rng.normal(size=(N, N))
+    return r @ r.T/N**2, symmetric(rng.normal(size=(N,)*4))/N**2, symmetric(rng.normal(size=(N,)*6))/N**3
+
+
+@pytest.mark.parametrize("system, kind", [("general", 0), ("general", 1), ("general", 3), ((2, 2, 2), 0), ((2, 2, 2), 1), ((2, 2, 2), 2), ((3, 2, 2), 1)])
+def test_kernels(system, kind):
+    """The derivative of the two engines for random input without a field (0), with rho (1), with lam (2), and with lam3 (3). All elements of the general interaction are different, so that an exchange of two indices is found."""
+    rng = np.random.default_rng(5)
+    if system == "general":
+        V = rng.normal(size=(4, 4))*(rng.random((4, 4)) < 0.6)
+        V, h = V + V.T, np.eye(4)
+    else:
+        box = OpenBox(system, 2.0, (20.0, -15.654))
+        h, V = box.h, box.V
+    N = len(V)
+    d = [x if i < kind else None for i, x in enumerate(densities(N, rng))]
+    o = random(rng, N, N), symmetric(random(rng, *(N,)*4)), symmetric(random(rng, *(N,)*6))
+    P, Q = (TripleProbe(h, V, *d, engine) for engine in ("numpy", "numba"))
+    out = np.full((N,)*6, np.nan, complex)
+    a, b = P.derivative(*o), Q.derivative(*o, out)
+    assert b[2] is out and P.kernels is None
+    for x, y in zip(a, b):
+        assert np.abs(x - y).max() <= 1e-12*np.abs(x).max()
+
+
+def test_evolution_with_the_kernels():
+    """The evolution in place against that with numpy and against single steps, also for a negative step and if only a part of the times is given."""
+    box, rng = OpenBox((2, 2, 2), 2.0, (20.0, -15.654)), np.random.default_rng(6)
+    rho, theta = densities(8, rng)[0], box.probe((0.0, 0.79, 0.3))[0]
+    P, Q = (TripleProbe(box.h, box.V, rho, engine=engine) for engine in ("numpy", "numba"))
+    assert TripleProbe(box.h, box.V, rho).kernels is not None and TripleProbe(np.eye(4), np.eye(4)).kernels is None
+    for dt in (0.005, -0.005):
+        count = 0
+        for x, y in zip(P.evolve(theta, dt, 12, 4), Q.evolve(theta, dt, 12, 4)):
+            count += 1
+            assert all(np.abs(a - b).max() <= 1e-12*max(1, np.abs(a).max()) for a, b in zip(x, y))
+        assert count == 4 and np.abs(y[2]).max() > 1e-4
+    e, w = P.levels
+    u = (w*np.exp(-0.5j*e*0.005)) @ w.conj().T
+    for a, b in zip(P.step(x, 0.005, u), Q.step(x, 0.005, u)):
+        assert np.abs(a - b).max() <= 1e-12*np.abs(a).max()
+    with pytest.raises(ValueError):
+        TripleProbe(box.h, box.V, rho, engine="other")

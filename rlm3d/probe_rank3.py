@@ -13,12 +13,16 @@ lam of the density of two nucleons, and Lambda_3 three of each with the cumulant
     rank 1      C^3 z/6 - C Lambda z + Lambda_3 z.
 
 Without lam and lam3 this is exp(-C) P_3 exp(C) z of probe_cubic.py. Without the field the rank 3 is the exact evolution of three nucleons in the absence of the others. The number of coefficients is N^6 and the cost of
-one derivative is N^7. C z is written out, and C^2 z/2 and C^3 z/6 are obtained from it by further contractions. Lambda z and Lambda_3 z use the general contractions, in which the factors V and Z are not multiplied.
+one derivative is N^7. With engine="numba" the terms without lam and lam3 are computed by the kernels of probe_kernels.py, and the evolution requires four arrays of N^6 elements. The equations are the same, and the form with
+numpy is the reference. C z is written out, and C^2 z/2 and C^3 z/6 are obtained from it by further contractions. Lambda z and Lambda_3 z use the general contractions, in which the factors V and Z are not multiplied.
 """
 import numpy as np
 
 from . import probe_contraction as pc
-from .probe_cubic import COMPONENTS, Probe
+from .probe_cubic import COMPONENTS, ENGINES, Probe
+from .probe_kernels import combine, field_three, free_in_place, leading_three, pair_from_three, real, symmetrize_three
+
+RANK_3_SITES = 8            # smallest number of sites for which the engine auto uses the kernels
 
 
 def two_from_three(Z, rho):
@@ -39,12 +43,18 @@ def third_from_two(V, Y):
 
 
 class TripleProbe(Probe):
-    """Probe with the ranks 1 to 3. pairs is the density G of two nucleons and triples the density of three nucleons summed over the components, or None."""
+    """Probe with the ranks 1 to 3. pairs is the density G of two nucleons and triples the density of three nucleons summed over the components, or None.
 
-    def __init__(self, h, V, rho=None, pairs=None, triples=None):
+    engine is "numpy", "numba", or "auto", which is numba for at least RANK_3_SITES sites. Only the interaction picture in double precision is available."""
+
+    def __init__(self, h, V, rho=None, pairs=None, triples=None, engine="auto"):
         if (pairs is not None and rho is None) or (triples is not None and pairs is None):
             raise ValueError("the density of more nucleons requires those of fewer nucleons")
-        Probe.__init__(self, h, V, rho, 2)
+        if engine not in ENGINES:
+            raise ValueError(f"engine has to be one of {ENGINES}")
+        if engine == "auto":
+            engine = "numba" if len(h) >= RANK_3_SITES else "numpy"
+        Probe.__init__(self, h, V, rho, 2, engine=engine)
         self.rank = 3
         self.lam = None if pairs is None else pc.pair_cumulant(pairs, rho)
         self.lam3 = None if triples is None else pc.triple_cumulant(triples, rho, self.lam)
@@ -101,20 +111,37 @@ class TripleProbe(Probe):
         """Lambda_3 z."""
         return self._contract(Z, pc.triple_blocks(4), lam3=self.lam3)
 
-    def derivative(self, theta, Y, Z):
-        """The derivative from the interaction."""
+    def _two_from_three(self, W):
+        """two_from_three with the kernel."""
+        direct, exchange = np.empty((2,) + (self.N,)*4, complex)
+        pair_from_three(real(W), self.kernels.r, real(direct), real(exchange))
+        return COMPONENTS*direct - exchange - exchange.transpose(1, 0, 3, 2)
+
+    def derivative(self, theta, Y, Z, out=None):
+        """The derivative from the interaction. With the engine numba that of Z is written into out if this array is given."""
         V, s, N = self.V, np.arange(self.N), self.N
         dY = 1j*Y*(V[:, :, None, None] - V[None, None, :, :])
         lead = 1j*theta[None]*(V[:, :, None] - V[:, None, :])
         dY[:, s, :, s] += lead
         dY[s, :, s, :] += lead
-        at = lambda i, j: V.reshape([N if q in (i, j) else 1 for q in range(6)])
-        dZ = 1j*Z*(at(0, 1) + at(0, 2) + at(1, 2) - at(3, 4) - at(3, 5) - at(4, 5)) + third_from_two(V, Y)
-        if self.rho is None:
-            return np.zeros_like(theta), dY, dZ
-        W = self.field_three(Z)
-        dZ += W
-        W = two_from_three(W, self.rho)                     # C^2 z
+        if self.kernels is not None:
+            K, Y, Z = self.kernels, np.ascontiguousarray(Y), np.ascontiguousarray(Z)
+            dZ = np.empty_like(Z) if out is None else out
+            if self.rho is not None:
+                field_three(real(Z), real(dZ), K.V, K.near, K.v, K.r, self.n, COMPONENTS)
+                symmetrize_three(real(dZ))
+                W = self._two_from_three(dZ)                # C^2 z
+            leading_three(real(Z), real(Y), real(dZ), K.V, self.rho is not None)
+            if self.rho is None:
+                return np.zeros_like(theta), dY, dZ
+        else:
+            at = lambda i, j: V.reshape([N if q in (i, j) else 1 for q in range(6)])
+            dZ = 1j*Z*(at(0, 1) + at(0, 2) + at(1, 2) - at(3, 4) - at(3, 5) - at(4, 5)) + third_from_two(V, Y)
+            if self.rho is None:
+                return np.zeros_like(theta), dY, dZ
+            W = self.field_three(Z)
+            dZ += W
+            W = two_from_three(W, self.rho)                 # C^2 z
         dY -= W/2
         d = self.one_from_two(W)/6
         if self.lam is not None:
@@ -134,9 +161,12 @@ class TripleProbe(Probe):
         return theta, Y, Z
 
     def evolve(self, theta, dt, n_steps, every=1):
-        """Generator of (theta, Y, Z) at the times k every dt."""
+        """Generator of (theta, Y, Z) at the times k every dt. With the engine numba Z is overwritten in the next step, as in Probe.evolve."""
         e, w = self.levels
         u = (w*np.exp(-1j*e*dt/2)) @ w.conj().T
+        if self.kernels is not None:
+            yield from self._evolve_three(theta.astype(complex), u, dt, n_steps, every)
+            return
         x = (theta.astype(complex), np.zeros((self.N,)*4, complex), np.zeros((self.N,)*6, complex))
         for i in range(n_steps + 1):
             if i % every == 0:
@@ -144,6 +174,37 @@ class TripleProbe(Probe):
             if i == n_steps:
                 return
             x = self.step(x, dt, u)
+
+    def _evolve_three(self, theta, u, dt, n_steps, every):
+        """The method of Probe.step with four arrays of N^6 elements, as in Probe._evolve_in_place. x contains theta and Y."""
+        N, flat = self.N, lambda A: A.reshape(self.N, self.N, self.N**2, -1)
+        x = (theta, np.zeros((N,)*4, complex))
+        Z, total, stage, D = (np.zeros((N,)*6, complex) for _ in range(4))
+        add = lambda a, b, z: tuple(q + z*p for q, p in zip(a, b))
+        free = lambda a: Probe.free(self, *a, u)
+        new = lambda out, a, z: combine(flat(out), flat(a), z, flat(D))         # out = a + z D
+        for i in range(n_steps + 1):
+            if i % every == 0:
+                yield *x, Z
+            if i == n_steps:
+                return
+            k1 = free(self.derivative(*x, Z, D)[:2])
+            free_in_place(D, stage, u)
+            y = free(x)
+            free_in_place(Z, stage, u)
+            new(total, Z, dt/6)
+            new(stage, Z, dt/2)
+            k2 = self.derivative(*add(y, k1, dt/2), stage, D)[:2]
+            new(total, total, dt/3)
+            new(stage, Z, dt/2)
+            k3 = self.derivative(*add(y, k2, dt/2), stage, D)[:2]
+            new(total, total, dt/3)
+            new(stage, Z, dt)
+            free_in_place(stage, Z, u)          # Z is not required after this line and is used as the buffer
+            k4 = self.derivative(*free(add(y, k3, dt)), stage, D)[:2]
+            free_in_place(total, stage, u)
+            new(Z, total, dt/6)
+            x = add(free(add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3)), k4, dt/6)
 
 
 def hopping_three(h, Z):

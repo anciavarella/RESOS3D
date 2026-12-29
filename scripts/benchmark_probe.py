@@ -1,6 +1,7 @@
 """Time of a step and memory of the evolution of the probe on the periodic cubic lattice (rlm3d/probe_cubic.py).
 
     python scripts/benchmark_probe.py [--L L ...] [--forms FORM ...] [--pairs] [--repeat N] [--steps N]
+    python scripts/benchmark_probe.py --rank3 [--boxes NXxNYxNZ ...] [--densities KIND ...] [--steps N]
 
 The derivative is computed for random theta, Y, and rho and the interaction of the model of helium-4 at a = 2 fm. The step is that of Probe.evolve with dt = 0.01 MeV^-1. Its time does not depend on the values of the coefficients, except for
 the first step, in which Y vanishes. Rows are appended to data/explore_speed_probe.csv. Every form is measured in a separate process, and the number of threads is that of NUMBA_NUM_THREADS and OMP_NUM_THREADS.
@@ -8,6 +9,8 @@ the first step, in which Y vanishes. Rows are appended to data/explore_speed_pro
 FORM        engine:picture:scheme:dtype, for example numba:direct:rk4:complex64
 --pairs     includes the correlations of two nucleons with a random density of two nucleons
 derivative  smallest time of one derivative in seconds, and step is the mean time of the steps after the first one
+--rank3     measures the rank 3 (rlm3d/probe_rank3.py) for both engines in open boxes with random densities instead and appends to data/explore_speed_rank3.csv, without the memory. KIND is none, field, pairs, or triples as in the forms
+            3:none to 3:triples of measure_truncation.py
 arrays      largest memory of the evolution in units of one array Y in complex128 and without the input, from the largest memory of the process
 """
 import argparse
@@ -79,6 +82,35 @@ def measure(args, L, form):
     print(*(f"{k}={v}" for k, v in row.items()), flush=True)
 
 
+def rank_3(args):
+    from itertools import permutations
+    from rlm3d.exact_box import OpenBox
+    from rlm3d.probe_rank3 import TripleProbe
+    rng = np.random.default_rng(0)
+    symmetric = lambda x: sum(x.transpose(*q, *(len(q) + i for i in q)) for q in permutations(range(x.ndim//2)))
+    for name in args.boxes:
+        box = OpenBox(tuple(map(int, name.split("x"))), 2.0, (20.0, -15.654))
+        N = box.N
+        r = rng.normal(size=(N, N))
+        theta, Y, Z = (symmetric(rng.normal(size=(N,)*n) + 1j*rng.normal(size=(N,)*n)) for n in (2, 4, 6))
+        for kind in args.densities:
+            n = ("none", "field", "pairs", "triples").index(kind)
+            densities = [r @ r.T/N**2] + [symmetric(rng.normal(size=(N,)*k))/N**(k//2) for k in (4, 6)[:max(n - 1, 0)]]
+            for engine in ("numpy", "numba"):
+                P, best, times = TripleProbe(box.h, box.V, *densities[:n], engine=engine), np.inf, []
+                out = (np.empty_like(Z),) if engine == "numba" else ()
+                P.derivative(theta, Y, Z, *out)             # compilation, and the order of the general contractions
+                for _ in range(args.repeat):
+                    start = time.perf_counter()
+                    P.derivative(theta, Y, Z, *out)
+                    best = min(best, time.perf_counter() - start)
+                for _ in P.evolve(theta, 0.005, args.steps):
+                    times.append(time.perf_counter())
+                row = dict(box=name, densities=kind, engine=engine, threads=os.environ.get("NUMBA_NUM_THREADS", ""), derivative=round(best, 4), step=round((times[-1] - times[1])/(args.steps - 1), 4))
+                ResultsFile(ROOT/"data/explore_speed_rank3.csv", ["box"]).append(row)
+                print(*(f"{k}={v}" for k, v in row.items()), flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--L", type=int, nargs="+", default=[3, 4])
@@ -87,8 +119,13 @@ if __name__ == "__main__":
     ap.add_argument("--repeat", type=int, default=3)
     ap.add_argument("--steps", type=int, default=3)
     ap.add_argument("--single", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--rank3", action="store_true")
+    ap.add_argument("--boxes", nargs="+", default=["2x2x2", "3x2x2"])
+    ap.add_argument("--densities", nargs="+", default=["none", "field", "pairs"])
     args = ap.parse_args()
-    if args.single:
+    if args.rank3:
+        rank_3(args)
+    elif args.single:
         measure(args, args.L[0], args.forms[0])
     else:
         for L in args.L:
