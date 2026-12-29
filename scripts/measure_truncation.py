@@ -25,6 +25,9 @@ The part helium-divided is the divided evolution (A1) for the same model. The ve
 The overlap is the sum over all positions, and for the product state also the average of conj(f_+(X)) f_-(X) over positions X that are sampled with the probability of the state, with f(X) the vector divided by the state.
 The largest difference of the response between a batch of samples and the sum over all positions (noise_mean and noise_max for the batches) is appended to data/explore_truncation_helium_sampled.csv.
 
+The parts helium and helium-divided use the kernels of probe_kernels.py for the rank 2. --engine, --picture, and --dtype are those of measure_response.py, and for options that are not the defaults the names of the csv files contain
+_options and those of the npz files the options.
+
 technique    FORM or FORM+OPTION+..., where FORM is a form of measure_nucleon_number.py (1:field, 2:field, 2:pairs) or of the rank 3 (3:none, 3:field, 3:pairs, 3:triples of probe_rank3.py),
              and the options are those of probe_truncation.technique. The rank 3 has the option corrected only.
 For the option stationary, the number of steps, the residuals, and the changes of the densities (stationary_densities in probe_truncation.py) are appended to data/explore_truncation_stationary.csv.
@@ -51,7 +54,7 @@ from rlm3d.alpha_cubic import averaged_response  # noqa: E402
 from rlm3d.exact_box import ExactNucleus, OpenBox  # noqa: E402
 from rlm3d.io import ResultsFile  # noqa: E402
 from rlm3d.probe_contraction import pair_cumulant  # noqa: E402
-from rlm3d.probe_cubic import Expectation, Probe, error_estimate, growth_rate, hartree_fock, stopping_time  # noqa: E402
+from rlm3d.probe_cubic import ENGINES, PICTURES, Expectation, Probe, error_estimate, growth_rate, hartree_fock, stopping_time  # noqa: E402
 from rlm3d.probe_rank3 import TripleProbe  # noqa: E402
 from rlm3d.probe_truncation import consistency, growing_modes, technique, three_body  # noqa: E402
 
@@ -236,12 +239,13 @@ def diagnose(args):
 
 
 def helium(args):
-    from measure_response import nucleus, transform as cut
+    from measure_response import nucleus, options, transform as cut
     from rlm3d.alpha_cubic import jastrow_state
     from rlm3d.io import save_new
     from rlm3d.probe_cubic import NucleusResponse, localized
-    out = ResultsFile(HELIUM, ["a", "L", "q", "width", "dt", "technique", "state", "eps"])
-    base = dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
+    chosen, end, tag, columns = options(args)
+    out = ResultsFile(HELIUM.with_name(f"{HELIUM.stem}{end}.csv"), ["a", "L", "q", "width", "dt", "technique", "state", "eps", *columns])
+    base = columns | dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
     names = [x for x in args.techniques if not out.has(base | dict(technique=x, state="exact", eps=AVERAGES[-1]))]
     if not names:
         return
@@ -249,7 +253,7 @@ def helium(args):
     E_J, g, _, _ = jastrow_state(X)
     n, N = round(args.t_max/args.dt), X.p.n_sites
     t = args.dt*np.arange(n + 1)
-    R = NucleusResponse(X, g, args.q, args.width, others=dict(true=f))
+    R = NucleusResponse(X, g, args.q, args.width, others=dict(true=f), options=chosen)
     # the density of two nucleons of the part of the product state with the nucleus at the origin, as for the density of one nucleon in NucleusResponse
     x = localized(X.p, X.full(g), args.width).reshape(N*N, -1)
     G = (12*(x @ x.T)/np.sum(x**2)).reshape((N,)*4)
@@ -257,13 +261,13 @@ def helium(args):
     print(f"E = {E:.2f} MeV, product state {E_J:.2f} MeV with the overlap {np.sum(f*g):.4f}", flush=True)
     for name in names:
         start, form = time.time(), name.split("+")[0]
-        P = Probe(R.h, X.V, R.rho, int(form[0]), G if form == "2:pairs" else None)
+        P = Probe(R.h, X.V, R.rho, int(form[0]), G if form == "2:pairs" else None, **chosen)
         C = {k: [] for k in R.values}
         for y in P.evolve(R.theta, args.dt, n):
             for k, v in R.values.items():
                 C[k].append([z(*y) for z in v])
         C = {k: np.array(v) for k, v in C.items()}
-        file = ROOT/f"data/explore_truncation_helium_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{name.replace(':', '')}.npz"
+        file = ROOT/f"data/explore_truncation_helium_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{name.replace(':', '')}{tag}.npz"
         if not file.exists():
             save_new(file, t=t, product=C["exact"], true=C["true"], energies=e, weights=w)
         for state, c in (("product", C["exact"]), ("exact", C["true"])):
@@ -282,13 +286,15 @@ def helium(args):
 
 def helium_divided(args):
     """The divided evolution (A1) for helium-4 in the periodic box, with the overlaps from the sum over all positions and from sampled positions."""
-    from measure_response import nucleus, transform as cut
+    from measure_response import nucleus, options, transform as cut
     from rlm3d.alpha_cubic import jastrow_state
     from rlm3d.io import save_new
     from rlm3d.probe_cubic import NucleusResponse, localized
     from rlm3d.probe_truncation import adjoint, apply_distinct, from_overlaps, momentum_part
-    out, noise = ResultsFile(HELIUM, ["a", "L", "q", "width", "dt", "technique", "state", "eps"]), ResultsFile(HELIUM_SAMPLED, ["a", "L", "q", "width", "dt", "technique", "state", "samples", "eps"])
-    base = dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
+    chosen, end, tag, columns = options(args)
+    out = ResultsFile(HELIUM.with_name(f"{HELIUM.stem}{end}.csv"), ["a", "L", "q", "width", "dt", "technique", "state", "eps", *columns])
+    noise = ResultsFile(HELIUM_SAMPLED.with_name(f"{HELIUM_SAMPLED.stem}{end}.csv"), ["a", "L", "q", "width", "dt", "technique", "state", "samples", "eps", *columns])
+    base = columns | dict(a=args.a, L=args.L, q="".join(map(str, args.q)), width=args.width, dt=args.dt)
     names = [x + "+divided" for x in args.techniques if not out.has(base | dict(technique=x + "+divided", state="exact", eps=AVERAGES[-1]))]
     if not names:
         return
@@ -314,7 +320,7 @@ def helium_divided(args):
     wave = np.exp(2j*np.pi*(c[place[0]] @ np.array(args.q))/p.L)
     for name in names:
         start, form = time.time(), name.split("+")[0]
-        P = Probe(R.h, X.V, R.rho, int(form[0]), G if form == "2:pairs" else None)
+        P = Probe(R.h, X.V, R.rho, int(form[0]), G if form == "2:pairs" else None, **chosen)
         parts = {(k, sign): np.zeros((steps + 1, N, N, N), complex) for k in local for sign in (1, -1)}
         ratios = {sign: np.zeros((steps + 1, largest), complex) for sign in (1, -1)}
         for sign in (1, -1):
@@ -329,7 +335,7 @@ def helium_divided(args):
         for k in local:
             a, b = parts[k, 1].reshape(steps + 1, -1), parts[k, -1].reshape(steps + 1, -1)
             C[k] = from_overlaps(N**3*(a.conj() @ b.T))
-        file = ROOT/f"data/explore_truncation_helium_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{name.replace(':', '')}.npz"
+        file = ROOT/f"data/explore_truncation_helium_a{args.a:g}_L{args.L}_q{base['q']}_w{args.width:g}_dt{args.dt:g}_{name.replace(':', '')}{tag}.npz"
         if not file.exists():
             save_new(file, t=t, product=C["product"][0], true=C["exact"][0], estimate_product=C["product"][1], estimate_true=C["exact"][1], energies=e, weights=w)
         times = {}
@@ -494,6 +500,9 @@ if __name__ == "__main__":
     s.add_argument("--t-max", type=float, default=0.6)
     s.add_argument("--width", type=float, default=2.0)
     s.add_argument("--workers", type=int, default=2)
+    s.add_argument("--engine", choices=ENGINES, default="auto")
+    s.add_argument("--picture", choices=PICTURES, default="interaction")
+    s.add_argument("--dtype", choices=["complex128", "complex64"], default="complex128")
     s = sub.add_parser("helium-divided")
     s.add_argument("a", type=float)
     s.add_argument("L", type=int)
@@ -504,5 +513,8 @@ if __name__ == "__main__":
     s.add_argument("--t-max", type=float, default=0.6)
     s.add_argument("--width", type=float, default=2.0)
     s.add_argument("--workers", type=int, default=2)
+    s.add_argument("--engine", choices=ENGINES, default="auto")
+    s.add_argument("--picture", choices=PICTURES, default="interaction")
+    s.add_argument("--dtype", choices=["complex128", "complex64"], default="complex128")
     args = ap.parse_args()
     {"run": run, "summary": summary, "criteria": criteria, "baselines": baselines, "diagnose": diagnose, "helium": helium, "convergence": convergence, "helium-divided": helium_divided}[args.part](args)

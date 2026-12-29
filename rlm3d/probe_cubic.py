@@ -27,7 +27,7 @@ of the interaction picture, which is the default. The integrators of the direct 
 """
 import numpy as np
 
-from .probe_kernels import Kernels, combine, free_in_place
+from .probe_kernels import Kernels, combine, free_in_place, traces
 
 COMPONENTS = 4
 ENGINES, PICTURES = ("auto", "numpy", "numba"), ("interaction", "direct")
@@ -79,6 +79,8 @@ class Probe:
 
     def one_from_two(self, W):
         """The contraction of (1/2) sum W c^dag c^dag c c with rho, for W[k, l, k', l'] that is symmetric under the exchange of the two nucleons."""
+        if self.kernels is not None:
+            return self.kernels.contraction(traces, np.ascontiguousarray(W, self.dtype), self.kernels.r)
         return COMPONENTS*np.einsum("kalb,ab->kl", W, self.rho, optimize=True) - np.einsum("kaol,ao->kl", W, self.rho, optimize=True)
 
     def field_one(self, theta):
@@ -189,14 +191,15 @@ class Probe:
             x = self.step(x, dt, u)
 
     def step(self, x, dt, u):
-        """One step of the evolution of x = (theta, Y), with the fourth order Runge-Kutta rule for the interaction between two exact evolutions with u = exp(-i h dt/2)."""
+        """One step of the evolution of x = (theta, Y), with the fourth order Runge-Kutta rule for the interaction between two exact evolutions with u = exp(-i h dt/2). In the direct form the derivative of the rank 2 contains the hopping, and u is not used."""
+        free = (lambda *y: y[:-1]) if self.picture == "direct" and self.kernels is not None else self.free
         add = lambda a, b, z: tuple(None if q is None else q + z*p for q, p in zip(a, b))
-        k1 = self.free(*self.derivative(*x), u)
-        y = self.free(*x, u)
+        k1 = free(*self.derivative(*x), u)
+        y = free(*x, u)
         k2 = self.derivative(*add(y, k1, dt/2))
         k3 = self.derivative(*add(y, k2, dt/2))
-        k4 = self.derivative(*self.free(*add(y, k3, dt), u))
-        return add(self.free(*add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3), u), k4, dt/6)
+        k4 = self.derivative(*free(*add(y, k3, dt), u))
+        return add(free(*add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3), u), k4, dt/6)
 
     def _evolve_in_place(self, theta, dt, n_steps, every):
         """The method of evolve with four arrays of N^4 elements, which are the state Y, the sum of the stages, the argument of a stage, and the derivative."""
@@ -281,17 +284,21 @@ def hopping(h, theta, Y):
 
 
 def _generator(P):
-    """The function x -> dx/dt for the vector x of theta and Y, and the dimension. Y is made symmetric under the exchange of the two nucleons before the derivative is taken."""
+    """The function x -> dx/dt for the vector x of theta and Y, and the dimension. Y is made symmetric under the exchange of the two nucleons before the derivative is taken.
+
+    In the direct form the derivative of the rank 2 contains the hopping."""
     N = P.N
     n = N*N
 
     def apply(x):
-        theta = x[:n].reshape(N, N).astype(complex)
+        theta = x[:n].reshape(N, N).astype(P.dtype)
         if P.rank == 1:
             return (P.derivative(theta, None)[0] + hopping(P.h, theta, None)[0]).ravel()
-        Y = x[n:].reshape((N,)*4).astype(complex)
+        Y = x[n:].reshape((N,)*4).astype(P.dtype)
         Y = (Y + Y.transpose(1, 0, 3, 2))/2
         a, b = P.derivative(theta, Y)
+        if P.picture == "direct":
+            return np.concatenate([a.ravel(), b.ravel()])
         c, d = hopping(P.h, theta, Y)
         return np.concatenate([(a + c).ravel(), (b + d).ravel()])
     return apply, n + (N**4 if P.rank == 2 else 0)
@@ -326,10 +333,10 @@ def growth_rate(P, k=2, dense=False, tau=0.25, dt=0.005, tol=1e-4, vectors=None,
     ends = np.cumsum([int(np.prod(x)) for x in shapes])
     dim = int(ends[-1])
     e, w = P.levels
-    u = (w*np.exp(-1j*e*tau/steps/2)) @ w.conj().T
+    u = ((w*np.exp(-1j*e*tau/steps/2)) @ w.conj().T).astype(P.dtype)
 
     def apply(x):
-        y = [x[a:b].reshape(shape).astype(complex) for a, b, shape in zip([0, *ends[:-1]], ends, shapes)]
+        y = [x[a:b].reshape(shape).astype(P.dtype) for a, b, shape in zip([0, *ends[:-1]], ends, shapes)]
         if len(y) > 1:
             y[1] = (y[1] + y[1].transpose(1, 0, 3, 2))/2
         if len(y) > 2 and y[2].ndim == 6:               # the rank 3 of probe_rank3.py

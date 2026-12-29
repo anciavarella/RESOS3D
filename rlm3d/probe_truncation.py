@@ -8,6 +8,9 @@ divided      C(t) = <Psi| Theta(t/2) Theta(-t/2)^dag |Psi> with both operators t
              C(0) - i int_0^t <a(s/2)| H - E |a(-s/2)> ds is returned (combination of A1 and A8).
 others       the terms of ClosureProbe and the options of the function technique
 
+The evolution uses the kernels of probe_kernels.py by the rule of Probe (27 or more sites for engine="auto"), and the arguments engine, picture, scheme, and dtype of Probe can be given for the rank 2. The states of an evolution with
+the kernels are overwritten in the next step, so that they are used before the generator is continued.
+
 The terms that are added to the derivative use the general contractions of probe_contraction.py, whose cost limits them to boxes with at most 12 sites.
 """
 import time
@@ -16,6 +19,7 @@ import numpy as np
 
 from . import probe_contraction as pc
 from .probe_cubic import COMPONENTS, Probe, error_estimate, generator_matrix, growth_rate, hopping
+from .probe_kernels import combine
 from .probe_rank3 import TripleProbe
 
 
@@ -161,13 +165,13 @@ class ClosureProbe(Probe):
     damping      A6. The part of Y that remains after its contraction with rho is subtracted, Y - C Y, is damped with this rate in MeV.
     """
 
-    def __init__(self, h, V, rho, pairs=None, A=None, consistent=False, cumulant=None, normalized=False, damping=0.0):
-        super().__init__(h, V, rho, 2, pairs)
+    def __init__(self, h, V, rho, pairs=None, A=None, consistent=False, cumulant=None, normalized=False, damping=0.0, **options):
+        super().__init__(h, V, rho, 2, pairs, **options)
         self.A, self.consistent, self.cumulant, self.damping = A, consistent, cumulant, damping
         self.lam = None if pairs is None else pc.pair_cumulant(pairs, rho)
         if consistent:
             N = self.N
-            self.unit = Probe(h, V, np.eye(N), 2)
+            self.unit = Probe(h, V, np.eye(N), 2, engine=self.engine)
             # S T y = (4 N - 4) y + t x 1 + 1 x t for the contraction t of y with the unit matrix, so that t follows from a linear equation for matrices
             M = np.zeros((N*N, N*N), complex)
             for i in range(N*N):
@@ -195,18 +199,25 @@ class ClosureProbe(Probe):
         t = (self.solve @ self.unit.one_from_two(S).ravel()).reshape(N, N)
         return (S - self._spread(t))/(COMPONENTS*N - 4)
 
-    def derivative(self, theta, Y):
-        dtheta, dY = super().derivative(theta, Y)
+    def derivative(self, theta, Y, out=None):
+        """The derivative of Probe with the additional terms, which do not contain the hopping. With the engine numba that of Y is written into out if this array is given."""
+        dtheta, dY = super().derivative(theta, Y, out)
         if self.consistent:
             trace = self.trace_part(self.unit.field_two(Y))
             a, b = replaced_spectator(trace, self.rho, self.lam)
-            dtheta, dY = dtheta - a, dY + (self.A - 2)*trace - b
+            dtheta = dtheta - a
+            dY += (self.A - 2)*trace - b
         if self.cumulant is not None:
             z = [pc.third_rank(self.V, Y), (self.sigma, (3,))]
             new = -pc.pairs(z, 4, self.lam, select=lambda ups, lows: (3 in ups) != (3 in lows))/self.norm
-            dtheta, dY = dtheta - pc.single([(new, (0, 1))], 2, self.rho), dY + pc.symmetric(new)
+            dtheta = dtheta - pc.single([(new, (0, 1))], 2, self.rho)
+            dY += pc.symmetric(new)
         if self.damping:
-            dtheta, dY = dtheta + self.damping*self.one_from_two(Y), dY - self.damping*Y
+            dtheta = dtheta + self.damping*self.one_from_two(Y)
+            if self.kernels is None:
+                dY -= self.damping*Y
+            else:
+                combine(dY, dY, -self.damping, Y)
         return dtheta, dY
 
     def crossed(self, Y, X):
@@ -220,11 +231,11 @@ class ClassProbe(Probe):
     The terms of i [V, Y] in which one nucleon of Y does not move are in this class and are evolved instead of being replaced. The interaction of the three nucleons and the hopping of the first one keep an operator in the
     class. The hopping of a nucleon at a fixed site gives terms of rank 3 outside the class, which are replaced by the rule C z - C^2 z/2 + Lambda z. The terms of rank 4 of i [V, Z] are replaced by
     C z - C^2 z/2 + Lambda z + C^3 z/6 - C Lambda z, where the term with the cumulant of three nucleons is omitted. The part of C z in the class is kept, and the rule for the rank 3 is applied to the remainder.
-    Without rho all replaced terms are deleted.
+    Without rho all replaced terms are deleted. The engine is that of the terms of Probe, and the direct form and single precision are not available.
     """
 
-    def __init__(self, h, V, rho=None, pairs=None):
-        super().__init__(h, V, rho, 2, pairs)
+    def __init__(self, h, V, rho=None, pairs=None, engine="auto"):
+        super().__init__(h, V, rho, 2, pairs, engine)
         self.lam = None if pairs is None else pc.pair_cumulant(pairs, rho)
         self.three = V[:, :, None, None] + V[:, None, :, None] - V.T[None, :, None, :] - V.T[None, None, :, :]             # [k, l, x, k']
         self.far = V[:, None, None, :, None] - V.T[None, None, None, :, :]                                                   # [k, l, x, y, k']
@@ -430,13 +441,14 @@ def three_body(case, s, density=False):
 WEIGHTS = {0.5: 8/3, 1.0: -2.0, 2.0: 1/3}        # extrapolation to no damping with a polynomial of degree 2
 
 
-def technique(case, s, name, dt, t_max, growth=True):
+def technique(case, s, name, dt, t_max, growth=True, options=None):
     """Dictionary from the name of each result of the technique to (times, connected correlator, estimate of its error, further columns).
 
     case is the Case of scripts/measure_truncation.py and s is its dictionary of the state. The options are corrected and divided of the docstring of the module, the arguments consistent, sign, inverse, and normalized of
     ClosureProbe, crossed (A5, the integral of ClosureProbe.crossed is added to the correlators), class (A4, ClassProbe), stationary (A7, the densities of stationary_densities in the field, for the form 2:pairs), orderN (higher_order), and damped (A6, with the rates 0.5, 1, and 2 times the largest growth rate without damping and the extrapolation to no
-    damping, which has the name of the technique).
+    damping, which has the name of the technique). The argument options is a dictionary with the arguments engine, picture, scheme, and dtype of Probe, of which the option class and the rank 3 accept only the engine.
     """
+    chosen = options or {}
     form, *options = name.split("+")
     rank, box, N = int(form[0]), case.box, case.box.N
     pairs = s["G"] if form == "2:pairs" else None
@@ -447,19 +459,19 @@ def technique(case, s, name, dt, t_max, growth=True):
         density, pairs, record = s["stationary"]
     closure = dict(consistent="consistent" in options, cumulant="sign" if "sign" in options else "inverse" if "inverse" in options else None, normalized="normalized" in options)
     if any(closure.values()) or "crossed" in options or "damped" in options:
-        make = lambda damping=0.0: ClosureProbe(box.h, box.V, density, pairs, case.A, damping=damping, **closure)
+        make = lambda damping=0.0: ClosureProbe(box.h, box.V, density, pairs, case.A, damping=damping, **closure, **chosen)
     elif "class" in options:
-        make = lambda: ClassProbe(box.h, box.V, density, pairs)
+        make = lambda: ClassProbe(box.h, box.V, density, pairs, **chosen)
         if "three" not in s:
             s["three"] = [case.X.class_expectation(s["psi"], v) for v in (s["chi"], case.X.act(case.X.one_body(case.J), s["psi"]))]
     elif rank == 3:
         # the forms 3:none, 3:field, 3:pairs (with lam), and 3:triples (with lam and lam3) of probe_rank3.py
         three_body(case, s, form == "3:triples")
         kind = ("none", "field", "pairs", "triples").index(form[2:])
-        make = lambda: TripleProbe(box.h, box.V, density if kind else None, s["G"] if kind > 1 else None, s["T"] if kind > 2 else None)
+        make = lambda: TripleProbe(box.h, box.V, density if kind else None, s["G"] if kind > 1 else None, s["T"] if kind > 2 else None, **chosen)
         growth = False
     else:
-        make = lambda: Probe(box.h, box.V, density, rank, pairs)
+        make = lambda: Probe(box.h, box.V, density, rank, pairs, **chosen)
     P = make()
     info = dict(coefficients=N*N + (N**4 if rank >= 2 else 0) + (N**4//2 if "class" in options else 0) + (N**6 if rank == 3 else 0))
     if "stationary" in options:

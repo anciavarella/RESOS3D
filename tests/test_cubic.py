@@ -341,21 +341,22 @@ def test_links_as_blocks(L):
         assert np.sum(np.abs(new[1])**2) == pytest.approx(np.sum(np.abs(x)**2), rel=1e-12)
 
 
-@pytest.mark.parametrize("links", ["hash", "block"])
-def test_threads(links):
+@pytest.mark.parametrize("links, field", [("hash", "separate"), ("block", "separate"), ("block", "transition"), ("block", "source")])
+def test_threads(links, field):
     """The operators, the record, and the correlator are identical with 1 and 4 threads."""
     p = lattice_params(4.0, 2)
     modes = next(iter(product_source(p, point_nucleons(4), False)))
-    X, Y = (SparseOperators(p, modes[::-1], 0.01, 3, "separate", 1e-4, 0.1, links=links, threads=n) for n in (1, 4))
+    X, Y = (SparseOperators(p, modes[::-1], 0.01, 3 if field == "separate" else 2, field, 1e-4, 0.1, links=links, threads=n) for n in (1, 4))
     assert SparseOperators(p, modes[::-1], 0.01).links == "block"
     for _ in range(4):
         X.step()
         Y.step()
         assert X.vacuum_element(modes) == Y.vacuum_element(modes)
-    assert np.array_equal(X.record, Y.record) and all(np.array_equal(a, b) for x, y in zip(X.ops, Y.ops) for a, b in zip(x, y))
+    assert X.fallbacks == Y.fallbacks and np.array_equal(X.record, Y.record) and all(np.array_equal(a, b) for x, y in zip(X.ops, Y.ops) for a, b in zip(x, y))
 
 
-def test_transition_field():
+@pytest.mark.parametrize("links", ["hash", "block"])
+def test_transition_field(links):
     """The densities for the fields transition and source, and the error of three nucleons at one site against the state with the same Trotter circuit."""
     p = lattice_params(4.0, 2)
     source = product_source(p, point_nucleons(3), False)
@@ -364,7 +365,7 @@ def test_transition_field():
     ref = propagate_state(B.compile(trotter_terms(p, 0.01)), B.vector(source), 10)[0][:, 0]
     errors = {}
     for field in ("separate", "transition", "source"):
-        X = SparseOperators(p, modes[::-1], 0.01, 2, field)
+        X = SparseOperators(p, modes[::-1], 0.01, 2, field, links=links)
         for _ in range(10):
             X.step()
         errors[field] = abs(x0**2*X.vacuum_element(modes) - ref[10])

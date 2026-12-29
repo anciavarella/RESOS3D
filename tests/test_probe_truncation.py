@@ -422,3 +422,84 @@ def test_higher_orders_of_the_corrected_correlator(nucleus):
     assert set(out) == {"2:pairs+order2", "2:pairs+order3"}
     for C in (x[1] for x in out.values()):
         assert C[0] == pytest.approx(w.sum()) and np.abs(C[:4] - exact[:4]).max() < 1e-5*w.sum()
+
+
+def difference(a, b):
+    return max(np.abs(x - y).max()/max(np.abs(x).max(), 1e-300) for x, y in zip(a, b))
+
+
+CLOSURES = [dict(consistent=True), dict(cumulant="sign"), dict(cumulant="inverse", normalized=True), dict(damping=0.7), dict(consistent=True, cumulant="sign", damping=0.7)]
+
+
+@pytest.mark.parametrize("terms", CLOSURES)
+def test_closure_with_the_kernels(nucleus, terms):
+    """The derivative with the additional terms for both engines and for the direct form, which contains the hopping, and the evolution."""
+    box, X, psi, rho, G = nucleus
+    N, rng = box.N, np.random.default_rng(0)
+    theta, Y = rng.normal(size=(N, N)) + 0j, symmetric(N, rng)
+    P, Q, R = (ClosureProbe(box.h, box.V, rho, G, 4, **terms, **x) for x in (dict(engine="numpy"), dict(engine="numba"), dict(engine="numba", picture="direct")))
+    a, out = P.derivative(theta, Y), np.full_like(Y, np.nan)
+    b = Q.derivative(theta, Y, out)
+    assert b[1] is out and difference(a, b) < 1e-12
+    assert np.abs(a[1] - Probe(box.h, box.V, rho, 2, G).derivative(theta, Y)[1]).max() > 1e-3
+    assert difference([x + y for x, y in zip(a, hopping(box.h, theta, Y))], R.derivative(theta, Y)) < 1e-12
+    q = box.probe((0.0, 0.79, 0.3))[0]
+    for x, y, z in zip(P.evolve(q, 0.0025, 8), Q.evolve(q, 0.0025, 8), R.evolve(q, 0.0025, 8)):
+        assert all(np.abs(c - d).max() < 1e-12 for c, d in zip(x, y)) and all(np.abs(c - d).max() < 1e-4 for c, d in zip(x, z))
+
+
+def test_class_with_the_kernels(nucleus):
+    """The derivative and the evolution of the operators with two nucleons at fixed sites for both engines."""
+    box, X, psi, rho, G = nucleus
+    N, rng = box.N, np.random.default_rng(0)
+    Z = rng.normal(size=(N,)*4) + 1j*rng.normal(size=(N,)*4)
+    o = rng.normal(size=(N, N)) + 0j, symmetric(N, rng), Z + Z.transpose(0, 2, 1, 3)
+    P, Q = (ClassProbe(box.h, box.V, rho, G, engine) for engine in ("numpy", "numba"))
+    assert Q.kernels is not None and difference(P.derivative(*o), Q.derivative(*o)) < 1e-12
+    for x, y in zip(P.evolve(box.probe((0.0, 0.79, 0.3))[0], 0.005, 6), Q.evolve(box.probe((0.0, 0.79, 0.3))[0], 0.005, 6)):
+        assert all(np.abs(c - d).max() < 1e-12 for c, d in zip(x, y))
+
+
+def test_damping_with_the_default_engine_on_27_sites():
+    """For 27 sites the kernels are the default, and the additional terms are contained in the evolution."""
+    box, rng = OpenBox((3, 3, 3), 2.0, (20.0, -15.654)), np.random.default_rng(1)
+    r = rng.normal(size=(27, 27))
+    rho, theta = r @ r.T/27**2, box.probe((0.0, 0.79, 0.3))[0]
+    P, Q, free = ClosureProbe(box.h, box.V, rho, damping=5.0), ClosureProbe(box.h, box.V, rho, damping=5.0, engine="numpy"), Probe(box.h, box.V, rho)
+    assert P.kernels is not None and Q.kernels is None
+    x, y, z = ([(a.copy(), b.copy()) for a, b in q.evolve(theta, 0.005, 3, 3)][-1] for q in (P, Q, free))
+    assert difference(x, y) < 1e-12 and np.abs(x[1] - z[1]).max() > 1e-3*np.abs(z[1]).max()
+
+
+def test_growth_rate_with_the_kernels(nucleus):
+    """The generator and the growth rate for both engines and for the direct form, and for the rank 1 with the arguments of the direct form."""
+    box, X, psi, rho, G = nucleus
+    probes = [Probe(box.h, box.V, rho, 2, G, **x) for x in (dict(engine="numpy"), dict(engine="numba"), dict(engine="numba", picture="direct"))]
+    M = [generator_matrix(P) for P in probes]
+    assert all(np.abs(m - M[0]).max() < 1e-11*np.abs(M[0]).max() for m in M[1:])
+    rates = [growth_rate(P, tau=0.05, power=1.0, dt=0.0025)[0] for P in probes]
+    assert rates[0] > 1 and rates[1] == pytest.approx(rates[0], rel=1e-9) and rates[2] == pytest.approx(rates[0], rel=1e-3)
+    single = Probe(box.h, box.V, rho, 2, G, dtype=np.complex64)
+    assert growth_rate(single, tau=0.05, power=1.0, dt=0.0025)[0] == pytest.approx(rates[0], rel=1e-3)
+    theta = box.probe((0.0, 0.79, 0.3))[0]
+    a, b = ([y[0] for y in Probe(box.h, box.V, rho, 1, **x).evolve(theta, 0.005, 10)] for x in (dict(), dict(picture="direct")))
+    assert np.array_equal(a, b)
+
+
+@pytest.mark.parametrize("name", ["2:pairs", "2:pairs+divided", "2:pairs+divided+corrected", "2:pairs+order2", "2:field+damped", "2:pairs+class", "3:pairs"])
+def test_techniques_for_both_engines(nucleus, name):
+    """The correlators and the estimates of the function technique do not depend on the engine."""
+    from types import SimpleNamespace
+    from rlm3d.probe_truncation import technique
+    box, X, psi, rho, G = nucleus
+    theta, right, J = box.probe((0.0, 0.79, 0.3))
+    chi = X.act(X.one_body(right), psi) - 4*np.sum(right*rho)*psi
+    found = []
+    for engine in ("numpy", "numba"):
+        case = SimpleNamespace(X=X, box=box, A=4, theta=theta, right=right, J=J)
+        s = dict(psi=psi, rho=rho, G=G, values=[X.expectation(psi, chi), X.expectation(psi, X.act(X.one_body(J), psi))], chi=chi, mean=4*np.sum(right*rho), energy=float(np.sum(psi*X.apply(psi))))
+        found.append(technique(case, s, name, 0.005, 0.05, growth=False, options=dict(engine=engine)))
+    a, b = found
+    assert a.keys() == b.keys() and a
+    for k in a:
+        assert np.abs(a[k][1] - b[k][1]).max() < 1e-9*abs(a[k][1][0]) and np.abs(a[k][2] - b[k][2]).max() < 1e-9*abs(a[k][1][0])
