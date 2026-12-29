@@ -164,7 +164,12 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
 
 ## Inelastic scattering of two deuterons (DD_SCATTERING_PLAN.md, 2026-12-29)
 
-The parts of the first script are not written yet, and each of them ends with an error.
-
-- `python scripts/measure_dd_inelastic.py PART A_FM L [S] [options]` with `tune`, `exact`, `window`, `truncate`, `amplitudes`, and `summary` computes the inelastic amplitudes of two deuterons with `S = 2` or 0 from the exact evolution and from all truncations of the weight (`--help` lists the options and the files).
+- `python scripts/measure_dd_inelastic.py PART A_FM L [S] [options]` computes the inelastic amplitudes of two deuterons with `S = 2` or 0 (`--help` lists the options and the files). The parts are run in the following order.
+  - `exact A_FM L S [--shells N] [--t-max T] [--single]` saves the recursions of all channels. It takes less than 2 minutes for `L <= 4`, several minutes for `L = 5`, and up to an hour for `L = 6` with 4 cores. `--single` is used for `L = 6`, and for `S = 0` also for `L = 5`.
+  - `tune A_FM L` appends the couplings, the energies of the clusters, and the kinetic mass of the triton to the table of the couplings.
+  - `window A_FM L S` applies RESOS and the packets to the exact correlators (seconds).
+  - `truncate A_FM L S --source SOURCE [--truncations NAME ...] [--dt DT] [--t-max T] [--delta DELTA] [--seconds S] [--every N]` saves the correlators of the truncations and appends their errors. The steps are `dt` = 0.01, 0.005, and 0.0025 MeV^-1 for `a` = 4, 3, and 2 fm. The name `circuit` is the exact
+    evolution with the same Trotter circuit (`L <= 3`). A run that exceeds `--seconds` is saved up to its last complete step.
+  - `amplitudes A_FM L S` applies both estimators to all of these files, and `summary` determines the smallest `epsilon` and the largest time with an error below 20 percent.
+- `python scripts/plot_dd_inelastic.py [A_FM] [L]` draws the figures of `writeup/dd_inelastic_note.tex` and does not overwrite an existing file.
 - `PYTHONPATH=. python reports/dd_inelastic/triton_check.py`, `packet_check.py`, and `free_packet_check.py` in the same folder repeat the checks of the formulas of the plan (less than two minutes in total). Their output is in the files `.txt`.

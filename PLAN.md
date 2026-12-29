@@ -185,10 +185,13 @@ rlm3d/
   probe_truncation.py  proposed changes of the truncation of the probe: divided evolution, terms added to the derivative, operators of rank 3 with two nucleons at fixed sites, stationary densities (2026-12-27)
   pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
   dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
-  dd_channels.py  channels of two deuterons with S = 2 and 0, couplings, triton (interface, 2026-12-29)
-  dd_exact.py     exact evolution of four nucleons for these channels (interface, 2026-12-29)
-  dd_truncated.py  names of all truncations and their correlators for two deuterons (interface, 2026-12-29)
-  dd_amplitudes.py  inelastic amplitudes with RESOS and with packets (interface, 2026-12-29)
+  dd_channels.py  channels of two deuterons with S = 2 and 0: couplings, triton, states, local pairs, dispersion (2026-12-29)
+  dd_exact.py     exact evolution of four nucleons for these channels, with the overlaps with all states of the breakup (2026-12-29)
+  dd_amplitudes.py  inelastic amplitudes with RESOS and with packets (2026-12-29)
+  dd_window.py    both estimators for stored correlators, for the tables of scripts/measure_dd_inelastic.py (2026-12-29)
+  dd_truncated.py  names of all truncations and their correlators for two deuterons (2026-12-29)
+  dd_product.py   bra of four separate operators for all final states at the same time (2026-12-29)
+  pair_sparse.py  pair operators with all components of the spin in the sparse form of separate_sparse.py (2026-12-29)
 tests/            pytest, one file per module or study (test_probe_kernels.py for probe_kernels.py, and the forms of the links and the threads in test_cubic.py)
 scripts/          one script per scan or figure, with the commands in scripts/README.md
 writeup/          notes in LaTeX
