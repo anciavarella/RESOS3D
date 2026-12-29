@@ -3,6 +3,7 @@
     python scripts/measure_projection.py run NX NY NZ A [--sets SET ...] [--states STATE ...] [--cache DIR]
     python scripts/measure_projection.py noise NX NY NZ A [--sets SET ...] [--states STATE ...] [--samples N ...] [--seeds N] [--cache DIR]
     python scripts/measure_projection.py helium A_FM L --q QX QY QZ [--sets SET ...] [--states STATE ...]
+    python scripts/measure_projection.py limit NX NY NZ A [--states STATE ...] [--cache DIR]
     python scripts/measure_projection.py criteria [--eps EPS]
     python scripts/measure_projection.py summary
 
@@ -21,6 +22,9 @@ gap             smallest eigenvalue of S that is kept and largest one that is re
 growth          largest rate of a mode that increases, in MeV
 largest         largest frequency in MeV
 step            seconds for one step of the Runge-Kutta method
+
+The part limit gives the error for a complete set of operators (set all), i.e. for the exact evolution of Theta^dag |Psi> with H - E for the given state, from a Lanczos recursion. It is caused by the state alone. With helium the same row is
+written for the sets if --limit is given. error is then the error at infinite time.
 
 The part noise draws positions from the guiding density psi^2/2 + sum_i b_i^2/(2 sum_i |b_i|^2) and appends the errors for the matrices from the samples to data/explore_closure_noise.csv. The energy of the state is taken from the same samples.
 Every operator is multiplied by S_ii^(-1/2) before the cutoff of S is applied. rule is fixed:X for the relative cutoff X, or noise:X, for which an eigenvalue is kept if it is larger than X times its statistical error from 10 parts of the
@@ -152,6 +156,29 @@ def run(args):
                         report(row, "independent", "growth", *ORDER[2:])
 
 
+def limit_rows(e, w, y, v):
+    """The errors at infinite time of the response with the energies y and the strengths v."""
+    for eps in AVERAGES:
+        S = averaged_response(e, w, W, eps)
+        error = show(np.abs(averaged_response(y, v, W, eps) - S).max()/S.max())
+        yield dict.fromkeys(ORDER, "") | dict(eps=eps, strength=show(v.sum()/w.sum()), error=error, error_inf=error)
+
+
+def limit(args):
+    out = ResultsFile(FILE, ["box", "A", "g_0", "g_1", "q", "dt", "set", "generator", "state", "eps"])
+    base = base_row(args)
+    case = Case(args.shape, args.A, args.a, args.g, args.q, args.cache)
+    for state in args.states:
+        start, s = time.time(), case.state(state)
+        y, v = case.X.response(s["chi"])
+        for r in limit_rows(case.e, case.w, y - s["energy"], v):
+            row = base | dict(set="all", generator="hamiltonian", state=state) | {k: r[k] for k in ["eps", *ORDER]} | dict(E=round(case.E, 3), E_state=round(s["energy"], 3), overlap=round(s["overlap"], 4), growth=0.0, largest="", coefficients="",
+                                                                                                          independent="", states=len(case.X.symmetric_part()[0]) - 1, cut="", gap="", step="", seconds=round(time.time() - start, 1))
+            if not out.has(row):
+                out.append(row)
+                report(row, "strength", "error")
+
+
 def sampled_matrices(V, images, weights, use):
     """The dictionary of the averages over the samples with the weights for every configuration, without normalization."""
     n = len(use)
@@ -246,17 +273,28 @@ def noise(args):
 def helium(args):
     from measure_response import nucleus
     from rlm3d.alpha_cubic import jastrow_state
-    from rlm3d.projected_alpha import MomentumVectors
+    from rlm3d.projected_alpha import MomentumVectors, symmetric_states
     out = ResultsFile(HELIUM, ["a", "L", "q", "dt", "set", "generator", "state", "eps"])
     base = dict(a=args.a, L=args.L, q="".join(map(str, args.q)), dt=args.dt)
-    if all(out.has(base | dict(set=n, generator=g, state=s, eps=AVERAGES[-1])) for n in args.sets for g in args.generators for s in args.states):
+    if not args.limit and all(out.has(base | dict(set=n, generator=g, state=s, eps=AVERAGES[-1])) for n in args.sets for g in args.generators for s in args.states):
         return
     X, E, f, e, w = nucleus(args)
+    if args.limit:
+        E_state, psi, _, _ = jastrow_state(X)
+        y, v = X.response(psi, args.q)
+        for r in limit_rows(e, w, y - E_state, v):
+            row = base | dict(set="all", generator="hamiltonian", state="product") | {k: r[k] for k in ["eps", *ORDER]} | dict(E=round(E, 3), E_state=round(E_state, 3), overlap=round(float(np.sum(f*psi)), 4), growth=0.0, largest="", coefficients="",
+                                                                                                          independent="", states=symmetric_states(args.L, args.q), cut="", gap="", step="", seconds="")
+            if not out.has(row):
+                out.append(row)
+                report(row, "strength", "error")
+        return
     t = args.dt*np.arange(round(args.t_max/args.dt) + 1)
     for state in args.states:
         begin, E_state, psi = time.time(), E, f
         if state == "product":
             E_state, psi, _, _ = jastrow_state(X)
+        V = m = P = None                                                    # the arrays of the previous state are removed first
         V = MomentumVectors(X, psi, args.q, max(args.sets, key=SETS.index))
         m = V.matrices("commutator" in args.generators)
         build, first = time.time() - begin, {g: {} for g in args.generators}
@@ -319,7 +357,7 @@ def summary(args):
             keys = ["box", "A"] if file == FILE else ["q"]
             table = {}
             for r in rows:
-                table.setdefault((*(r[k] for k in keys), r["state"], r["set"], r["generator"], r["independent"], r["states"], r["growth"]), []).append(f"{100*float(r['error']):.1f} ({100*float(r['change']):.1f}, {100*float(r['estimate'] or 'nan'):.0f})")
+                table.setdefault((*(r[k] for k in keys), r["state"], r["set"], r["generator"], r["independent"], r["states"], r["growth"]), []).append(f"{100*float(r['error']):.1f} ({100*float(r['change'] or 'nan'):.1f}, {100*float(r['estimate'] or 'nan'):.0f})")
             print(*keys, "state set generator independent states growth: error (change, estimate) in percent at 5, 10, and 20 MeV")
             for k, v in table.items():
                 print(*k, ":", ", ".join(v))
@@ -328,7 +366,7 @@ def summary(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
-    for name in ("run", "noise"):
+    for name in ("run", "limit", "noise"):
         p = sub.add_parser(name)
         p.add_argument("shape", type=int, nargs=3)
         p.add_argument("A", type=int)
@@ -350,7 +388,8 @@ if __name__ == "__main__":
     p.add_argument("--states", nargs="+", default=["exact", "product"])
     p.add_argument("--generators", nargs="+", default=list(GENERATORS))
     p.add_argument("--workers", type=int, default=2)
-    for name in ("run", "noise", "helium"):
+    p.add_argument("--limit", action="store_true")
+    for name in ("run", "limit", "noise", "helium"):
         p = sub.choices[name]
         p.add_argument("--sets", nargs="+", default=["P1"], choices=SETS)
         p.add_argument("--dt", type=float, default=0.005)
@@ -359,4 +398,4 @@ if __name__ == "__main__":
     sub.add_parser("criteria").add_argument("--eps", type=int, default=10)
     sub.add_parser("summary")
     args = ap.parse_args()
-    dict(run=run, noise=noise, helium=helium, criteria=criteria, summary=summary)[args.part](args)
+    dict(run=run, limit=limit, noise=noise, helium=helium, criteria=criteria, summary=summary)[args.part](args)
