@@ -72,6 +72,7 @@ The following work was not done as a numbered stage. Each item has its own secti
   (section "Speed and memory of the engines on the cubic lattice").
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
+- Closures with the metric of the nucleus (`CLOSURE_PLAN.md`, 2026-12-29). Planned for a cloud session on the branch `metric-projection-closure` (section "Closures with the metric of the nucleus").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -3927,6 +3928,11 @@ The time of a step with the field decreases by a factor of 5 to 9. With `lambda`
 
 **Rows of the damping that are not reproduced.** The rows of `2:pairs+damped` are not reproduced by the present code, and the code of the branch before the merge gives the same values as the present one. The damping is proportional to the growth rate. The recorded rows contain the rate from the Arnoldi vectors (5.96 and 4.73 MeV for 4 and 8 nucleons on 8 sites),
 and the present code uses the estimate from the norm of a random operator (5.09 and 4.11 MeV). For the damping with twice the rate the error at 10 MeV is 7.5 in place of 8.0 percent for 4 nucleons and 24.6 in place of 25.1 percent for 8 nucleons. The recorded rows are kept.
+
+## Closures with the metric of the nucleus (planned on 2026-12-29)
+
+Anthony decided on 2026-12-29 that the projection with the metric of the nucleus is tested as a truncated evolution of the operator. This replaces the decision of 2026-12-27, which set it aside for another project. The directions are in `CLOSURE_PLAN.md`, and the work is done in a cloud session on the branch `metric-projection-closure`.
+The projection is completed first (small boxes, noise of sampled positions, and helium-4 at `L = 4`). Sampled spectators, a generator of the rank 2 that is Hermitian in the metric, and a rank 3 without its own interaction follow only if time remains. No result has been obtained in the package. `CLOSURE_PLAN.md` contains a preliminary check of the equations that was made outside the repository.
 
 ## After the milestone (not planned in detail)
 

@@ -297,6 +297,7 @@ These points follow from the goals above and constrain any implementation. The i
 - Engines on the cubic lattice (2026-12-27, `PLAN.md`, "Speed and memory of the engines on the cubic lattice"). The evolution of the probe uses the Numba kernels (`rlm3d/probe_kernels.py`) for 27 or more sites, and the separate operators use the block form of the
   links, for which `floor` applies to the summed coefficient. The hopping in the kernel (`picture="direct"`) is an option, since its step is limited to about 0.012 MeV^-1 at `a = 2 fm`. `complex64` is an option and is used for results at `L >= 5` only after its accuracy is measured at this size.
   The truncation techniques (`rlm3d/probe_truncation.py`) use the same kernels, and the rank 3 (`rlm3d/probe_rank3.py`) has its own kernels, which are the default for 8 or more sites (2026-12-29, `PLAN.md`, "Truncation techniques with the fast engines"). The terms with `lambda` in the rank 3 use the general contractions and require most of its time.
+- Projection with the metric of the nucleus (Anthony, 2026-12-29, `CLOSURE_PLAN.md`). It is tested as a method of this project in the form of a truncated evolution of the operator, which replaces the decision of 2026-12-27 that set it aside. The tests are planned and not completed. Three other closures follow only if time remains.
 
 ## Open decisions
 
@@ -328,5 +329,5 @@ Each of these is settled with Anthony before work that depends on it is started,
 - Next step of the project. All items of the plan of improvements and the decisions D1 to D4 are done or ended (`PLAN.md`, "Decisions of 2026-12-25" and the sections after it), and the tests of the response that Anthony asked for are completed (2026-12-27). The next step is open.
   Proposals for the mean field truncation on the cubic lattice are ranked in `PLAN.md`, "Proposals for the mean field truncation on the cubic lattice". Those for speed and memory and those for the accuracy that keep the evolution in time are implemented and merged into `main`.
   The proposals for speed and memory are implemented and merged into `main` (`PLAN.md`, "Speed and memory of the engines on the cubic lattice").
-  The proposals for the accuracy were tested following `TRUNCATION_PLAN.md` (completed on 2026-12-28, with the result in the item above), and the projection is not implemented and is set aside for another project (Anthony, 2026-12-27).
+  The proposals for the accuracy were tested following `TRUNCATION_PLAN.md` (completed on 2026-12-28, with the result in the item above), and the projection, which was set aside on 2026-12-27, is tested following `CLOSURE_PLAN.md` (Anthony, 2026-12-29).
   The transition field for the separate operators increases the time by a factor of 1.4 to 1.9 for nucleons at one site and does not change the conclusion on them.
