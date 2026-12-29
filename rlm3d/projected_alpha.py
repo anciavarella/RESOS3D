@@ -97,15 +97,21 @@ class MomentumVectors:
             out[:, j] = self.X.apply(full, self.kinetic).reshape(-1)[np.ravel_multi_index(self.sites, (self.N,)*3)]*self.root - self.energy*v[:, j]
         return out
 
-    def matrices(self, commutator=True):
-        """S and the two forms of K for all operators."""
-        dagger = self.B.conj().T
-        S, H = dagger @ self.B, self.image(self.B)
-        K = dagger @ H
+    def matrices(self, commutator=True, chunk=256):
+        """S and the two forms of K for all operators. The images (H - E)|b_j> are formed in blocks and are not stored."""
+        B, M = self.B, len(self.ops)
+        S, K = np.zeros((M, M), complex), np.zeros((M, M), complex)
+        overlap = lambda v: (v.conj().T @ B).conj().T                       # <b_i|v> without a copy of B
+        for lo in range(0, M, chunk):
+            use = slice(lo, min(lo + chunk, M))
+            S[:, use], K[:, use] = overlap(B[:, use]), overlap(self.image(B[:, use]))
         out = dict(S=(S + S.conj().T)/2, hamiltonian=(K + K.conj().T)/2, asymmetry=np.abs(K - K.conj().T).max()/np.abs(K).max())
         if commutator:
-            del H
-            out["commutator"] = K - dagger @ self.vectors(self.defect)
+            D = self.vectors(self.defect)
+            for lo in range(0, M, chunk):
+                use = slice(lo, min(lo + chunk, M))
+                K[:, use] -= overlap(D[:, use])
+            out["commutator"] = K
         return out
 
     def residual(self, probe, thetas, use):
