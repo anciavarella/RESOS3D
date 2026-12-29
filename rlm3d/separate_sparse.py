@@ -8,6 +8,7 @@ nucleon in each cluster and the fields "vacuum" and "separate", and the evolutio
   the products above R is integrated with the fourth order Runge-Kutta method for the time dt, so that the error of the step is of second order.
 - A product z of rank R + 1 is replaced by exp(-C) P_R exp(C) z, where C contracts one pair of c^dag and c with the density. This is the sum over all sets of n >= 1 contracted pairs with the factor (-1)^(n+1).
   The density is that of the preceding operators at the same time.
+- The three-body coupling also creates products of rank R + 2. Their contractions have the factor (-1)^n (n - 1) for n >= 2, and they are deleted for the field "vacuum" (2026-12-29). Before this date they were dropped for all fields.
 
 Products with a coefficient below delta are deleted at the end of every step, and contributions
 below floor times delta are not added within a step. For delta = 0 both are switched off.
@@ -253,8 +254,8 @@ def _links_block(keys, x, partner, c, s, floor, bits):
 
 
 @njit(cache=True, nogil=True)
-def _contract(tab, val, n, K, nk, M, nm, x, rho, floor, bits, K2, M2, work, use):
-    """Add sum_{n >= 1} (-1)^(n+1) times all sets of n contracted pairs of the product x c^dag_K c_M."""
+def _contract(tab, val, n, K, nk, M, nm, x, rho, floor, bits, K2, M2, work, use, second=False):
+    """Add sum_{n >= 1} (-1)^(n+1) times all sets of n contracted pairs of the product x c^dag_K c_M. With second the product has the rank R + 2, and the factor is (-1)^n (n - 1)."""
     # the pair of each c^dag is stored in work, and nm denotes a c^dag without a contraction
     level = 0
     value = np.zeros(nk + 1, np.complex128)
@@ -269,7 +270,7 @@ def _contract(tab, val, n, K, nk, M, nm, x, rho, floor, bits, K2, M2, work, use)
             pairs = 0
             for i in range(nk):
                 pairs += work[i] < nm
-            if pairs:
+            if pairs > second:
                 a, b = 0, 0
                 for i in range(nk):
                     if work[i] == nm:
@@ -279,7 +280,7 @@ def _contract(tab, val, n, K, nk, M, nm, x, rho, floor, bits, K2, M2, work, use)
                     if not use[j]:
                         M2[b] = M[j]
                         b += 1
-                tab, val, n = _add(tab, val, n, _encode(K2, a, M2, b, bits), value[level])
+                tab, val, n = _add(tab, val, n, _encode(K2, a, M2, b, bits), -(pairs - 1)*value[level] if second else value[level])
             level -= 1
             continue
         if held[level]:
@@ -386,8 +387,10 @@ def _exact_interaction(keys, x, start, pattern, coef, rank, floor, bits):
 
 
 @njit(cache=True, nogil=True)
-def _derivative(keys, x, start, pattern, coef, rank, field, rho, floor, bits):
-    """The derivative from the interaction. Products of rank + 1 are replaced by their contractions if field is True and deleted otherwise."""
+def _derivative(keys, x, start, pattern, coef, rank, field, rho, floor, bits, top, lost, skip=-1):
+    """The derivative from the interaction at all sites except for the site skip. Products of rank + 1 and, for the three-body coupling, of rank + 2 are replaced by their contractions if field is True and deleted otherwise.
+
+    Products above the rank top give zero on the preceding nucleons. lost contains the number and the weight of the deleted products of rank + 1 and of rank + 2 up to top."""
     tab, val = _new(len(keys))
     n = 0
     K, M, K2, M2 = np.zeros(20, np.int64), np.zeros(20, np.int64), np.zeros(20, np.int64), np.zeros(20, np.int64)
@@ -397,6 +400,8 @@ def _derivative(keys, x, start, pattern, coef, rank, field, rho, floor, bits):
         n_s, r = _sites(keys[e], bits, K, M, site, pat)
         x0 = x[e]*_order(pat, n_s)
         for i in range(n_s):
+            if site[i] == skip:
+                continue
             p = pat[i]
             for t in range(start[p], start[p + 1]):
                 y = x0*coef[t]
@@ -407,8 +412,12 @@ def _derivative(keys, x, start, pattern, coef, rank, field, rho, floor, bits):
                 nk, nm = _modes(site, pat, n_s, K, M)
                 if nm <= rank:
                     tab, val, n = _add(tab, val, n, _encode(K, nk, M, nm, bits), y)
-                elif field and nm == rank + 1:
-                    tab, val, n = _contract(tab, val, n, K, nk, M, nm, y, rho, floor, bits, K2, M2, work, use)
+                elif nm <= top:
+                    if field:
+                        tab, val, n = _contract(tab, val, n, K, nk, M, nm, y, rho, floor, bits, K2, M2, work, use, nm == rank + 2)
+                    else:
+                        lost[2*(nm - rank - 1)] += 1
+                        lost[2*(nm - rank - 1) + 1] += y.real**2 + y.imag**2
             pat[i] = p
     return tab, val, n
 
@@ -564,6 +573,7 @@ class SparseOperators:
         self.angle = p.hopping*dt/2
         self.ops = [(np.array([(1 << self.bits) | m], np.int64), np.ones(1, complex)) for m in self.modes]
         self.steps, self.record = 0, np.zeros(2)
+        self.lost = np.zeros((len(self.modes), 4))          # products of rank R + 1 and R + 2 that are deleted without a field: number and weight in all derivatives
 
     def _partners(self):
         L, out = self.p.L, []
@@ -620,7 +630,7 @@ class SparseOperators:
         def one(j):
             if self.exact[j]:
                 return None
-            return self._list(_derivative(*ops[j], *self.generator, self.ranks[j], self.use_field[j], densities[j], self.floor/self.dt, self.bits))
+            return self._list(_derivative(*ops[j], *self.generator, self.ranks[j], self.use_field[j], densities[j], self.floor/self.dt, self.bits, j + 1, self.lost[j]))
         return self._map(one, range(len(ops)))
 
     def _density(self, rho, orbitals):

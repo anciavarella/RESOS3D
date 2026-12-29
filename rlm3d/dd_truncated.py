@@ -15,9 +15,9 @@ products of the form +half require no further evolution.
 majorana    one job for each source. The replacements after every rotation (prop_mean_field.py) are read with the final states only, and the form +half is not available
 separate    local pairs: one job for each product of four c. deuteron: one job for each set of positions that is not related to another one by the translations, the symmetries of the cube, the exchange of equal nucleons, and for S = 0 the flips
             of all spins and of all isospins. The sets with the smallest weights are omitted up to OMITTED of the norm of every source. The order of the operators is n(4) p(2) n(3) p(1) from the left for the nucleons of dd_exact.py
-pair        one job for each distance R of the pairs, for D(0)(t) D(R)(t) or P(0)(t) P(R)(t) with one pair at one site. The sum over R with the function cos(P R) gives the shells
+pair        one job for each distance R of the pairs, for D(0)(t) D(R)(t) or P(0)(t) P(R)(t) with one pair at one site. The sum over R with the function cos(P R) gives the shells. For S = 2 the dense form of pair_cubic.py is used, which is continuous in time and has no cutoff, and for S = 0 the sparse form of pair_sparse.py with the Trotter circuit and the cutoff delta
 
-If the time max_seconds is exceeded, the correlators are complete up to the last time that all jobs have reached.
+If the time max_seconds is exceeded, the correlators are complete up to the last time that all jobs have reached. If one of the jobs does not complete one stored step, the evolution ends without a correlator.
 """
 import itertools
 import time
@@ -26,11 +26,12 @@ from dataclasses import dataclass
 import numpy as np
 from numba import njit
 
-from .cubic import trotter_step
+from .cubic import N_DOWN, N_UP, P_DOWN, P_UP, trotter_step
 from .dd_channels import COMPONENTS, Shell, channel_state, cube, differences, local_pairs, momentum_orbits, product_state, shells
 from .dd_exact import FourNucleons
 from .dd_product import antisymmetric, product_bra
 from .pair_cubic import PairField, TwoDeuterons
+from .pair_sparse import SparsePair, pair_product, spin_zero
 from .prop_cubic import CubicPropagation, _reduce
 from .prop_dict import compile_step
 from .prop_mean_field import propagate as propagate_replaced
@@ -41,7 +42,7 @@ SOURCES = ("local", "deuteron")
 SEPARATE_FIELDS = ("vacuum", "separate", "source", "transition")
 PAIR_FIELDS = ("none", "second", "both")
 RULES = ("mean", "first", "rotated", "merge")
-OMITTED, MIN_SETS = 1e-3, 100         # all sets of positions are used if their number is not larger than MIN_SETS
+OMITTED, MIN_SETS = 1e-3, 150         # all sets of positions are used if their number is not larger than MIN_SETS
 MAX_ROWS = 20_000_000       # stored monomials or products of one evolution
 
 
@@ -195,7 +196,7 @@ def position_sets(p, S, states, omitted=OMITTED):
             left.append(square[:, k]/total)
     left = np.array(left)
     order = np.argsort(left.max(axis=1), kind="stable")
-    drop = (np.cumsum(left[order], axis=0).max(axis=1) <= omitted) & (len(jobs) > MIN_SETS)
+    drop = (np.cumsum(left[order], axis=0).max(axis=1) <= (omitted if len(jobs) > MIN_SETS else 1e-20))      # the sets with the weight zero are never used
     return [jobs[i] for i in order[~drop][::-1]], float(left[order[drop]].sum(axis=0).max()) if drop.any() else 0.0
 
 
@@ -240,7 +241,10 @@ class Evolution:
                 run(emit, clock)
             except PropagationStopped as stop:
                 self.stopped = f"{type(stop).__name__}: {stop}"
-                self.done = min(self.done, max(self.last, 0))
+                self.done = min(self.done, self.last)
+                if self.done <= 0:                      # no complete step is possible for the sum of the jobs
+                    self.done = -1
+                    break
         self.states = self.states[:self.done + 1]
         self.record["seconds"] = time.perf_counter() - start
         self.record["steps"] = self.done*every
@@ -267,8 +271,6 @@ class Evolution:
 
     def _separate(self, source, initial, omitted):
         p, t = self.p, self.name
-        if p.d_3:
-            raise NotImplementedError("separate_sparse.py drops the terms of rank R + 2 from the three-body coupling")
 
         def job(nucleons):
             def run(emit, clock):
@@ -322,8 +324,6 @@ class Evolution:
         return [(job(_source_state(p, S, source, x)), unit[i]) for i, x in enumerate(initial)]
 
     def _pair(self, source, initial, omitted):
-        if self.S != 2:
-            raise NotImplementedError("the pair operators for S = 0")
         p, t = self.p, self.name
         D = (LocalPairs if source == "local" else TwoDeuterons)(p)
         N = p.n_sites
@@ -364,6 +364,38 @@ class Evolution:
                         rho[n] = d[2]
                 self._count(0, 0, N**4 if t.size == 3 else N**2)
             return run
+        def average(x):
+            """The density of a pair with the coefficients x, averaged over the component of its spin."""
+            r, rho = x @ x.conj().T/(2*np.sum(np.abs(x)**2)), np.zeros((p.n_modes,)*2, complex)
+            for c in range(4):
+                rho[c::4, c::4] = r
+            return rho
+
+        def job_spin_zero(R):
+            """3^(1/2) D_(-1)(0) D_1(R) for S = 0, with the operators of pair_sparse.py."""
+            def run(emit, clock):
+                first, second = (lambda u: D.bra((0, 0, 0), u)), (lambda u: D.bra(R, u))
+                up, down = (P_UP, N_UP), (P_DOWN, N_DOWN)
+                B = SparsePair(p, second(0.0), up, self.dt, t.size, self.delta, max_terms=MAX_ROWS)
+                A = SparsePair(p, first(0.0), down, self.dt, t.size, self.delta, max_terms=MAX_ROWS) if t.field == "both" else None
+                for k in range(self.n_steps + 1):
+                    if k % self.every == 0:
+                        a = first(k*self.dt) if A is None else A.bra()
+                        emit(k//self.every, spin_zero(np.sqrt(3)*pair_product(a, down, B, 0, p.L), p.L))
+                    if k == self.n_steps:
+                        break
+                    clock.check()
+                    center = (k + 0.5)*self.dt
+                    B.step(None if t.field == "none" else average(first(center)))
+                    if A is not None:
+                        A.step(average(second(center)))
+                    self._count(0, 0, len(B.op[0]))
+                for X in (A, B):
+                    if X is not None:
+                        self._count(*X.record, 0)
+            return run
+        if self.S == 0:
+            job = job_spin_zero
         if source == "local":
             unit = np.eye(len(initial))
             return [(job(tuple(R)), unit[i]) for i, R in enumerate(initial)]
@@ -449,9 +481,9 @@ def correlators(p, S, truncation, source, final, initial, dt, n_steps, delta=0.0
                 V, stopped = G.states, stopped or G.stopped
                 record = {k: max(record[k], G.record[k]) if k in ("peak", "omitted") else min(record[k], G.record[k]) if k == "steps" else record[k] + G.record[k] for k in record}
             n = min(len(U), len(V))
-            C = np.array([np.stack([_symmetrized(p, y) for y in v]).reshape(len(final), -1) @ u.reshape(len(initial), -1).T for u, v in zip(U[:n], V[:n])])
+            C = np.array([np.stack([_symmetrized(p, y) for y in v]).reshape(len(final), -1) @ u.reshape(len(initial), -1).T for u, v in zip(U[:n], V[:n])]).reshape(n, len(final), len(initial))
         else:
-            C = np.array([F @ u.reshape(len(initial), -1).T for u in U])
+            C = np.array([F @ u.reshape(len(initial), -1).T for u in U]).reshape(len(U), len(final), len(initial))
     if stopped is not None:
         stop = PropagationStopped(stopped)
         stop.out, stop.record = C, record

@@ -50,12 +50,22 @@ class Shell:
 
 @lru_cache(maxsize=None)
 def scattering_params(a, L, S):
-    """CubicParams with the deuteron at -2.2246 MeV on the infinite lattice, and for S = 0 with D fitted to the triton at -8.48 MeV in the box (tune_three_body)."""
+    """CubicParams with the deuteron at -2.2246 MeV on the infinite lattice, and for S = 0 with D fitted to the triton at -8.48 MeV in the box (tune_three_body).
+
+    In the smallest boxes (L = 2 for a = 2 and 3 fm, and L = 3 for a = 2 fm) the triton has a lower energy for every D, since the box increases the binding. D of the next larger box is used there."""
     if S not in SPIN_COUPLING:
         raise ValueError("S has to be 0 or 2")
     a_t = coupling_for_binding(a, -E_DEUTERON)
     p = lattice_params(a, L, a_3s1=a_t)
-    return p if S == 2 else lattice_params(a, L, a_3s1=a_t, d_3=tune_three_body(p))
+    if S == 2:
+        return p
+    try:
+        d = tune_three_body(p)
+    except ValueError:
+        if L > 4:
+            raise
+        d = scattering_params(a, L + 1, 0).d_3
+    return lattice_params(a, L, a_3s1=a_t, d_3=d)
 
 
 # Symmetries of the box

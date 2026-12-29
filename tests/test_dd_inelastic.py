@@ -1,7 +1,4 @@
-"""Inelastic scattering of two deuterons on the cubic lattice (DD_SCATTERING_PLAN.md).
-
-The tests with the mark todo are the specification of functions that are not written. The mark is strict, so that it has to be removed when the function is written.
-"""
+"""Inelastic scattering of two deuterons on the cubic lattice (DD_SCATTERING_PLAN.md)."""
 import itertools
 import subprocess
 import sys
@@ -11,17 +8,18 @@ import numpy as np
 import pytest
 from scipy.sparse.linalg import expm_multiply
 
-from rlm3d.cubic import N_DOWN, N_UP, P_DOWN, P_UP, CubicParams, lattice_params, point_nucleons, product_source
+from rlm3d.cubic import N_DOWN, N_UP, P_DOWN, P_UP, CubicParams, hamiltonian_terms, lattice_params, point_nucleons, product_source
 from rlm3d.dd_amplitudes import Packet, amplitude, channel_probability, image_time, inclusive_breakup, on_shell, packet_s_matrix, packet_weights, s_matrix, spectral_amplitude
 from rlm3d.dd_channels import CHANNELS, SPIN_COUPLING, breakup_energies, channel_state, density_of_states, local_pairs, local_state, scattering_params, shells, triton_state, tune_three_body
 from rlm3d.dd_cubic import DeuteronPair, PairAmplitude, deuteron_energy
 from rlm3d.dd_exact import FourNucleons, Overlaps
 from rlm3d.dd_product import product_bra
-from rlm3d.dd_truncated import HALF, TRUNCATIONS, correlators, parse
+from rlm3d.dd_truncated import HALF, TRUNCATIONS, LocalPairs, correlators, parse
+from rlm3d.pair_sparse import SparsePair, pair_product, spin_zero
 from rlm3d.prop_cubic import CubicPropagation
+from rlm3d.separate_field import SparseSectors, evolve
 from rlm3d.separate_sparse import SparseOperators
 
-todo = pytest.mark.xfail(raises=NotImplementedError, strict=True)
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -205,8 +203,7 @@ def test_correlators_are_symmetric():
 # Truncations
 
 @pytest.mark.parametrize("source", ["local", "deuteron"])
-@pytest.mark.parametrize("S, name", [(S, n) if S == 2 or n.startswith("majorana") else pytest.param(S, n, marks=todo) for S in (2, 0)
-                                     for n in ("majorana:4", "majorana-mean:4", "separate:5:separate", "pair:3:second", "pair:3:none+half")])
+@pytest.mark.parametrize("S, name", [(S, n) for S in (2, 0) for n in ("majorana:4", "majorana-mean:4", "separate:5:separate", "pair:3:second", "pair:3:none+half")])
 def test_truncations_at_early_times(name, source, S):
     """The correlators at t = 0 are exact, and the error at an early time is small.
 
@@ -232,6 +229,18 @@ def test_error_of_the_truncations(name):
     C, record = correlators(p, 2, name, "local", final, R, 0.01, 3, delta=1e-5)
     limit = 0.05 if name == "separate:3:vacuum" else 0.01
     assert record["steps"] == 3 and np.abs(C - ref).max() < limit*np.abs(ref).max()
+
+
+@pytest.mark.parametrize("S", [2, 0])
+def test_exact_replacement_as_a_control(S):
+    """The replacement "mean" of prop_cubic.py at the end of a group with at most 4 operators is the state of four nucleons, so that the source and the readout are tested without a truncation."""
+    p = scattering_params(4.0, 2, S)
+    X, states = FourNucleons(p, S), []
+    states = [local_state(p, S, (0, 0, 1)), channel_state(p, "dd" if S == 2 else "tp", shells(p, "dd" if S == 2 else "tp")[0])]
+    products = [{tuple(m.tolist()): float(x) for m, x in zip(X.fock_basis().states, X.fock(v)) if abs(x) > 1e-12} for v in states]
+    C, _ = CubicPropagation(p, 0.01, "all").propagate(products[0], 5, k_max=4, replace="mean", sink=products[1])
+    ref = X.correlators([states[1]], [states[0]], 0.01*np.arange(6), dt=0.01)[:, 0, 0]
+    assert np.allclose(C, ref, atol=1e-10)
 
 
 @pytest.mark.parametrize("length, order", [(4, 1), (6, 2)])
@@ -267,6 +276,61 @@ def test_product_of_separate_operators(S, rank):
         y = product_bra(E.ops, E.bits, S, 2, E.ranks)*np.exp(-24j*p.hopping*0.03)
         ref = sum(F[i]*E.vacuum_element(states[i].tolist()) for i in np.nonzero(np.abs(F) > 1e-14)[0])*p.n_sites**0.5
         assert np.sum(y*f) == pytest.approx(ref, abs=1e-12)
+
+
+@pytest.mark.parametrize("name", ["pair:2:second", "pair:3:none", "pair:3:second"])
+def test_sparse_pairs_with_spin_two(name):
+    """The sparse form of the pair operators against the dense one of pair_cubic.py. The difference is the error of the Trotter step."""
+    p, T, t = scattering_params(4.0, 2, 2), 0.04, parse(name)
+    D, f = LocalPairs(p), channel_state(p, "dd", shells(p, "dd")[1])
+    ref, error = correlators(p, 2, name, "local", [f], [(0, 0, 1)], 0.0025, 16)[0][-1, 0, 0], []
+    for n in (4, 8):
+        B = SparsePair(p, D.bra((0, 0, 1)), (P_UP, N_UP), T/n, t.size, 1e-9)
+        for k in range(n):
+            x, rho = D.bra((0, 0, 0), (k + 0.5)*T/n), np.zeros((p.n_modes,)*2, complex)
+            for c in (P_UP, N_UP):
+                rho[c::4, c::4] = x @ x.conj().T/np.sum(np.abs(x)**2)
+            B.step(rho if t.field == "second" else None)
+        error.append(abs(np.sum(pair_product(D.bra((0, 0, 0), T), (P_UP, N_UP), B, 2, 2)*f) - ref))
+    assert error[1] < 1e-5 and error[0]/error[1] == pytest.approx(4, abs=0.5)
+
+
+@pytest.mark.parametrize("rank, field", [(2, "vacuum"), (2, "separate"), (3, "vacuum"), (3, "separate")])
+def test_sparse_pairs_with_spin_zero(rank, field):
+    """The pairs p down n down and p up n up at two sites with D against clusters of two operators in separate_field.py. The density is not averaged over the spin here.
+
+    The error of the step is removed by an extrapolation in dt^2, since it is larger than the differences between the ranks and the fields at this time."""
+    p, T = lattice_params(4.0, 2, d_3=7.0*4.0**6), 0.04
+    D, f = LocalPairs(p), local_state(p, 0, (0, 1, 1))
+    down, up = [p.mode((0, 0, 0), s) for s in (N_DOWN, P_DOWN)], [p.mode((0, 0, 1), s) for s in (N_UP, P_UP)]
+    S = SparseSectors(hamiltonian_terms(p), p.n_modes, 4)
+    psi = evolve(S, down + up, (2, 2), rank, field, T/8, 8)[-1]
+    X = FourNucleons(p, 0)
+    F, states, values = X.fock(f), X.fock_basis().states, []
+    ref = sum(F[i]*psi[S.index[4][tuple(states[i].tolist())]] for i in np.nonzero(F)[0])*p.n_sites**0.5
+    for n in (4, 8):
+        B = SparsePair(p, D.bra((0, 0, 1)), (P_UP, N_UP), T/n, rank, 1e-9)
+        for k in range(n):
+            x, rho = D.bra((0, 0, 0), (k + 0.5)*T/n), np.zeros((p.n_modes,)*2, complex)
+            for c in (P_DOWN, N_DOWN):
+                rho[c::4, c::4] = x @ x.conj().T/np.sum(np.abs(x)**2)
+            B.step(None if field == "vacuum" else rho)
+        values.append(np.sum(pair_product(D.bra((0, 0, 0), T), (P_DOWN, N_DOWN), B, 0, 2)*f))
+    error = np.abs(np.array(values) - ref)
+    assert error[0]/error[1] == pytest.approx(4, abs=0.5) and abs((4*values[1] - values[0])/3 - ref) < 3e-7
+
+
+def test_projection_on_the_spin_zero():
+    """The projection does not change the states with S = 0, it is idempotent, and the product D_(-1) D_1 gives the state of two pairs with S = 0."""
+    p = lattice_params(4.0, 2)
+    v = channel_state(p, "tp", shells(p, "tp")[1])
+    assert np.allclose(spin_zero(v, 2), v)
+    D = LocalPairs(p)
+    B = SparsePair(p, D.bra((0, 1, 1)), (P_UP, N_UP), 0.01, 3)
+    y = pair_product(D.bra((0, 0, 0)), (P_DOWN, N_DOWN), B, 0, 2)
+    z = spin_zero(np.sqrt(3)*y, 2)
+    assert np.allclose(spin_zero(z, 2), z) and np.linalg.norm(z - np.sqrt(3)*y) > 0.1
+    assert np.allclose(z, local_state(p, 0, (0, 1, 1)))
 
 
 # Amplitudes
