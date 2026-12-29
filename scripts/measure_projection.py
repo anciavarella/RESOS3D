@@ -354,10 +354,10 @@ def summary(args):
         if file.exists():
             with open(file, newline="") as fh:
                 rows = list(csv.DictReader(fh))
-            keys = ["box", "A"] if file == FILE else ["q"]
+            keys = ["box", "A", "g_0"] if file == FILE else ["q"]
             table = {}
             for r in rows:
-                table.setdefault((*(r[k] for k in keys), r["state"], r["set"], r["generator"], r["independent"], r["states"], r["growth"]), []).append(f"{100*float(r['error']):.1f} ({100*float(r['change'] or 'nan'):.1f}, {100*float(r['estimate'] or 'nan'):.0f})")
+                table.setdefault((*(r[k] for k in keys), r["state"], r["set"], r["generator"], r["independent"], r["states"], r["growth"]), []).append(f"{show(100*float(r['error']))} ({100*float(r['change'] or 'nan'):.1f}, {100*float(r['estimate'] or 'nan'):.0f})")
             print(*keys, "state set generator independent states growth: error (change, estimate) in percent at 5, 10, and 20 MeV")
             for k, v in table.items():
                 print(*k, ":", ", ".join(v))
