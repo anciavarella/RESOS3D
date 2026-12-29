@@ -16,11 +16,12 @@ in the later sections of `PLAN.md`. The results are summarized in the following 
 | `nd_estimator_note.tex`, `nd_results_note.tex` | neutron-deuteron scattering in the quartet channel (Stages 12 and 13) |
 | `majorana_note.tex` | Majorana propagation (Stages 3, 11, 14, and 15) |
 | `separate_note.tex` | separately evolved operators, ended on 2026-12-26 |
+| `truncation_note.tex` | tests of the proposed truncation methods for the evolution of the probe (2026-12-28) |
 
 The work in the basis `|r l m>` is done, and the work continues on a periodic cubic lattice (Anthony, 2026-12-26). The studies on
 the lattice are in the sections of `PLAN.md` from "Mean field propagation on a cubic lattice" to "Correlations of two nucleons in
 the replacement of the terms of rank 3", and no note in `writeup/` describes them. The last of them compute the density response of a nucleus from
-the evolution of the probe (`rlm3d/probe_cubic.py`).
+the evolution of the probe (`rlm3d/probe_cubic.py`). The tests of the proposed truncation methods for this evolution are in `PLAN.md`, "Tests of the proposed truncation methods", and in `writeup/truncation_note.tex`.
 
 Read the status and the relevant sections of `PLAN.md` before any work, and follow its rules for cloud sessions. Each open decision
 below is settled with Anthony, and a session does not choose for him.
@@ -127,8 +128,8 @@ These points follow from the goals above and constrain any implementation. The i
   changed.
 - On the cubic lattice with `L^3` sites the number of modes is `4 L^3`. The center of mass separates exactly, and the contact
   interaction couples only modes at one site.
-- In the evolution of the probe, the density operator is evolved in place of the operators `c(t)`. The number of coefficients is `N^2` for rank 1 and `N^4`
-  for rank 2 with `N = L^3` sites, and it does not depend on the number of nucleons. The state of the nucleus enters through its densities of one and two nucleons.
+- In the evolution of the probe, the density operator is evolved in place of the operators `c(t)`. The number of coefficients is `N^2` for rank 1, `N^4`
+  for rank 2, and `N^6` for rank 3 with `N = L^3` sites, and it does not depend on the number of nucleons. The state of the nucleus enters through its densities of one and two nucleons.
   For helium-4 a product of functions of the distances of the pairs is as accurate as the exact state, and a Hartree-Fock state is not. The last time `T` can be chosen
   without the exact response (`stopping_time` in `rlm3d/probe_cubic.py`), and its estimate of the error is not a bound (`PLAN.md`, "Approximate state of the nucleus and last time of the probe").
 
@@ -315,7 +316,16 @@ Each of these is settled with Anthony before work that depends on it is started,
 - Separate operators and pair operators on the cubic lattice (`PLAN.md`, sections from "Engines for larger cubic lattices" to "Pair operators on the cubic lattice at small `epsilon`"). The correlators are accurate only for times that are shorter than those that the scattering lengths require
   (`PLAN.md`, "Accuracy of the RESOS estimator for correlators at short times"). A larger weight, other sources, and an improved interpolation to the complex momentum of the energy at a large `epsilon` are open, and the work continued with the response function.
 - Accuracy of the response for more nucleons (`PLAN.md`, "Error of the evolution of the probe for 4 to 16 nucleons in small boxes" and "Correlations of two nucleons in the replacement of the terms of rank 3"). With the correlations of two nucleons the error in small boxes is 2 to 4 percent for 4 nucleons at `epsilon = 10 MeV`.
-  For 8 to 16 nucleons it is 7 to 11 percent at 20 MeV and is not controlled at 10 MeV. The remaining error is caused by the fluctuations of three nucleons and their correlations in the nucleus, and which of them dominates is not known. The correlations of two nucleons have not been applied to helium-4 in the periodic box with `L = 4`.
+  For 8 to 16 nucleons it is 7 to 11 percent at 20 MeV and is not controlled at 10 MeV. The remaining error is caused by the fluctuations of three nucleons and their correlations in the nucleus, and which of them dominates is not known. For helium-4 in the periodic box with `L = 4` the correlations of two nucleons give 8.9, 5.9, and 6.8 percent at 10 MeV for the three momenta, where the rank 2 with the field gives 4.4, 8.4, and 9.3 percent.
+  Eight proposed techniques were tested (`PLAN.md`, "Tests of the proposed truncation methods", `TRUNCATION_PLAN.md`, 2026-12-28). None meets the five criteria for a large nucleus. The corrected correlator (`2:pairs+corrected` in `scripts/measure_truncation.py`) reduces the error at no cost in most cases, and the divided evolution
+  reduces it by a factor of 1.4 to 2.1 for 8 and 16 nucleons and requires the density of four nucleons. The term from the cumulant of three nucleons, the consistent replacement, the operators `c^dag c n n`, the products of two `lambda`, the damping, and the stationary densities do not reduce the error. The generator of the rank 2 with the field has growth
+  rates of 5 to 26 MeV, and the best closure for the same operators has an error of 0.6 to 7 percent. On larger lattices (Anthony, 2026-12-28) the error for 4 nucleons is 2.0 to 2.4 percent from 12 to 27 sites, and for 8 nucleons it decreases from 21.5 percent on 8 sites to 15.7 percent on 16 sites (10.0 with the corrected correlator and 7.0 with the divided evolution), so that the
+  boxes with 8 sites overestimate the error. 12 and 16 nucleons on more than 8 sites have no exact reference in the memory of a session. The change of the response between two ranks is not an estimate of the error (ratio of the error to the change between 0.12 and 2.4, `data/explore_truncation_convergence.csv`).
+  The full rank 3 (`rlm3d/probe_rank3.py`, `N^6` coefficients, forms `3:field`, `3:pairs`, and `3:triples`, `PLAN.md`, "Full rank 3", Anthony, 2026-12-28) has 3.8 percent at 10 MeV for 8 nucleons on 16 sites with the field alone and 8.3 percent on 12 sites with the correlations of two nucleons, where the rank 2 has 15.7 and 25.9 percent. It is less accurate than the rank 2 for 4 nucleons (4.4 against 2.2 percent on 16 sites)
+  and for 12 nucleons on 8 sites. Its growth rates on 8 sites are 14 to 57 MeV, 2 to 3 times those of the rank 2, they increase about as the square of the density, and no part of the replacement that was tested can be removed without a loss of accuracy. The ratio of the error to the change from the rank 2 to the rank 3 is 0.4 to 1.3 on 8 sites.
+  Whether the corrected correlator, the divided evolution, or the full rank 3 is used, whether the work on the closure continues, and whether a sampler of the densities of three nucleons for more than 4 nucleons is built, is open.
 - Next step of the project. All items of the plan of improvements and the decisions D1 to D4 are done or ended (`PLAN.md`, "Decisions of 2026-12-25" and the sections after it), and the tests of the response that Anthony asked for are completed (2026-12-27). The next step is open.
-  Proposals for the mean field truncation on the cubic lattice are ranked in `PLAN.md`, "Proposals for the mean field truncation on the cubic lattice". Those for the accuracy and the projection are not implemented, and the section lists the decisions.
+  Proposals for the mean field truncation on the cubic lattice are ranked in `PLAN.md`, "Proposals for the mean field truncation on the cubic lattice". Those for speed and memory and those for the accuracy that keep the evolution in time are implemented and merged into `main`.
   The proposals for speed and memory are implemented and merged into `main` (`PLAN.md`, "Speed and memory of the engines on the cubic lattice").
+  The proposals for the accuracy were tested following `TRUNCATION_PLAN.md` (completed on 2026-12-28, with the result in the item above), and the projection is not implemented and is set aside for another project (Anthony, 2026-12-27).
+  The transition field for the separate operators increases the time by a factor of 1.4 to 1.9 for nucleons at one site and does not change the conclusion on them.

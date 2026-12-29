@@ -1,7 +1,7 @@
 """Separately evolved operators c(t) on the cubic lattice with sparse storage, for weight 5 (rank 3) and smaller weights.
 
 Every operator is a sum of products x[K, M] c^dag_K c_M with r modes in M and r - 1 modes in K, where r <= R is the rank and 2 r - 1 the weight. The truncation is that of separate_field.py for one
-nucleon in each cluster and the fields "vacuum" and "separate", and the evolution is the Trotter circuit of cubic.py.
+nucleon in each cluster and the fields "vacuum" and "separate", and the evolution is the Trotter circuit of cubic.py. The fields "transition" and "source" replace the density of the preceding operators (SparseOperators._density).
 
 - A group of links acts on every operator, c_x -> cos c_x + i sin c_y. It does not change the rank.
 - The interaction is given by a table for the 256 normal ordered products of one site. If no product is removed (the first R operators), it is applied exactly. For the other operators the derivative with the removal of
@@ -31,8 +31,9 @@ from numba import njit
 from .cubic import site_terms
 from .records import RowBudgetExceeded
 
-FIELDS = ("vacuum", "separate")
+FIELDS = ("vacuum", "separate", "transition", "source")
 LINKS = ("hash", "block")
+SINGULAR = 0.05         # smallest singular value of the overlaps of the orbitals with the modes of the sink for which the transition density is used
 
 
 # Hash tables with one integer as the key. The key is stored plus one, and zero denotes a free slot.
@@ -553,7 +554,8 @@ class SparseOperators:
         if (2*rank - 1)*self.bits + 3 > 63 or (len(self.modes))*self.bits > 62:
             raise ValueError("a product does not fit into 63 bits")
         self.ranks = [min(rank, j + 1) for j in range(len(self.modes))]     # larger ranks give zero on the preceding nucleons
-        self.use_field = [field == "separate" and j >= rank for j in range(len(self.modes))]
+        self.use_field = [field != "vacuum" and j >= rank for j in range(len(self.modes))]
+        self.fallbacks = 0
         self.floor, self.links = floor*delta, links
         self.pool = ThreadPoolExecutor(threads) if threads > 1 else None
         self.exact = [j < rank for j in range(len(self.modes))]
@@ -607,18 +609,42 @@ class SparseOperators:
 
     def _rhs(self, ops):
         """The derivatives of the operators that are truncated. The rank one of the others does not change by the interaction."""
-        rho, densities = np.zeros((self.p.n_modes,)*2, complex), []
+        rho, orbitals, densities = np.zeros((self.p.n_modes,)*2, complex), [], []
         for j, op in enumerate(ops):
-            densities.append(rho)
+            densities.append(None if self.exact[j] else self._density(rho, orbitals))
             if self.field != "vacuum" and j < len(ops) - 1:
                 phi = self._orbital(op)
                 rho = rho + np.outer(phi, phi.conj())
+                orbitals.append(phi)
 
         def one(j):
             if self.exact[j]:
                 return None
             return self._list(_derivative(*ops[j], *self.generator, self.ranks[j], self.use_field[j], densities[j], self.floor/self.dt, self.bits))
         return self._map(one, range(len(ops)))
+
+    def _density(self, rho, orbitals):
+        """The density in the replacement of the removed products for the operator after those with the given orbitals.
+
+        separate    rho, the density of the orbitals of the preceding operators
+        source      the density of the modes of the source of the preceding operators, which does not depend on the time
+        transition  Phi (E^T Phi)^-1 E^T for the orbitals Phi and the modes E of the sink, which are those of the source. This is the density between the bra of the preceding operators and the ket of the sink if both
+                    are determinants. If the smallest singular value of E^T Phi is below SINGULAR, the density of the orbitals is used, and the number of these cases is counted in fallbacks.
+        """
+        if self.field in ("vacuum", "separate") or not orbitals:
+            return rho
+        sink = self.modes[:len(orbitals)]
+        out = np.zeros_like(rho)
+        if self.field == "source":
+            out[sink, sink] = 1
+            return out
+        Phi = np.array(orbitals).T
+        overlap = Phi[sink]
+        if np.linalg.svd(overlap, compute_uv=False)[-1] < SINGULAR:
+            self.fallbacks += 1
+            return rho
+        out[:, sink] = Phi @ np.linalg.inv(overlap)
+        return out
 
     def _interact(self, ops):
         def add(a, b, h):

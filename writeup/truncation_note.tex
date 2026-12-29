@@ -1,0 +1,462 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{placeins}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\graphicspath{{../figures/}}
+\setlength{\tabcolsep}{6pt}
+
+\begin{document}
+
+\title{Tests of Truncation Methods for the Evolution of a Probe in a Nucleus}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+The density response of a nucleus can be computed from the Heisenberg evolution of the density operator with a cutoff of the rank, in which the removed terms are replaced by contractions with the densities of one and two nucleons of the nucleus. In this note, eight proposed changes of this truncation are tested against the exact response of $4$ to $16$ nucleons in boxes with $8$ and $12$ sites and of a model of helium-4 on $4^3$ sites. It is shown that the present replacement is the complete rule of contractions for the removed terms of rank $3$,
+and that the generator of the truncated evolution has growing modes with rates of $3$ to $26$ MeV. A correlator that is corrected with the integrated equation of motion reduces the error at no cost in most cases. An evolution that is divided between two operators reduces the error from $21.5$ to $10.3$ percent for $8$ nucleons and from $34.2$ to $24.7$ percent for $16$ nucleons at an average over $10$ MeV, and it requires the density of four nucleons. A term from the cumulant of three nucleons, a replacement that is consistent with the number of nucleons,
+additional operators of rank $3$, a correction with products of two cumulants, a damping, and stationary densities do not reduce the error. The diagonalization in the space of the same operators has an error of $0.6$ percent for $8$ nucleons. Therefore, the closure limits the accuracy, and none of the tested techniques meets the criteria for a use in a large nucleus. For $8$ nucleons the errors decrease with the size of the box, to $7.0$ percent for the divided evolution on $16$ sites, and the change of the response between two ranks is not a reliable estimate of the error. The evolution with all operators of rank $3$ has an error of $3.8$ percent for $8$ nucleons on $16$ sites, is less accurate than the rank $2$ for $4$ nucleons, and has growth rates of $14$ to $57$ MeV on $8$ sites.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+Real-time Estimators for Scattering Observables (RESOS)~\cite{Burbano:2025pef,Briceno:2026hbx,Burbano:2026hom} obtain observables from the Fourier transform of real time correlators at a finite width $\epsilon$. For a nucleus on a lattice, the density response is such an observable, and it can be computed from the evolution of the probe in place of the state. The evolved operator is truncated at a low rank, and the number of its coefficients does not depend on the number of nucleons.
+The nucleus enters through its densities, which can be obtained from sampled positions of an approximate state.
+
+In earlier work in this repository, the truncation at the rank $2$ with a mean field and with the correlations of two nucleons gave errors of $2$ to $4$ percent for $4$ nucleons at $\epsilon=10$ MeV and errors of $10$ to $34$ percent for $8$ to $16$ nucleons in small boxes. Proposals for a more accurate truncation were collected, and their numbers were measured outside the repository.
+
+In this work, the proposals that keep the evolution in time are implemented and tested with a protocol that was fixed before the comparison. The method and the benchmarks are defined in Section~\ref{sec:method}. Diagnostics of the present method are given in Section~\ref{sec:diagnostics}. Each technique is described with its exact test and its result in Section~\ref{sec:techniques}, and all techniques are compared with the criteria in Section~\ref{sec:results}. The requirements for a large nucleus are discussed in Section~\ref{sec:large}.
+Larger lattices and the convergence with the rank are discussed in Section~\ref{sec:larger}. Two tests for separately evolved operators are reported in Section~\ref{sec:separate}. Every number in this note is contained in {\tt data/explore\_truncation.csv} or in the files that are named in the record of this work in {\tt PLAN.md}.
+
+\section{Evolution of the Probe}
+\label{sec:method}
+\subsection{Truncation and replacement}
+The nucleons are on a cubic lattice with the spacing $a=2$ fm and have four components (spin and isospin). The Hamiltonian contains the hopping $h$ between neighboring sites and an interaction $V_{xy}$ of two nucleons that does not depend on the component, with $g_0$ for two nucleons at one site and $g_1$ for neighbors. The probe is the density operator
+$\hat{\Theta}_q=\sum_x e^{-iqx}\hat{n}_x$, and the response is obtained from
+\begin{equation}
+C(t) = \bra{\Psi}\hat{\Theta}_q(t)\,\hat{\Theta}_q^\dagger\ket{\Psi} \ \ \ , \ \ \ S(q,\omega) = -\frac{1}{\pi}\,\text{Im}\left[-i\int_0^T dt\ e^{i(\omega+i\epsilon)t}\,C(t)\right] \ \ \ ,
+\label{eq:response}
+\end{equation}
+where $\ket{\Psi}$ is the ground state of the nucleus, $\epsilon$ is the half width of the average over the energy, and $T$ is the last time. The operator is evolved in the Heisenberg picture and truncated at the rank $2$,
+\begin{equation}
+\hat{\Theta}(t) = \sum_{kk'}\theta_{kk'}(t)\,\hat{c}^\dagger_{ks}\hat{c}_{k's} + \frac12\sum_{klk'l'} Y_{kl,k'l'}(t)\,\hat{c}^\dagger_{ks}\hat{c}^\dagger_{ls'}\hat{c}_{l's'}\hat{c}_{k's} \ \ \ ,
+\label{eq:truncation}
+\end{equation}
+with sums over the components $s$ and $s'$. The number of coefficients is $N^2+N^4$ for $N$ sites and does not depend on the number $A$ of nucleons. The nucleus enters through its densities $\rho_{kk'}=\langle\hat{c}^\dagger_{ks}\hat{c}_{k's}\rangle$ and $G_{kl,k'l'}=\sum_{ss'}\langle\hat{c}^\dagger_{ks}\hat{c}^\dagger_{ls'}\hat{c}_{l's'}\hat{c}_{k's}\rangle$.
+
+The commutator of the interaction with the term of rank $2$ contains the term of rank $3$
+\begin{equation}
+z = \frac{i}{2}\sum \left(V_{kx}+V_{lx}-V_{k'x}-V_{l'x}\right) Y_{kl,k'l'}\ \hat{c}^\dagger_{ks}\hat{c}^\dagger_{ls'}\hat{c}^\dagger_{xs''}\hat{c}_{xs''}\hat{c}_{l's'}\hat{c}_{k's} \ \ \ ,
+\label{eq:rank3}
+\end{equation}
+in which a third nucleon at the site $x$ interacts with the two nucleons of $Y$. In the present method it is replaced by
+\begin{equation}
+z \ \rightarrow \ \mathcal{C}z - \frac12\,\mathcal{C}^2z + \Lambda z \ \ \ ,
+\label{eq:rule}
+\end{equation}
+where $\mathcal{C}$ is the sum of all contractions of one $\hat{c}^\dagger$ and one $\hat{c}$ with $\rho$, and $\Lambda$ is the sum of all contractions of two $\hat{c}^\dagger$ and two $\hat{c}$ with the correlated part $\lambda$ of $G$. The first term has the rank $2$ and is the mean field of the nucleus. The other terms have the rank $1$. Three forms are the baselines of this work. They are the rank $1$ with the mean field, the rank $2$ with $\mathcal{C}z-\mathcal{C}^2z/2$ (rank $2$ with the field), and the rank $2$ with Eq.~\eqref{eq:rule} (rank $2$ with $\lambda$). The cost of a step is $N^5$.
+
+Eq.~\eqref{eq:rule} is the complete rule of contractions for the rank $3$. In the generalized normal ordering relative to the nucleus, $z$ is the sum of a normal ordered operator of rank $3$, of normal ordered operators of the ranks $2$ and $1$ that are given by Eq.~\eqref{eq:rule}, and of a constant. The cumulant of three nucleons contracts all operators of $z$ and contributes only to the constant, which does not enter the connected correlator (Appendix~\ref{sec:contractions}).
+Therefore, the density of three nucleons cannot improve the replacement of $z$, and the only omitted object is the normal ordered operator of rank $3$. A technique that reduces the error has to change the closure, add operators, or change the way in which the correlator is obtained.
+
+\subsection{Last time and estimate of the error}
+For an eigenstate, $\partial_tC=-i\langle\hat{\Theta}(t)\hat{J}\rangle$ with the one-body operator $\hat{J}=[\hat{H},\hat{\Theta}^\dagger]$, which is not satisfied by the truncated evolution. The integrated difference of both sides is an estimate of the error of $C(t)$. The last time $T$ is the time with the smallest sum of the transform of this estimate and of a bound on the contribution of the later times. This rule does not use the exact response. Its estimate is not a bound.
+
+\subsection{Benchmarks and criteria}
+\label{sec:benchmarks}
+The protocol was fixed before the techniques were compared. Benchmark 1 consists of $4$ to $16$ nucleons in boxes with walls and $8$ or $12$ sites, for which the exact state and the exact response are computed. The interaction is $g=(20,-15.654)$ MeV, the momentum is $q=(0,0.79,0.79)$ fm$^{-1}$, and the elastic part is subtracted. The cases are $(A,N)=(4,8)$, $(4,12)$, $(8,8)$, $(8,12)$, $(12,8)$, and $(16,8)$. Benchmark 2 uses a determinant multiplied by a function of the distance for each pair in place of the exact state, for $(4,8)$ and the filled shell $(16,8)$.
+Benchmark 3 is a model of helium-4 in a periodic box with $4^3$ sites, with the interaction fitted to its energy and with a product of pair functions as the state.
+
+The error is the largest difference of $S(q,\omega)$ from the exact response for $\omega$ from $0$ to $80$ MeV, in percent of the largest exact value. It is given at the last time of the rule, and the smallest error for all last times is given in parentheses. A technique reduces the error if, on Benchmark 1 at $\epsilon=10$ MeV, its error is below that of the rank $2$ with $\lambda$ for at least three of the four cases with $8$ to $16$ nucleons and is not larger by more than $1$ percent for $4$ nucleons. A technique can be used for a large nucleus if five criteria are met. (1) The number of coefficients
+and the cost of a step do not depend on $A$ and do not exceed $N^4$ and $N^5$, or the larger cost is stated. (2) The required densities are those of one and two nucleons, or quantities from sampled positions of an approximate state with a measured statistical error. (3) On Benchmark 2 the error for $(16,8)$ with the approximate state is not larger than twice that with the exact state. (4) The error does not increase systematically from $8$ to $16$ nucleons. (5) The rule for the last time selects a time at which the error is at most $1.5$ times the smallest
+error, or the technique has no growing modes.
+\section{Diagnostics of the Present Method}
+\label{sec:diagnostics}
+The truncated evolution is linear, $\partial_t(\theta,Y)=M(\theta,Y)$, and the exact generator has only imaginary eigenvalues. Table~\ref{tab:generator} contains the largest real part of the eigenvalues of $M$, i.e. the largest growth rate. The rank $1$ with the field and the rank $2$ without the field have no growing modes on $8$ sites. The rank $2$ with the field has growth rates of $5$ to $6$ MeV for $4$ and $8$ nucleons, $16$ MeV for $12$, and $26$ MeV for $16$ nucleons on $8$ sites, with and without $\lambda$, and of $3.5$ to $5.0$ MeV on $12$ sites.
+The rate therefore increases with the density of the nucleus. Between $580$ and $680$ of the $4160$ eigenvalues have a positive real part in every case.
+
+The probe at the time zero was expanded in the eigenvectors of $M$ for the boxes with $8$ sites. The modes that increase contribute $35$ to $95$ percent of $C(0)$, and the sum of the magnitudes of their contributions is $2.4$ to $9.7$ times $C(0)$, since the eigenvectors are not orthogonal. If these modes are removed at the time zero, the error of the response at $\epsilon=10$ MeV is $30$ to $74$ percent. The growing modes are therefore not a small part of the operator that can be separated from it.
+The damping of Section~\ref{sec:damping} removes the growth and does not reduce the error at $\epsilon=5$ MeV. The growth is therefore not the only reason that this value is not reached. The error of $C(t)$ exceeds $5$ percent after $0.03$ to $0.04$ MeV$^{-1}$ for $8$ to $16$ nucleons, which is shorter than the inverse of every growth rate.
+
+In the space of $A$ nucleons, $\sum_p \hat{c}^\dagger_p\,y\,\hat{c}_p=(A-2)\,y$ for an operator $y$ of rank $2$. The replacement of the left side by Eq.~\eqref{eq:rule} was compared with the right side, with both applied to the exact state at their left. The relative difference is $22$ to $34$ percent for $4$ nucleons, $8$ to $16$ percent for $8$, $3$ to $5$ percent for $12$, and $2$ percent for $16$ nucleons (Table~\ref{tab:generator}). For a determinant it vanishes. The present rule is therefore not consistent with the number of nucleons, and the violation decreases with $A$.
+
+\begin{table}
+\centering
+\begin{tabular}{ccccccc}
+\hline\hline
+$A$ & $N$ & Growth rate (MeV) & Above $1$ MeV & Part of $C(0)$ & Error without the modes & Violation \\
+\hline
+4 & 8 & 5.963 & 382 & 0.5808, 2.374 & 74 & 0.2168, 0.2786 \\
+4 & 12 & 4.943 & -- & -- & -- & 0.2159, 0.3221 \\
+8 & 8 & 4.734 & 409 & 0.3539, 3.481 & 54 & 0.1042, 0.0814 \\
+8 & 12 & 3.454 & -- & -- & -- & 0.1441, 0.1181 \\
+12 & 8 & 15.607 & 547 & 0.3516, 9.696 & 68 & 0.0404, 0.0325 \\
+16 & 8 & 26.147 & 614 & 0.7410, 2.857 & 94 & 0.0229, 0.0190 \\
+\hline\hline
+\end{tabular}
+\caption{Diagnostics of the rank $2$ with $\lambda$ for the exact state. The columns are the largest growth rate of the generator, the number of the $4160$ eigenvalues with a real part above $1$ MeV, the magnitude of the sum and the sum of the magnitudes of the contributions of the growing modes to $C(0)$ in units of $C(0)$, the error of the response at $\epsilon=10$ MeV in percent if these modes are removed at the time zero, and the relative violation of $\sum_p\hat{c}^\dagger_p\,y\,\hat{c}_p=(A-2)\,y$ by the replacement for a random $y$ and for the $Y$ of the evolution at $0.1$ MeV$^{-1}$. The full matrix was computed only for $8$ sites.}
+\label{tab:generator}
+\end{table}
+
+\section{Techniques}
+\label{sec:techniques}
+Every technique was implemented as an option of the evolution of rank $2$ with $\lambda$ and was compared with an exact result before it was used. The general contractions of Appendix~\ref{sec:contractions} are used for the terms that are added, which limits these tests to boxes with at most $12$ sites. For a determinant, the removed normal ordered terms have no expectation value with a one-body operator. The derivative of the correlator with the replacement is then the exact one for any coefficients, also if the determinant is not an eigenstate.
+This identity holds to $10^{-12}$ for the present rule, for the consistent replacement, and for the operators of Section~\ref{sec:class}. The errors of all techniques are collected in Tables~\ref{tab:errors} and~\ref{tab:errors20}.
+
+\subsection{Corrected correlator (A8)}
+The correlator is replaced by $C(0)-i\int_0^t ds\,\langle\hat{\Theta}(s)\hat{J}\rangle$, which is equal to $C(t)$ for the exact evolution. It requires no further evolution and no further density, and the estimate and the last time are those of the uncorrected correlator. At $\epsilon=10$ MeV the error decreases from $3.5$ to $2.5$ and from $2.0$ to $1.3$ percent for $4$ nucleons, from $25.9$ to $15.7$ percent for $8$ nucleons on $12$ sites, and by at most $2$ percent for $12$ and $16$ nucleons. For $8$ nucleons on $8$ sites it increases from $21.5$ to $26.0$ percent.
+At $\epsilon=20$ MeV it decreases in all cases with $8$ to $16$ nucleons, from $7.0$ to $11.5$ percent to $4.6$ to $9.4$ percent. For the rank $1$ with the field the correction increases the error for more than $4$ nucleons.
+
+The correction can be made with higher derivatives. The order $n$ uses the exact derivatives of $C$ at the time zero up to $n-1$ and the $n$-fold integral of $(-i)^n\langle\hat{\Theta}(s)\hat{J}_n\rangle$ with $\hat{J}_n\ket{\Psi}=(\hat{H}-E)^n\hat{\Theta}^\dagger\ket{\Psi}$, and the order $1$ is the corrected correlator. For the orders $0$ to $3$ the error at $\epsilon=10$ MeV is $3.5$, $2.5$, $9.0$, and $270$ percent for $4$ nucleons and $21.5$, $26.0$, $23.0$, and $80$ percent for $8$ nucleons on $8$ sites. The order $2$ is more accurate
+only for $8$ nucleons at $\epsilon=20$ MeV ($4.9$ in place of $9.4$ percent). The operator $\hat{J}_n$ weights each level with the power $n$ of its energy, and the relative error of $\langle\hat{\Theta}(s)\hat{J}_n\rangle$ at $s=0.05$ MeV$^{-1}$ increases from $0.7$ percent for $n=0$ to $58$ percent for $n=3$ for $4$ nucleons. The $n$-fold integral of this error increases with a power of the time. Therefore, the orders above $1$ are not used. They would also require the density of $2+n$ nucleons.
+
+\subsection{Divided evolution (A1)}
+For an eigenstate, $C(t)=\bra{\Psi}\hat{\Theta}(t/2)\,\hat{\Theta}(-t/2)^\dagger\ket{\Psi}$, so that each operator is evolved for half of the time. Both operators are truncated, and $\hat{\Theta}(-s)$ is obtained from an evolution with the opposite sign of the step. The correlator is the overlap of the vectors $\ket{a(s)}=\hat{\Theta}(s)^\dagger\ket{\Psi}$, which were formed with the exact state. The estimate of the error is the largest difference of $\braket{a(s_1)|a(-s_2)}$ for all $s_1+s_2=t$.
+For two nucleons, for which the rank $2$ is exact, all divisions of the time give the exact correlator to $10^{-5}$.
+
+The error at $\epsilon=10$ MeV decreases from $21.5$ to $10.3$ percent for $8$ nucleons on $8$ sites, from $25.9$ to $16.4$ percent on $12$ sites, and from $34.2$ to $24.7$ percent for $16$ nucleons. For $12$ nucleons it does not decrease ($10.4$ and $11.0$ percent), and for $4$ nucleons on $8$ sites it increases from $3.5$ to $4.7$ percent. At $\epsilon=20$ MeV it is $3.4$ to $7.7$ percent for $8$ to $16$ nucleons in place of $7.0$ to $11.5$ percent. This is the largest gain of all techniques.
+It is below the baseline in three of the four cases with $8$ to $16$ nucleons. However, the increase for $4$ nucleons exceeds the limit of $1$ percent of the criterion by $0.2$ percent, and the error increases from $8$ to $12$ to $16$ nucleons. The growth rates are those of the baseline.
+
+The overlap of two operators of rank $2$ contains the density of four nucleons. For a large nucleus it can be computed as the average of $f_+(X)^*f_-(X)$ over sampled positions $X$ of the nucleons, where $f(X)$ is the vector divided by the state at these positions. This was tested for the model of helium-4 on $4^3$ sites with the product state, in addition to the protocol, since the technique fails the criterion and the statistical error of the overlap is required for a decision. The vectors were formed for the part of the state with the nucleus at the origin and projected on the momentum of the probe. With the sum over all positions, the error at $\epsilon=10$ MeV is $5.6$, $3.2$, and $9.3$ percent for the momenta $0.79$, $1.11$, and $1.36$ fm$^{-1}$, where the baseline gives $8.9$, $5.9$, and $6.8$ percent.
+With positions that are sampled independently with the probability of the state, the mean difference of the response from that with all positions is $1.8$ to $6.8$ percent of its largest value for $1,000$ positions, $0.7$ to $2.5$ percent for $10,000$, and $0.2$ to $0.6$ percent for $100,000$, and it is largest for the largest momentum. The largest difference for a batch of $1,000$ positions is $20$ percent.
+
+The corrected correlator of the divided evolution uses $\bra{a(s_1)}(\hat{H}-E)\ket{a(-s_2)}$ in place of $\langle\hat{\Theta}\hat{J}\rangle$. It is less accurate than both techniques ($12.7$, $23.2$, and $28.2$ percent for $4$, $8$, and $12$ nucleons on $8$ sites).
+
+\subsection{Term from the cumulant of three nucleons (A2)}
+The term is derived in Appendix~\ref{sec:cumulant}. It is a term of rank $2$ and a term of rank $1$ that are linear in $\lambda$ and in $Y$, and it corresponds to an evolution of the densities in which the cumulant of three nucleons follows the cumulants of two nucleons. It increases the error for $4$ nucleons from $3.5$ to $9.2$ percent and from $2.0$ to $5.1$ percent, and it is below the baseline only for $16$ nucleons, for which the last time of the baseline is not well chosen.
+The form with $1/(2n-1)$ and the normalization of Tohyama and Schuck do not change this result. The term reduces the growth rate from $6.0$ to $3.8$ MeV for $4$ nucleons on $8$ sites and increases it from $4.7$ to $14$ MeV for $8$ nucleons. The reconstruction is correct in second order only for a part of the elements of the cumulant (Appendix~\ref{sec:cumulant}), and the density of the small boxes is not that of a weak interaction.
+
+\subsection{Replacement that is consistent with the number of nucleons (A3)}
+The removed term is divided into $T y'=\sum_p\hat{c}^\dagger_p\,y'\,\hat{c}_p$ and a remainder without a partial trace, where $y'=(ST)^{-1}Sz$ and $S$ is the sum over the sites of one nucleon of $z$. The part $Ty'$ is replaced by the exact $(A-2)\,y'$, and Eq.~\eqref{eq:rule} is applied to the remainder. This is the correction of Lackner {\it et al.}~\cite{Lackner:2015} for the reconstructed density of three nucleons, written for the operator. It requires only $\rho$, $\lambda$, and $A$.
+A simpler form, in which only the average of $z$ over the site of the third nucleon is corrected, vanishes in the cubic box by symmetry and was not used. For an interaction $V_{kx}=(v_k+v_x)/2$, for which $z=Ty$, the replacement gives $(A-2)\,y$ to $10^{-14}$, and for a determinant the correction does not change the operator at the left of the state.
+
+The correction does not reduce the error. It increases it for $4$ nucleons (from $3.5$ to $4.8$ and from $2.0$ to $6.3$ percent), where the violation is largest, and changes it by less than $2.5$ percent for $8$ to $16$ nucleons, where the violation is small.
+
+\subsection{Operators of rank 3 with two nucleons at fixed sites (A4)}
+\label{sec:class}
+The operators $\sum Z_{klx,k'}\,\hat{c}^\dagger_k\hat{c}^\dagger_l\hat{c}^\dagger_x\hat{c}_x\hat{c}_l\hat{c}_{k'}$ are the first terms of rank $3$ that the evolution generates from the density operator. They are evolved with $N^4/2$ further coefficients. The interaction of the three nucleons and the hopping of the first one keep an operator in this class. The hopping of a nucleon at a fixed site gives operators of rank $3$ outside the class, which are replaced by Eq.~\eqref{eq:rule}. The terms of rank $4$ are replaced by
+$\mathcal{C}z-\mathcal{C}^2z/2+\Lambda z+\mathcal{C}^3z/6-\mathcal{C}\Lambda z$, where the term with the cumulant of three nucleons is omitted. The readout requires the density of three nucleons with two diagonal indices, which was computed from the exact state and agrees with the Fock space.
+
+Without the field, the error of $C(t)$ increases as $t^4$ in place of $t^3$. With the field and $\lambda$ the error of the response is larger than that of the baseline, $12.1$ in place of $3.5$ percent for $4$ nucleons and $23.7$ in place of $21.5$ percent for $8$ nucleons on $8$ sites at $\epsilon=10$ MeV. It is $37.6$ in place of $10.4$ percent for $12$ nucleons and $12.8$ in place of $25.9$ percent for $8$ nucleons on $12$ sites, so that the change has no common sign for more nucleons. The growth rate increases to $12$ to $29$ MeV on $8$ sites. The additional operators improve the first orders of the time and do not improve the response. This agrees with the expectation that the closure and not the set of operators limits the accuracy.
+
+\subsection{Correction with products of two cumulants (A5)}
+The term is derived in Appendix~\ref{sec:crossed}. It is the part of the omitted contribution $\langle :\!z\!:\hat{\Theta}^\dagger\rangle$ that requires no further density, and it was added to the derivative of the correlator. It does not reduce the error at the time of the rule. Together with the corrected correlator it is below the baseline in two of the four cases with $8$ to $16$ nucleons, and its smallest error for all times is lower ($11.1$ and $12.3$ percent for $8$ nucleons).
+
+The term was compared with the exact $\langle :\!z\!:\hat{X}\rangle$ for four nucleons on three sites and a weak interaction. Both are of second order in the interaction. For $\hat{X}=\hat{c}^\dagger_h\hat{c}_p$ with an occupied orbital $h$ and an empty orbital $p$, the terms with the cumulant of three nucleons vanish in this order, and the exact value is smaller than the term by a factor of $4$ for an interaction multiplied by $0.01$, with a ratio that decreases with the interaction. The term is therefore canceled by the cumulant of four nucleons in this case. For other operators the terms with the cumulant of three
+nucleons are of the same order. The product of two $\lambda$ is not the leading part of the omitted contribution.
+
+\subsection{Damping (A6)}
+\label{sec:damping}
+The part of $Y$ without its contraction with $\rho$ is damped with the rate $\gamma$, i.e. $-\gamma Y$ is added to $\partial_tY$ and $\gamma\,\mathcal{C}Y$ to $\partial_t\theta$. The rates are $0.5$, $1$, and $2$ times the largest growth rate, and the correlator is extrapolated to $\gamma=0$ with a polynomial of degree $2$. Fig.~\ref{fig:damping} shows the error for the three rates and for the extrapolation. The error increases with $\gamma$ for $4$ and $8$ nucleons, and the extrapolation returns to the error of the undamped evolution within $0.2$ percent.
+For $12$ nucleons the extrapolated error is larger ($13.0$ in place of $10.4$ percent). For $16$ nucleons it is smaller at the time of the rule ($26.9$ in place of $34.2$ percent) and not at the best time. The damping does not reduce the error.
+
+\subsection{Stationary densities (A7)}
+The exact densities are not stationary under the truncated equations, since the removed terms have an expectation value that is given by the cumulant of three nucleons. Densities $\rho$ and $G$ for which the expectation values of all kept operators do not change were determined with Newton steps of the smallest norm from the given densities, for the densities that are invariant under the symmetries of the box. The iteration converges in $4$ steps for $4$ and $16$ nucleons on $8$ sites. The largest rate of change of an expectation value decreases from $5$ to $81$ MeV to below $10^{-12}$ MeV, and $\rho$ and $G$
+change by $3$ to $4$ and by $4$ to $10$ percent. With these densities in the field, the error for $16$ nucleons decreases from $34.2$ to $25.6$ percent for the exact state and from $53.8$ to $31.3$ percent for the approximate state at $\epsilon=10$ MeV. For $4$ nucleons it increases from $3.5$ to $5.0$ and from $3.1$ to $4.6$ percent. The stationary densities reduce the sensitivity to the state, and they do not give an error below that of the other techniques.
+\section{Results}
+\label{sec:results}
+\subsection{Errors and criteria}
+Tables~\ref{tab:errors} and~\ref{tab:errors20} contain the errors of the baselines and of all techniques on Benchmark 1, and Fig.~\ref{fig:nucleons} shows the errors on $8$ sites. The last rows are the response from the diagonalization of $\hat{H}$ in the space of the states $\hat{O}\ket{\Psi}$ for all operators $\hat{O}$ of rank $1$ or $2$. This is the best closure for these operators. It is not a method of this work, since it replaces the evolution in time and requires the densities of three and four nucleons, and it is used only as a reference.
+With the operators of rank $1$ its error is $0.7$ to $7.0$ percent at $\epsilon=10$ MeV, and with those of rank $2$ it is $0.6$ percent for $8$ nucleons on $8$ sites, where the present rule gives $21.5$ percent. Therefore, the error of all techniques is caused by the closure and not by the set of operators.
+
+\begin{table}
+\centering
+\begin{tabular}{lcccccc}
+\hline\hline
+Technique & $(4, 8)$ & $(4, 12)$ & $(8, 8)$ & $(8, 12)$ & $(12, 8)$ & $(16, 8)$ \\
+\hline
+Rank 1, field & 24.1 (21.6) & 16.7 (15.1) & 20.7 (18.8) & 20.2 (16.9) & 20.8 (18.0) & 23.9 (23.0) \\
+Rank 2, field & 14.6 (14.2) & 14.1 (12.4) & 21.3 (21.2) & 30.9 (18.9) & 17.0 (14.4) & 30.9 (23.2) \\
+Rank 2, $\lambda$ & 3.5 (3.5) & 2.0 (2.0) & 21.5 (18.2) & 25.9 (15.3) & 10.4 (10.0) & 34.2 (20.5) \\
+A8, corrected & 2.5 (2.5) & 1.3 (1.3) & 26.0 (18.8) & 15.7 (14.7) & 10.1 (9.6) & 32.2 (15.4) \\
+A1, divided & 4.7 (4.7) & 2.1 (2.0) & 10.3 (6.9) & 16.4 (10.2) & 11.0 (10.9) & 24.7 (16.9) \\
+A1 with A8 & 12.7 (10.8) & 4.7 (4.6) & 23.2 (20.7) & 26.5 (18.8) & 28.2 (23.3) & 29.6 (27.3) \\
+A2, sign & 9.2 (8.9) & 5.1 (5.1) & 21.7 (17.4) & 29.0 (16.2) & 15.8 (15.7) & 22.4 (21.3) \\
+A2, inverse & 9.2 (9.0) & 5.5 (5.4) & 21.1 (18.0) & 32.9 (17.2) & 28.4 (28.4) & 25.9 (24.5) \\
+A2, normalized & 9.0 (8.7) & 4.8 (4.8) & 21.6 (17.4) & 28.8 (16.1) & 14.8 (14.8) & 17.3 (16.7) \\
+A3, consistent & 4.8 (4.2) & 6.3 (5.9) & 21.4 (18.1) & 28.0 (15.5) & 9.3 (9.3) & 32.1 (20.5) \\
+A4, class of rank 3 & 12.1 (10.5) & 6.6 (6.1) & 23.7 (18.1) & 12.8 (10.3) & 37.6 (14.7) & 29.9 (20.4) \\
+A5, two $\lambda$ & 6.4 (6.0) & 2.6 (2.6) & 32.7 (18.4) & 16.1 (12.2) & 27.8 (20.9) & 27.5 (16.0) \\
+A5 with A8 & 3.2 (3.1) & 2.7 (2.7) & 18.9 (11.1) & 30.4 (12.3) & 19.9 (15.7) & 25.8 (19.9) \\
+A6, damped & 3.7 (3.6) & 2.0 (2.0) & 21.6 (18.2) & 25.9 (15.3) & 13.0 (12.9) & 26.9 (21.6) \\
+A7, stationary & 5.0 (5.0) & -- & -- & -- & -- & 25.6 (17.0) \\
+\hline
+Best closure, rank 1 & 0.7 & 1.0 & 7.0 & 5.6 & 4.9 & 1.6 \\
+Best closure, Rank 2 & 0.0 & 0.0 & 0.6 & -- & -- & -- \\
+\hline\hline
+\end{tabular}
+\caption{Error of the response at $\epsilon=10$ MeV in percent of the largest exact value for the cases $(A,N)$ of Benchmark 1 with the exact state, at the last time of the rule and, in parentheses, the smallest error for all last times. The last two rows are the best closure for the operators of the given rank, which is not a method of this work.}
+\label{tab:errors}
+\end{table}
+
+\begin{table}
+\centering
+\begin{tabular}{lcccccc}
+\hline\hline
+Technique & $(4, 8)$ & $(4, 12)$ & $(8, 8)$ & $(8, 12)$ & $(12, 8)$ & $(16, 8)$ \\
+\hline
+Rank 1, field & 9.0 (8.7) & 6.0 (5.9) & 12.0 (9.7) & 12.1 (10.6) & 10.6 (9.7) & 11.9 (9.9) \\
+Rank 2, field & 4.4 (4.1) & 3.8 (3.2) & 13.6 (10.7) & 15.3 (8.2) & 13.7 (10.5) & 17.6 (11.8) \\
+Rank 2, $\lambda$ & 1.1 (1.1) & 0.3 (0.3) & 10.3 (7.0) & 11.1 (5.5) & 7.0 (6.6) & 11.5 (8.3) \\
+A8, corrected & 0.8 (0.8) & 0.5 (0.5) & 9.4 (6.4) & 6.7 (4.7) & 4.6 (4.0) & 9.4 (5.8) \\
+A1, divided & 0.7 (0.7) & 0.3 (0.3) & 3.4 (2.9) & 4.5 (3.7) & 5.2 (4.9) & 7.7 (6.2) \\
+A1 with A8 & 2.1 (1.9) & 1.3 (1.1) & 9.1 (5.7) & 11.2 (6.4) & 12.7 (8.4) & 13.8 (9.7) \\
+A2, sign & 3.2 (3.1) & 1.8 (1.7) & 10.0 (6.4) & 11.8 (5.5) & 6.9 (5.9) & 7.8 (6.6) \\
+A2, inverse & 3.3 (3.1) & 1.9 (1.9) & 10.4 (6.8) & 13.7 (5.9) & 12.6 (10.5) & 8.5 (7.0) \\
+A2, normalized & 3.1 (3.0) & 1.6 (1.6) & 9.9 (6.4) & 11.7 (5.5) & 6.7 (5.9) & 7.9 (7.1) \\
+A3, consistent & 0.7 (0.7) & 1.0 (1.0) & 10.1 (6.7) & 11.5 (5.5) & 6.9 (6.5) & 11.1 (8.1) \\
+A4, class of rank 3 & 2.5 (2.5) & 1.4 (1.4) & 10.6 (6.9) & 4.3 (3.4) & 12.1 (6.7) & 15.7 (7.9) \\
+A5, two $\lambda$ & 2.5 (2.4) & 1.1 (1.0) & 9.0 (6.2) & 5.4 (4.1) & 10.4 (10.1) & 10.2 (8.8) \\
+A5 with A8 & 0.7 (0.7) & 0.8 (0.8) & 6.5 (4.3) & 9.3 (4.4) & 10.4 (5.5) & 13.3 (6.3) \\
+A6, damped & 1.1 (1.1) & 0.3 (0.3) & 10.3 (7.0) & 11.1 (5.5) & 7.4 (6.5) & 12.4 (8.8) \\
+A7, stationary & 1.5 (1.5) & -- & -- & -- & -- & 7.7 (6.9) \\
+\hline
+Best closure, rank 1 & 0.3 & 0.2 & 2.8 & 1.9 & 1.6 & 0.6 \\
+Best closure, Rank 2 & 0.0 & 0.0 & 0.1 & -- & -- & -- \\
+\hline\hline
+\end{tabular}
+\caption{The same as Table~\ref{tab:errors} for $\epsilon=20$ MeV.}
+\label{tab:errors20}
+\end{table}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{truncation_error_nucleons_eps10.pdf}
+    \caption{Error of the response at $\epsilon=10$ MeV in percent of the largest exact value for $4$ to $16$ nucleons on $8$ sites, at the last time of the rule. The points joined by dashed lines are the baselines and the two techniques with a gain, and the solid line is the best closure for the operators of rank $1$.}
+    \label{fig:nucleons}
+\end{figure}
+
+Table~\ref{tab:criteria} contains the criteria of Section~\ref{sec:benchmarks}. The corrected correlator is the only technique that reduces the error according to the criterion that was fixed before the runs. The divided evolution has the largest gain and fails this criterion by $0.2$ percent for $4$ nucleons on $8$ sites. No technique meets all five criteria for a large nucleus. For every form of rank $2$ with the field, the generator has growing modes, and the last time of the rule is not within a factor of $1.5$ of the smallest error in at least one case.
+For $8$ to $16$ nucleons the smallest error for all last times at $\epsilon=10$ MeV is $7$ to $17$ percent for the divided evolution and $10$ to $21$ percent for the baseline, so that a better rule for the last time would not give a controlled error.
+
+\begin{table}
+\centering
+\begin{tabular}{lccccc}
+\hline\hline
+Technique & Reduces the error & (3) State & (4) $A$ & (5) Last time & Growth rate (MeV) \\
+\hline
+Rank 2, $\lambda$ & 0 of 4, yes & 1.58 & yes & 1.69 & 3.5 to 26.1 \\
+A8, corrected & 3 of 4, yes & 1.39 & yes & 2.10 & 3.5 to 26.1 \\
+A1, divided & 3 of 4, no & 1.53 & no & 1.61 & 3.5 to 26.1 \\
+A1 with A8 & 1 of 4, no & -- & no & 1.41 & 3.5 to 26.1 \\
+A2, sign & 1 of 4, no & 1.14 & yes & 1.78 & 2.1 to 14.2 \\
+A2, inverse & 2 of 4, no & -- & yes & 1.92 & 2.0 to 29.5 \\
+A2, normalized & 1 of 4, no & -- & yes & 1.79 & 1.7 to 13.2 \\
+A3, consistent & 3 of 4, no & 1.70 & yes & 1.81 & 2.5 to 25.7 \\
+A4, class of rank 3 & 2 of 4, no & 0.80 & yes & 2.55 & 11.8 to 29.2 \\
+A5, two $\lambda$ & 2 of 4, no & 0.82 & yes & 1.78 & 2.2 to 26.1 \\
+A5 with A8 & 2 of 4, yes & 1.14 & no & 2.46 & 2.2 to 26.1 \\
+A6, damped & 1 of 4, yes & 1.33 & yes & 1.69 & 2.2 to 26.1 \\
+A7, stationary & 1 of 1, - & 1.22 & -- & 1.51 & 5.8 to 24.8 \\
+\hline\hline
+\end{tabular}
+\caption{Criteria for each technique at $\epsilon=10$ MeV. The second column is the number of the cases with $8$ to $16$ nucleons with an error below the rank $2$ with $\lambda$, and whether the error for $4$ nucleons is not larger by more than $1$ percent. Criterion 3 is the error for $(16,8)$ with the approximate state divided by that with the exact state, which has to be at most $2$. Criterion 4 is whether the error does not increase from $8$ to $12$ to $16$ nucleons on $8$ sites. Criterion 5 is the largest ratio of the error at the last time of the rule to the smallest error for all last times, which has to be at most $1.5$. The last column is the range of the largest growth rate for the cases. For the terms that use the general contractions it is an estimate from the norm of a random operator, which is about $5$ percent below the largest rate.}
+\label{tab:criteria}
+\end{table}
+
+\subsection{Approximate state}
+With the determinant multiplied by pair functions, the errors for $4$ nucleons are those of the exact state within $1$ percent for all techniques. For $16$ nucleons the state has an overlap of $0.991$ with the exact one, and the baseline with $\lambda$ gives $53.8$ percent in place of $34.2$ percent at $\epsilon=10$ MeV, which reproduces the earlier value. The ratio of the two errors is given in Table~\ref{tab:criteria}. The forms without $\lambda$ are not sensitive to the state (ratios of $1.01$ and $1.03$). For every technique the ratio is below $2$, so that criterion 3 is met. The divided evolution gives $37.7$ percent in place of $24.7$ percent. The best closure for the operators of rank $1$ has an error of $7.1$ percent with this state in place of $1.6$ percent, so that it is also sensitive to the state.
+
+\subsection{Helium-4 in the periodic box}
+Table~\ref{tab:helium} contains the errors for the model of helium-4 with the product of pair functions, whose energy is $-28.15$ MeV in comparison with $-28.30$ MeV for the exact state. The errors with the expectation values of the exact state differ by less than $1$ percent. The baselines of rank $1$ and $2$ with the field reproduce the recorded values. The rank $2$ with $\lambda$ had not been applied to this model. It reduces the error for the two larger momenta, from $8.4$ to $5.9$ and from $9.3$ to $6.8$ percent at $\epsilon=10$ MeV, and increases it for the smallest
+momentum from $4.4$ to $8.9$ percent. The corrected correlator reduces the error for the smallest momentum for all forms, to $2.5$, $2.0$, and $4.0$ percent, and increases it for the rank $2$ at the larger momenta, except for the rank $2$ with the field at $1.11$ fm$^{-1}$. The divided evolution reduces the error for the two smaller momenta and increases it for the largest one. Fig.~\ref{fig:helium} shows the response for the two larger momenta. No technique is more accurate than the others for all three momenta, and the smallest errors at
+$\epsilon=10$ MeV are $2.0$, $3.2$, and $6.8$ percent. The growth rate of the generator was not computed at this size.
+
+\begin{table}
+\centering
+\begin{tabular}{lcccccc}
+\hline\hline
+ & \multicolumn{2}{c}{$q=0.79$ fm$^{-1}$} & \multicolumn{2}{c}{$q=1.11$ fm$^{-1}$} & \multicolumn{2}{c}{$q=1.36$ fm$^{-1}$} \\
+Technique & $10$ MeV & $20$ MeV & $10$ MeV & $20$ MeV & $10$ MeV & $20$ MeV \\
+\hline
+Rank 1, field & 6.7 (5.8) & 2.5 (1.2) & 27.5 (27.5) & 9.2 (9.0) & 41.9 (33.6) & 15.6 (12.0) \\
+Rank 1, field, corrected & 2.5 (2.4) & 1.0 (1.0) & 19.1 (18.1) & 6.5 (6.5) & 32.8 (28.7) & 13.7 (13.3) \\
+Rank 2, field & 4.4 (3.9) & 1.9 (1.7) & 8.4 (8.4) & 2.3 (2.3) & 9.3 (8.3) & 3.3 (3.2) \\
+Rank 2, field, corrected & 2.0 (1.6) & 0.5 (0.5) & 7.1 (6.7) & 2.8 (2.4) & 14.5 (14.0) & 5.6 (5.0) \\
+Rank 2, $\lambda$ & 8.9 (8.7) & 3.0 (2.8) & 5.9 (5.3) & 2.0 (1.8) & 6.8 (6.4) & 2.0 (1.8) \\
+A8, corrected & 4.0 (2.7) & 0.6 (0.6) & 7.6 (6.1) & 2.2 (2.0) & 8.2 (7.0) & 2.3 (2.2) \\
+A1, divided & 5.6 (4.9) & 1.8 (1.5) & 3.2 (2.9) & 1.0 (1.0) & 9.3 (9.0) & 2.4 (2.4) \\
+\hline\hline
+\end{tabular}
+\caption{Error of the response of the model of helium-4 on $4^3$ sites in percent of the largest exact value for three momenta and $\epsilon=10$ and $20$ MeV, with the product of pair functions for the densities and the expectation values, at the last time of the rule and, in parentheses, the smallest error for all last times.}
+\label{tab:helium}
+\end{table}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{truncation_helium_a2_L4_eps10.pdf}
+    \caption{Density response of the model of helium-4 on $4^3$ sites at $\epsilon=10$ MeV with the product of pair functions as the state. The points are the rank $2$ with $\lambda$, its corrected correlator, and the divided evolution, each at the last time of the rule, and the line is the exact response.}
+    \label{fig:helium}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{truncation_damping_eps10.pdf}
+    \caption{Error of the response at $\epsilon=10$ MeV against the rate of the damping in units of the largest growth rate, for $4$ to $16$ nucleons on $8$ sites. The open points at $\gamma=0$ are the extrapolation with a polynomial of degree $2$, and the horizontal lines are the errors without damping.}
+    \label{fig:damping}
+\end{figure}
+
+\FloatBarrier
+\section{Larger Lattices}
+\label{sec:larger}
+The boxes of Benchmark 1 are small, and the errors in them may not represent those in a larger box. The size is limited by the exact reference. With the vectors stored by their elements with sorted indices, the exact state and response were computed for $8$ nucleons on $16$ sites, where the state has $2.1\times10^8$ elements. Larger boxes for $12$ and $16$ nucleons do not fit in the memory that was available. For $4$ nucleons, boxes with up to $27$ sites and an edge of $6$ fm were used. Table~\ref{tab:larger} contains the errors.
+
+For $4$ nucleons the error of the rank $2$ with $\lambda$ is $2.0$ to $2.4$ percent from $12$ to $27$ sites, and that of the corrected correlator is $0.9$ to $1.5$ percent. The divided evolution gives no systematic gain. The largest growth rate decreases from $6.0$ MeV on $8$ sites to $2.0$ MeV on $27$ sites. For $8$ nucleons the errors decrease with the number of sites. The rank $2$ with $\lambda$ has $21.5$, $25.9$, and $15.7$ percent on $8$, $12$, and $16$ sites, the corrected correlator has $26.0$, $15.7$, and $10.0$ percent, and the divided evolution has $10.3$, $16.4$, and $7.0$ percent.
+At $\epsilon=20$ MeV the errors on $16$ sites are $6.0$, $3.3$, and $2.4$ percent. Therefore, the boxes with $8$ sites overestimate the error for $8$ nucleons, and the gain of the two techniques remains on the larger lattice. On $16$ sites the divided evolution was computed with a time step of $0.01$ MeV$^{-1}$ for the vectors and up to $0.6$ MeV$^{-1}$, which changes the error by at most $0.3$ and $2.4$ percent in two smaller cases.
+
+\begin{table}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccccc}
+\hline\hline
+Technique & $(4,8)$ & $(4,12)$ & $(4,16)$ & $(4,18)$ & $(4,27)$ & $(8,8)$ & $(8,12)$ & $(8,16)$ \\
+\hline
+Rank 1, field & 24.1 (21.6) & 16.7 (15.1) & 14.7 (13.5) & 12.6 (12.6) & 12.3 (12.3) & 20.7 (18.8) & 20.2 (16.9) & 12.6 (10.5) \\
+Rank 2, field & 14.6 (14.2) & 14.1 (12.4) & 13.2 (11.8) & 10.0 (8.1) & 6.7 (5.8) & 21.3 (21.2) & 30.9 (18.9) & 12.5 (12.5) \\
+Rank 2, $\lambda$ & 3.5 (3.5) & 2.0 (2.0) & 2.2 (2.1) & 2.4 (2.2) & 2.3 (2.1) & 21.5 (18.2) & 25.9 (15.3) & 15.7 (10.8) \\
+A8, corrected & 2.5 (2.5) & 1.3 (1.3) & 1.5 (1.5) & 0.9 (0.8) & 1.1 (0.9) & 26.0 (18.8) & 15.7 (14.7) & 10.0 (9.7) \\
+A1, divided & 4.7 (4.7) & 2.1 (2.0) & 1.2 (1.2) & 2.8 (2.5) & 2.4 (2.1) & 10.3 (6.9) & 16.4 (10.2) & 7.0 (6.3) \\
+Best closure, rank 1 & 0.7 & 1.0 & 0.8 & 0.8 & 0.6 & 7.0 & 5.6 & -- \\
+\hline\hline
+\end{tabular}
+\caption{Error of the response at $\epsilon=10$ MeV in percent for $4$ nucleons on $8$ to $27$ sites and for $8$ nucleons on $8$ to $16$ sites, in the form of Table~\ref{tab:errors}. The best closure was not computed for $(8,16)$.}
+\label{tab:larger}
+\end{table}
+
+Without an exact reference, the convergence with the rank is the available check. It was compared with the true error in the cases with a reference. The change of the response from the rank $1$ with the field to the rank $2$ with $\lambda$, at the last time of the rule and in units of the largest value of the response, is $13$ to $21$ percent for $4$ nucleons, where the error of the rank $2$ is $2.0$ to $3.5$ percent. For $8$ nucleons the change is $8.8$, $16.2$, and $7.6$ percent on $8$, $12$, and $16$ sites, where the error is $21.5$, $25.9$, and $15.7$ percent, and for $16$ nucleons it is $24.5$ percent for an error of $34.2$ percent.
+The ratio of the error to the change is between $0.12$ and $2.4$. The errors of the two ranks have a common part for $8$ and $16$ nucleons, so that the change underestimates the error in the cases with the largest errors. The step to the operators of Section~\ref{sec:class} increases the error in three of four cases. Therefore, the change between two ranks is not an estimate of the error. The full rank $3$ with $N^6$ coefficients is the subject of Section~\ref{sec:rank3}.
+
+\FloatBarrier
+\section{Full Rank 3}
+\label{sec:rank3}
+The probe is extended by all operators of rank $3$,
+\begin{equation}
+\hat{\Theta}(t)=\sum\theta_{kk'}\,\hat{c}^\dagger_k\hat{c}_{k'}+\frac{1}{2}\sum Y_{kl,k'l'}\,\hat{c}^\dagger_k\hat{c}^\dagger_l\hat{c}_{l'}\hat{c}_{k'}+\frac{1}{6}\sum Z_{klm,k'l'm'}\,\hat{c}^\dagger_k\hat{c}^\dagger_l\hat{c}^\dagger_m\hat{c}_{m'}\hat{c}_{l'}\hat{c}_{k'}\ \ \ ,
+\label{eq:fullrank3}
+\end{equation}
+where $Z$ has $N^6$ coefficients and the cost of one derivative is $N^7$. The commutator of the interaction with the last term contains a term $\hat{z}$ of rank $4$, which is deleted or replaced by the rule of Section~\ref{sec:method} at one rank higher. With $C$, $\Lambda$, and $\Lambda_3$ the single contraction with the density, the contraction with $\lambda$, and that with the cumulant of three nucleons, the replacement adds $C\hat{z}$ to the rank $3$, $\Lambda\hat{z}-C^2\hat{z}/2$ to the rank $2$, and $C^3\hat{z}/6-C\Lambda\hat{z}+\Lambda_3\hat{z}$ to the rank $1$.
+The forms with the density alone, with $\lambda$, and with $\lambda$ and the cumulant of three nucleons are compared. The correlator requires the expectation value of three creation and three annihilation operators between the state and the right state, which is computed from the exact state without an array that is larger than the state. The evolution without a replacement is exact for three nucleons, which was used as a check, and the derivative agrees with the general contractions of Appendix~\ref{sec:contractions}.
+
+Table~\ref{tab:rank3} contains the errors. For $4$ nucleons the rank $3$ is less accurate than the rank $2$ with $\lambda$ in all boxes, e.g. $4.4$ against $2.2$ percent on $16$ sites. For $8$ nucleons it is more accurate. With $\lambda$ the error is $12.1$ and $8.3$ percent on $8$ and $12$ sites, where the rank $2$ has $21.5$ and $25.9$ percent. On $16$ sites the form with the density alone has $3.8$ percent at $\epsilon=10$ MeV and $1.6$ percent at $20$ MeV, where the divided evolution has $7.0$ and $2.4$ percent. The forms with $\lambda$ were not computed in this case.
+For $12$ and $16$ nucleons on $8$ sites the rank $3$ with $\lambda$ has $20.8$ and $28.7$ percent, where the rank $2$ has $10.4$ and $34.2$ percent, and the rule selects last times of $0.1$ to $0.18$ MeV$^{-1}$. The cumulant of three nucleons reduces the error in five of six cases, by at most a factor of $1.5$.
+
+\begin{table}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccccc}
+\hline\hline
+Technique & $(4,8)$ & $(4,12)$ & $(4,16)$ & $(8,8)$ & $(8,12)$ & $(8,16)$ & $(12,8)$ & $(16,8)$ \\
+\hline
+Rank 2, $\lambda$ & 3.5 (3.5) & 2.0 (2.0) & 2.2 (2.1) & 21.5 (18.2) & 25.9 (15.3) & 15.7 (10.8) & 10.4 (10.0) & 34.2 (20.5) \\
+Rank 3, deleted & 10.8 (8.9) & -- & -- & -- & -- & -- & -- & -- \\
+Rank 3, field & 15.6 (12.8) & 11.2 (9.4) & 6.7 (6.5) & 19.9 (13.0) & 12.4 (10.4) & 3.8 (3.6) & 27.6 (20.6) & 31.4 (26.5) \\
+Rank 3, $\lambda$ & 12.6 (12.6) & 6.2 (4.7) & 4.4 (4.1) & 12.1 (11.3) & 8.3 (7.9) & -- & 20.8 (18.7) & 28.7 (24.9) \\
+Rank 3, $\lambda$ and $\lambda_3$ & 8.2 (7.6) & 5.4 (4.3) & -- & 9.8 (9.3) & 5.9 (5.6) & -- & 20.0 (14.9) & 29.4 (20.0) \\
+\hline
+Growth, rank 2, $\lambda$ & 6.0 & 4.9 & 3.2 & 4.7 & 3.5 & 4.1 & 15.6 & 26.1 \\
+Growth, rank 3, field & 18.4 & -- & -- & 14.4 & -- & -- & 36.4 & 57.3 \\
+\hline\hline
+\end{tabular}
+\caption{Error of the response at $\epsilon=10$ MeV in percent for the full rank $3$ and the cases $(A,N)$, in the form of Table~\ref{tab:errors}, and the largest growth rate in MeV. The entries without a value were not computed.}
+\label{tab:rank3}
+\end{table}
+
+The deletion of the terms of rank $4$ has no growing mode, since it is the exact evolution of three nucleons. With the replacement the growth rates on $8$ sites are $14$ to $57$ MeV, which is $2$ to $3$ times those of the rank $2$ with $\lambda$, and $\lambda$ and the cumulant of three nucleons change them by less than $1$ MeV. For $4$ nucleons the rate is $18.4$, $4.1$, and $1.2$ MeV with the density multiplied by $1$, $0.5$, and $0.25$, i.e. it increases about as the square of the density. The terms of $C\hat{z}$ in which one index of $Z$ is replaced through the density produce most of it. Without them the rate is $4.2$ and $3.5$ MeV for $4$ and $8$ nucleons, and the error changes from $12.6$ to $7.5$ percent and from $12.1$ to $35.1$ percent.
+Without $C\hat{z}$ the rates are $23$ and $55$ MeV. Therefore, no part of the replacement that was tested can be removed without a loss of accuracy in one of the two cases. The peak density of the cases is $0.06$ to $0.25$ fm$^{-3}$, and for $8$ nucleons it does not decrease with the number of sites.
+
+The change of the response from the rank $2$ to the rank $3$, both with $\lambda$, is $10.2$, $30.4$, $16.4$, and $22.7$ percent for $4$, $8$, $12$, and $16$ nucleons on $8$ sites, where the error of the rank $3$ is $12.6$, $12.1$, $20.8$, and $28.7$ percent. The ratio of the error to the change is between $0.4$ and $1.3$, which is a narrower range than that of the step from the rank $1$ to the rank $2$. One copy of $Z$ requires $0.27$ GB on $16$ sites and $6$ GB on $27$ sites.
+
+\FloatBarrier
+\section{Use for a Large Nucleus}
+\label{sec:large}
+Two techniques reduce the error in a part of the cases, and their requirements for a large nucleus are the following.
+
+The corrected correlator requires the densities of one and two nucleons, which are those of the present method, and no further evolution. Its number of coefficients and its cost are $N^4$ and $N^5$. At $L=4$, $5$, and $6$ these are $1.7\times10^7$, $2.4\times10^8$, and $2.2\times10^9$ complex coefficients, i.e. $0.27$, $3.9$, and $35$ GB for one copy of $Y$. It fails the criteria on the growing modes and on the last time.
+
+The divided evolution has the same coefficients and twice the number of steps for half of the time. The overlap requires the density of four nucleons, which is replaced by an average over sampled positions. The evaluation of the two vectors at one set of positions of $A$ nucleons requires the sum over the $N^2$ coefficients of $\theta$ for each nucleon and over the $N^4$ coefficients of $Y$ for each pair of nucleons, of which only those with the sites of the pair in the lower indices contribute, i.e. $A^2N^2$ ratios of the state for each sample and each time. This was not implemented for more than four nucleons.
+It fails the criteria on the dependence on $A$ and on the growing modes.
+
+The following was not tested. The boxes with more than four nucleons have $8$ to $16$ sites and an edge of at most $8$ fm in one direction, which is smaller than a nucleus of $16$ nucleons, and $12$ and $16$ nucleons were computed only on $8$ sites. Only one momentum was used in these boxes, and the response consists of a small number of levels. No case with more than $16$ nucleons was computed, and an open shell with an approximate state was not computed, since a single determinant with pair functions has an overlap of at most $0.35$ with the exact state for $8$ and $12$ nucleons. The sampled overlap of the divided evolution was measured only for helium-4.
+
+\section{Techniques that do not Reduce the Error}
+\label{sec:negative}
+The term from the cumulant of three nucleons (A2), the consistent replacement (A3), the operators of rank $3$ with two nucleons at fixed sites (A4), the product of two cumulants (A5), the damping (A6), and the stationary densities (A7) do not reduce the error according to the criterion. Their errors at $\epsilon=10$ MeV for $(A,N)=(4,8)$, $(8,8)$, $(12,8)$, and $(16,8)$ are given in Table~\ref{tab:errors}. A2 and A4 increase the error for $4$ nucleons by a factor of $2.6$ and $3.5$. A3 increases it by a factor of $1.4$ to $3.2$ for $4$ nucleons.
+A5 and A6 change the error without a common sign. For $16$ nucleons most techniques are below the baseline at the time of the rule. In this case the rule selects $0.43$ MeV$^{-1}$ for the baseline, where its error is $34.2$ percent, and the smallest error for all times is $20.5$ percent. The lower errors are a consequence of a different last time and not of a more accurate evolution, since the smallest errors are $16$ to $25$ percent.
+
+The removal of the growing modes at the time zero gives errors of $30$ to $74$ percent (Section~\ref{sec:diagnostics}). The corrected correlator of the divided evolution is less accurate than both of its parts.
+
+\section{Separate Operators}
+\label{sec:separate}
+Two tests were made for the separately evolved operators $\hat{c}(t)$ of the note on these operators in this repository. First, the error of the correlator of three nucleons at one site ($a=4$ fm, $L=2$, weight $3$) was measured with the couplings multiplied by $f_V$ and the hopping multiplied by $f_h$. The fit to $1006$ errors between $10^{-7}$ and $10^{-2}$ is $c\,f_V^{2.1}f_h^{3.5}\,t^{5.5}$, which reproduces an earlier measurement in continuous time. Second, the density of the preceding operators in the replacement was replaced by the transition density
+$\Phi(E^T\Phi)^{-1}E^T$ between the orbitals $\Phi$ of these operators and the modes $E$ of the sink. The largest time with an error below $0.01$ increases by a factor of $1.4$ to $1.6$ at weight $3$ and of $1.5$ to $1.9$ at weight $5$ for nucleons at one site, e.g. from $0.067$ to $0.095$ MeV$^{-1}$ for four nucleons at $L=2$ and weight $3$. The fixed density of the modes of the source gives about $60$ to $70$ percent of this gain. For nucleons at different sites at $L=2$ the time decreases by a factor of $0.8$.
+With the power of the time in the error, this gain is that of a prefactor that is smaller by a factor of $10$. The times remain shorter than those that the estimator of the scattering length requires, and the conclusion of the earlier note is not changed.
+
+\section{Discussion}
+\label{sec:discussion}
+In this note, eight proposed changes of the truncation of the evolution of the probe have been tested against exact results for $4$ to $16$ nucleons in small boxes and for a model of helium-4. The present replacement of the terms of rank $3$ is the complete rule of contractions, and its generator has growing modes with rates of $3$ to $26$ MeV, which increase with the number of nucleons on $8$ sites. The corrected correlator reduces the error at no cost in most cases, and the divided evolution reduces it by up to a factor of $2$ for $8$ and $16$ nucleons at the cost of an overlap with the density of four nucleons.
+The changes of the closure with the densities of one and two nucleons, the additional operators of rank $3$, the damping, and the stationary densities do not reduce the error. For $8$ to $16$ nucleons no technique gives an error below $10$ percent at $\epsilon=10$ MeV in all cases, where the best closure for the same operators has an error of $0.6$ percent. However, the boxes are smaller than a nucleus of this size. For $8$ nucleons the errors decrease from $8$ to $16$ sites, to $7.0$ percent for the divided evolution, and the result for a box of normal size is not known. The full rank $3$, which was added after these tests, has $3.8$ percent for $8$ nucleons on $16$ sites and is less accurate than the rank $2$ for $4$ nucleons, and its growth rates are $2$ to $3$ times those of the rank $2$.
+
+No technique meets the criteria that were fixed for a use in a large nucleus. The comparison with the best closure indicates that a change of the closure beyond the contractions with the densities of one and two nucleons is required for a controlled error. The selection of a technique as the method of the project is not made in this note.
+\appendix
+\section{Contractions of Operators that do not Depend on the Component}
+\label{sec:contractions}
+An operator of rank $R$ that does not depend on the component is written as
+\begin{equation}
+\hat{O} = \sum X_{u_1\ldots u_R,\,l_1\ldots l_R}\ \hat{c}^\dagger_{u_1 s_1}\cdots\hat{c}^\dagger_{u_R s_R}\,\hat{c}_{l_R s_R}\cdots\hat{c}_{l_1 s_1} \ \ \ ,
+\label{eq:operator}
+\end{equation}
+with a sum over the sites and over the component $s_i$ of each of the $R$ nucleons. A contraction replaces a set of operators by their expectation value in the nucleus. The two blocks that are used are the density of one nucleon, with the value $\delta_{s_is_j}\rho_{u_il_j}$ for $\hat{c}^\dagger$ of the nucleon $i$ and $\hat{c}$ of the nucleon $j$, and the correlated part of the density of two nucleons,
+\begin{equation}
+\langle \hat{c}^\dagger_{u_1 s_1}\hat{c}^\dagger_{u_2 s_2}\hat{c}_{l_2 t_2}\hat{c}_{l_1 t_1}\rangle_c = \delta_{s_1t_1}\delta_{s_2t_2}\,\lambda_{u_1u_2,l_1l_2} - \delta_{s_1t_2}\delta_{s_2t_1}\,\lambda_{u_1u_2,l_2l_1} \ \ \ ,
+\label{eq:cumulant}
+\end{equation}
+which has this form for a state that is a singlet of $SU(4)$. Here $\lambda_{kl,k'l'}=\langle\hat{c}^\dagger_{ks}\hat{c}^\dagger_{ls'}\hat{c}_{l's'}\hat{c}_{k's}\rangle-\rho_{kk'}\rho_{ll'}$ for $s\neq s'$. The sign of a term is that of the permutation that moves the operators of each block together and brings the remaining operators into the order of Eq.~\eqref{eq:operator}.
+The components that are set equal by the blocks determine which $\hat{c}$ belongs to which $\hat{c}^\dagger$ in the result, and each sum over a component that remains free gives a factor of $4$. These rules are implemented for any rank in {\tt rlm3d/probe\_contraction.py}. With one component they are the rules for spin orbitals, and both forms agree for random tensors.
+The sums $\mathcal{C}z$, $\mathcal{C}^2z/2$, and $\Lambda z$ of all contractions with one $\rho$, two $\rho$, and one $\lambda$ agree with the functions of the evolution of rank $2$ that were tested against the Fock space.
+
+The generalized normal ordering of Kutzelnigg and Mukherjee~\cite{Kutzelnigg:1997} writes an operator of rank $3$ as the sum of its normal ordered part $:\!z\!:$ and of normal ordered operators of a lower rank that are multiplied by contractions. The contractions that leave an operator of rank $2$ or $1$ contain one $\rho$, two $\rho$, or one $\lambda$. The cumulant of three nucleons contracts all six operators and gives a constant.
+Therefore, the replacement $z\rightarrow\mathcal{C}z-\mathcal{C}^2z/2+\Lambda z$ is the complete rule for the rank $3$, and the only omitted object in the connected correlator is $:\!z\!:$.
+
+\section{Term from the Cumulant of Three Nucleons}
+\label{sec:cumulant}
+The truncated evolution is equivalent to an evolution of the densities of one and two nucleons in which the density of three nucleons is reconstructed from them. The present rule corresponds to a cumulant of three nucleons that does not change during the evolution. In the reconstruction of Nakatsuji and Yasuda~\cite{Nakatsuji:1996}, this cumulant is a product of two cumulants of two nucleons,
+\begin{equation}
+\lambda^{(3)}_{a_1a_2a_3,b_1b_2b_3} \approx -\,\mathcal{A}\sum_{pq} \lambda^{(2)}_{a_1a_2,b_1p}\ \sigma_{pq}\ \lambda^{(2)}_{qa_3,b_2b_3} \ \ \ ,
+\label{eq:NY}
+\end{equation}
+where the indices are spin orbitals, $\mathcal{A}$ is the sum over the nine choices of the index $a_i$ and of the index $b_j$ that are attached to different factors with the sign of the permutation, and $\sigma$ has the eigenvectors of $\rho$ with the eigenvalues $+1$ for an occupation $n>1/2$ and $-1$ otherwise. In the language of Appendix~\ref{sec:contractions}, $z\cdot\lambda^{(3)}$ is minus the sum of the contractions of the operator $z\otimes\sigma$ of rank $4$ with two blocks $\lambda$, in which
+$\hat{c}^\dagger$ and $\hat{c}$ of the fourth nucleon are in different blocks. The references for this reconstruction and its normalization~\cite{Donsa:2023,Tohyama:2019} could not be read in the session in which this work was done. The form of Eq.~\eqref{eq:NY}, its sign, and its normalization were therefore fixed with the second order of perturbation theory. In this order the cumulant of two nucleons is given by the amplitudes of two particles and two holes, and the part of $\lambda^{(3)}$ from two
+such amplitudes that share one orbital has the form of Eq.~\eqref{eq:NY}, with the sign of a particle or a hole for the shared orbital. This was verified numerically. For four nucleons on three sites with an interaction multiplied by $0.01$, Eq.~\eqref{eq:NY} agrees with the exact $\lambda^{(3)}$ to $0.2$ percent for the operators with one or two particles above the occupied orbital in both $\hat{c}^\dagger$ and $\hat{c}$. The elements with three particles and three holes are also of second order. They are the amplitudes of three particles and three holes of the state,
+and Eq.~\eqref{eq:NY} does not contain them.
+
+In the evolution of the probe only the change of the densities enters. If $\lambda^{(2)}$ changes by $\delta\lambda^{(2)}$ and the change of $\sigma$ is neglected, the expectation value of $:\!z\!:$ changes by $\langle \mathcal{N}z\rangle_{\delta\lambda^{(2)}}$, where $\mathcal{N}z$ is the operator of rank $2$ that remains if only one of the two blocks of Eq.~\eqref{eq:NY} is contracted. Since $\delta\lambda^{(2)}$ is the change of the density of two nucleons without the products of the changed $\rho$, the operator that is added to the
+derivative is $\mathcal{N}z-\mathcal{C}\,\mathcal{N}z$, with a term of rank $2$ and a term of rank $1$. The term is linear in $\lambda$ and in $Y$ and vanishes for a determinant. It corresponds to the evolution of the densities of one and two nucleons with the cumulant of three nucleons of Eq.~\eqref{eq:NY}, linearized about the nucleus. It is not a part of the rule of contractions for the rank $3$. With the third nucleon of $z$ at one site, the cost is $N^6$ for $N$ sites.
+In a second form, $\sigma$ has the eigenvalues $1/(2n-1)$. The normalization of Tohyama and Schuck divides the term by $1+\frac14\sum|\lambda^{(2)}_{pp',hh'}|^2$, with the sum over the spin orbitals of two particles and two holes.
+
+\section{Correction with Products of Two Cumulants}
+\label{sec:crossed}
+The exact derivative of the correlator contains the removed term, $\partial_t C\supset\langle\Psi|:\!z\!:\,\hat{\Theta}^\dagger|\Psi\rangle$. By the generalized Wick theorem, the expectation value of the product of $:\!z\!:$ and the normal ordered one-body operator $\hat{\Theta}^\dagger-\langle\hat{\Theta}^\dagger\rangle$ is the sum of the complete contractions in which every block contains operators of both factors. Since the second factor has two operators, there are three kinds of terms. The first contains the cumulant of four nucleons, the second
+a cumulant of three nucleons and one $\rho$ or $1-\rho$, and the third two cumulants of two nucleons, one with $\hat{c}^\dagger$ and one with $\hat{c}$ of $\hat{\Theta}^\dagger$. The third kind requires no density beyond those of the present rule. It is the sum over the same nine sets of blocks as in Appendix~\ref{sec:cumulant} with the coefficients of $\hat{\Theta}^\dagger$ in place of $\sigma$ and without the sign. Its cost is $N^6$.
+
+The plan of this work was to add this term to $\partial_t\theta$. This requires the operator of rank $1$ whose expectation value with every $\hat{\Theta}^\dagger$ is the term, and therefore the inverse of the matrix $\langle E^\dagger_{kk'}E_{ll'}\rangle$ of the nucleus, which is the projection that is not a method of this project. The term was therefore added to $\partial_tC$ and to the derivative of $\langle\hat{\Theta}(t)\hat{J}\rangle$ and integrated over the time. In this form the removed term is not evolved after it is removed.
+
+\bibliographystyle{apsrev4-2}
+\bibliography{hamiltonian_basis_note,truncation_note}
+
+\end{document}

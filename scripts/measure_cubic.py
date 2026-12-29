@@ -291,7 +291,7 @@ if __name__ == "__main__":
         elif name == "sparse":
             s.add_argument("A", type=int)
             s.add_argument("--rank", type=int, default=3)
-            s.add_argument("--field", choices=["vacuum", "separate"], default="separate")
+            s.add_argument("--field", choices=["vacuum", "separate", "transition", "source"], default="separate")
             s.add_argument("--dt", type=float, default=0.005)
             s.add_argument("--t-max", type=float, default=0.3)
             s.add_argument("--delta", type=float, default=1e-5)

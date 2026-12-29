@@ -181,18 +181,22 @@ class Probe:
         e, w = self.levels
         u = (w*np.exp(-1j*e*dt/2)) @ w.conj().T
         x = (theta.astype(complex), np.zeros((self.N,)*4, complex) if self.rank == 2 else None)
-        add = lambda a, b, z: tuple(None if q is None else q + z*p for q, p in zip(a, b))
         for i in range(n_steps + 1):
             if i % every == 0:
                 yield x
             if i == n_steps:
                 return
-            k1 = self.free(*self.derivative(*x), u)
-            y = self.free(*x, u)
-            k2 = self.derivative(*add(y, k1, dt/2))
-            k3 = self.derivative(*add(y, k2, dt/2))
-            k4 = self.derivative(*self.free(*add(y, k3, dt), u))
-            x = add(self.free(*add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3), u), k4, dt/6)
+            x = self.step(x, dt, u)
+
+    def step(self, x, dt, u):
+        """One step of the evolution of x = (theta, Y), with the fourth order Runge-Kutta rule for the interaction between two exact evolutions with u = exp(-i h dt/2)."""
+        add = lambda a, b, z: tuple(None if q is None else q + z*p for q, p in zip(a, b))
+        k1 = self.free(*self.derivative(*x), u)
+        y = self.free(*x, u)
+        k2 = self.derivative(*add(y, k1, dt/2))
+        k3 = self.derivative(*add(y, k2, dt/2))
+        k4 = self.derivative(*self.free(*add(y, k3, dt), u))
+        return add(self.free(*add(add(add(y, k1, dt/6), k2, dt/3), k3, dt/3), u), k4, dt/6)
 
     def _evolve_in_place(self, theta, dt, n_steps, every):
         """The method of evolve with four arrays of N^4 elements, which are the state Y, the sum of the stages, the argument of a stage, and the derivative."""
@@ -262,6 +266,94 @@ class Probe:
             theta, Y, total = new, total, Y
 
 
+# Spectrum of the truncated generator -------------------------------------------------------------------------------------
+
+def hopping(h, theta, Y):
+    """The derivative i [h, Theta] from the one-body Hamiltonian, which is applied exactly in Probe.free."""
+    out = 1j*(h @ theta - theta @ h)
+    if Y is None:
+        return out, None
+    N = len(h)
+    flat = lambda A: A.reshape(N, -1)
+    dY = flat(h @ flat(Y)).reshape(Y.shape) + np.einsum("bl,klop->kbop", h, Y, optimize=True)
+    dY = dY - np.einsum("klap,ao->klop", Y, h, optimize=True) - (flat(Y.reshape(-1, N) @ h)).reshape(Y.shape)
+    return out, 1j*dY
+
+
+def _generator(P):
+    """The function x -> dx/dt for the vector x of theta and Y, and the dimension. Y is made symmetric under the exchange of the two nucleons before the derivative is taken."""
+    N = P.N
+    n = N*N
+
+    def apply(x):
+        theta = x[:n].reshape(N, N).astype(complex)
+        if P.rank == 1:
+            return (P.derivative(theta, None)[0] + hopping(P.h, theta, None)[0]).ravel()
+        Y = x[n:].reshape((N,)*4).astype(complex)
+        Y = (Y + Y.transpose(1, 0, 3, 2))/2
+        a, b = P.derivative(theta, Y)
+        c, d = hopping(P.h, theta, Y)
+        return np.concatenate([(a + c).ravel(), (b + d).ravel()])
+    return apply, n + (N**4 if P.rank == 2 else 0)
+
+
+def generator_matrix(P):
+    """The matrix of the truncated generator, d(theta, Y)/dt = M (theta, Y), from its columns."""
+    apply, dim = _generator(P)
+    M = np.zeros((dim, dim), complex)
+    x = np.zeros(dim, complex)
+    for i in range(dim):
+        x[i] = 1
+        M[:, i] = apply(x)
+        x[i] = 0
+    return M
+
+
+def growth_rate(P, k=2, dense=False, tau=0.25, dt=0.005, tol=1e-4, vectors=None, restarts=40, power=None):
+    """The k largest real parts in MeV of the eigenvalues of the truncated generator of Probe, which contains the hopping and P.derivative.
+
+    A positive value is the rate of a mode that increases as exp(rate t), and the exact generator has only imaginary eigenvalues. With dense, the eigenvalues of the full matrix are computed, which is possible for 8 sites.
+    Otherwise the eigenvalues mu with the largest magnitude of the evolution over the time tau are obtained from Arnoldi vectors (their number is vectors), and the rates are ln|mu|/tau. The evolution uses the steps
+    of Probe.evolve. The real parts of the generator alone do not separate the modes, since the imaginary parts are larger by a factor of 30. If no mode increases, the iteration does not converge, and the values
+    that have not converged after the given number of restarts are 0. With power = T, a random operator is evolved for the time T, and the rate of the increase of its norm in the second half of this time is returned as the
+    only value. This requires T/dt steps and is an estimate from below, since the modes with smaller rates are still present (5 percent below for T = 2 MeV^-1 and a rate of 5.6 MeV).
+    """
+    if dense:
+        return np.sort(np.linalg.eigvals(generator_matrix(P)).real)[::-1][:k]
+    from scipy.sparse.linalg import ArpackNoConvergence, LinearOperator, eigs
+    N, steps = P.N, max(1, round(tau/dt))
+    shapes = getattr(P, "shapes", [(N, N)] + ([(N,)*4] if P.rank == 2 else []))             # the arrays that are evolved
+    ends = np.cumsum([int(np.prod(x)) for x in shapes])
+    dim = int(ends[-1])
+    e, w = P.levels
+    u = (w*np.exp(-1j*e*tau/steps/2)) @ w.conj().T
+
+    def apply(x):
+        y = [x[a:b].reshape(shape).astype(complex) for a, b, shape in zip([0, *ends[:-1]], ends, shapes)]
+        if len(y) > 1:
+            y[1] = (y[1] + y[1].transpose(1, 0, 3, 2))/2
+        if len(y) > 2 and y[2].ndim == 6:               # the rank 3 of probe_rank3.py
+            y[2] = sum(y[2].transpose(*q, *(3 + i for i in q)) for q in ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)))/6
+        y = tuple(y) if len(y) > 1 else (y[0], None)
+        for _ in range(steps):
+            y = P.step(y, tau/steps, u)
+        return np.concatenate([q.ravel() for q in y if q is not None])
+    start = np.random.default_rng(0).normal(size=dim) + 0j
+    if power is not None:
+        count, logs, x = round(power/tau), [], start
+        for _ in range(count):
+            x = apply(x)
+            logs.append(np.log(np.linalg.norm(x)))
+            x = x/np.linalg.norm(x)
+        return np.array([np.sum(logs[count//2:])/(tau*(count - count//2))])
+    try:
+        values = eigs(LinearOperator((dim, dim), matvec=apply, dtype=complex), k=k, which="LM", tol=tol, v0=start, ncv=vectors, maxiter=restarts, return_eigenvectors=False)
+    except ArpackNoConvergence as failure:
+        values = failure.eigenvalues
+    rates = np.sort(np.log(np.abs(values))/tau)[::-1]
+    return np.concatenate([rates, np.zeros(k - len(values))])
+
+
 # Expectation values in the nucleus ---------------------------------------------------------------------------------------
 
 def one_body(p):
@@ -279,17 +371,19 @@ def probe_operators(p, q, h):
 
 
 class Expectation:
-    """<left| Theta(t) X |right> = sum theta one + (1/2) sum Y two for a one-body operator X."""
+    """<left| Theta(t) X |right> = sum theta one + (1/2) sum Y two + (1/6) sum Z three for a one-body operator X. three is required only for the rank 3 (probe_rank3.py)."""
 
-    def __init__(self, one, two):
-        self.one, self.two = one, two
+    def __init__(self, one, two, three=None):
+        self.one, self.two, self.three = one, two, three
 
-    def __call__(self, theta, Y):
+    def __call__(self, theta, Y, Z=None):
         value = np.sum(theta*self.one)
-        if Y is None:
-            return value
         # the sum over the first index is in double precision also for arrays in single precision
-        return value + sum(complex(np.dot(a.ravel(), b.ravel())) for a, b in zip(Y, self.two))/2
+        if Y is not None:
+            value = value + sum(complex(np.dot(a.ravel(), b.ravel())) for a, b in zip(Y, self.two))/2
+        if Z is not None:
+            value = value + sum(complex(np.dot(a.ravel(), b.ravel())) for a, b in zip(Z, self.three))/6
+        return value
 
 
 def symmetric_state(left, right, X, factor=1.0, two=True, dtype=complex):
