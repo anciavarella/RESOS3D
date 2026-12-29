@@ -3972,6 +3972,35 @@ Errors at 10 MeV in percent, with the generator `hamiltonian` and the last time 
 
 **Not tested.** More than one momentum in the boxes with more than 4 nucleons, an approximate state for 8 and 12 nucleons, positions from a Markov chain, and a sampler for more than 4 nucleons.
 
+### Part 2. Sampled spectators
+
+The code is `rlm3d/probe_spectator.py`, the tests are `tests/test_probe_spectator.py`, and the runs are `python scripts/measure_projection.py spectators`. The potential of the moving nucleon depends only on the numbers of the other nucleons at the sites, so that all positions are summed. The error of `C(t)` for (4, 8) starts with `t^3` for one moving nucleon and `t^5` for two (measured powers 3.0 and 5.0).
+
+Errors at 10 and 20 MeV in percent, for the exact state.
+
+| form | (4, 8) | (4, 12) | (8, 8) | (12, 8) |
+|---|---|---|---|---|
+| one nucleon | 18.6, 5.6 | 19.3, 5.9 | 21.4, 8.4 | 21.8, 7.2 |
+| two nucleons | 16.0, 3.8 | 11.0, 3.1 | 24.9, 6.9 | 17.4, 7.4 |
+| rank 2, `lambda` | 3.5, 1.1 | 2.0, 0.3 | 21.5, 10.3 | 10.4, 7.0 |
+
+**End.** The condition of `CLOSURE_PLAN.md` is not met literally. The error of the first order is larger than that of the rank 2 with `lambda` for (12, 8) at both values, and it is smaller for (8, 8) by 0.1 and 1.9 percent. The second condition is met, since the pair order for (8, 8) is not below half of the error of the rank 2. The part was not continued with sampled positions, since both orders are less accurate than `P1` by a factor of 3 or more at 10 MeV.
+
+### Part 3. Generator of the rank 2 that is Hermitian in the metric
+
+The functions are `rank_two_vectors` and `hermitian_part` in `rlm3d/probe_projection.py`, and the runs are `python scripts/measure_projection.py metric`. The order of the elements and the relation of `O` and `O^dag` were tested with the first step of the evolution, in which no term is removed. The error at 10 MeV is 19.6 percent for (4, 8), 32.5 percent for (4, 8) with the approximate state, and 86.5 percent for (8, 8). The projection for the same operators and the same metric has 0.0, 1.9, and 0.6 percent. The part is ended, since the condition is an error below 10.8 percent for (8, 8). An approximate `S` was not considered.
+
+### Part 4. Rank 3 without its own interaction
+
+`TripleProbe` has the argument `separate`, and the runs are `python scripts/measure_projection.py rank3`. The errors of `3:field+separate` at 10 MeV are 30.9, 95.3, and 31.1 percent for (4, 8), (8, 8), and (12, 8), where `3:field` has 15.6, 19.9, and 27.6 percent, and the growth rates are 22, 39, and 52 MeV. With `lambda` the errors are 32.1 and 33.4 percent for (4, 8) and (8, 8). The part is ended, since the error is above that of `3:field` in all three cases.
+
+### Decisions for Anthony
+
+- Whether the projection is used as the method for the response, and with which set. `P2n` has `8 N` operators for each momentum in a periodic box, and it is as accurate as `P2` or nearly so in all cases.
+- Whether a sampler of an approximate state for more than 4 nucleons is built, which the projection requires for a large nucleus.
+- Whether the state is improved. For (16, 8) the product of pair functions gives 6.5 percent with `P2n` and 8.6 percent for a complete set, where the exact state gives 0.7 percent with `P2n`.
+- Whether criterion 3 is kept in its present form. It compares two errors, and it is not met since the error for the exact state is small.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic

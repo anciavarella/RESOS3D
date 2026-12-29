@@ -4,6 +4,9 @@
     python scripts/measure_projection.py noise NX NY NZ A [--sets SET ...] [--states STATE ...] [--samples N ...] [--seeds N] [--cache DIR]
     python scripts/measure_projection.py helium A_FM L --q QX QY QZ [--sets SET ...] [--states STATE ...]
     python scripts/measure_projection.py limit NX NY NZ A [--states STATE ...] [--cache DIR]
+    python scripts/measure_projection.py spectators NX NY NZ A [--orders 1 2] [--states STATE ...] [--cache DIR]
+    python scripts/measure_projection.py metric NX NY NZ A [--states STATE ...] [--cache DIR]
+    python scripts/measure_projection.py rank3 NX NY NZ A [--forms 3:field 3:pairs] [--cache DIR]
     python scripts/measure_projection.py criteria [--eps EPS]
     python scripts/measure_projection.py summary
 
@@ -25,6 +28,14 @@ step            seconds for one step of the Runge-Kutta method
 
 The part limit gives the error for a complete set of operators (set all), i.e. for the exact evolution of Theta^dag |Psi> with H - E for the given state, from a Lanczos recursion. It is caused by the state alone. With helium the same row is
 written for the sets if --limit is given. error is then the error at infinite time.
+
+The part spectators is Part 2 of the plan, the evolution with the positions of the other nucleons fixed (rlm3d/probe_spectator.py), in the sets spectator:1 and spectator:2 for one and two moving nucleons.
+
+The part metric is Part 3 of the plan, in which the generator of the rank 2 with lambda (Probe) is replaced by its part that is Hermitian in the exact metric of the operators of rank 1 and 2, in the set rank2:metric. The set rank2:exact is the
+projection for the same operators, as a check. It is possible for 4 and 8 nucleons on 8 sites.
+
+The part rank3 is Part 4 of the plan, the full rank 3 without its own interaction (separate=True in rlm3d/probe_rank3.py), in the sets 3:field+separate and 3:pairs+separate. T is the time of the rule stopping_time up to 1.0 MeV^-1 and estimate that of the
+rule, as for the recorded values of the full rank 3 in data/explore_truncation.csv.
 
 The part noise draws positions from the guiding density psi^2/2 + sum_i b_i^2/(2 sum_i |b_i|^2) and appends the errors for the matrices from the samples to data/explore_closure_noise.csv. The energy of the state is taken from the same samples.
 Every operator is multiplied by S_ii^(-1/2) before the cutoff of S is applied. rule is fixed:X for the relative cutoff X, or noise:X, for which an eigenvalue is kept if it is larger than X times its statistical error from 10 parts of the
@@ -177,6 +188,94 @@ def limit(args):
             if not out.has(row):
                 out.append(row)
                 report(row, "strength", "error")
+
+
+def plain_rows(e, w, t, C):
+    """The columns of the result for a correlator that is not obtained from a ProjectedProbe."""
+    err = np.abs(C - np.exp(-1j*np.outer(t, e)) @ w)
+    late = np.flatnonzero(err > 0.05*w.sum())
+    for eps in AVERAGES:
+        S = averaged_response(e, w, W, eps)
+        error = np.abs(transform(t, C, eps) - S[:, None]).max(axis=0)/S.max()
+        yield dict.fromkeys(ORDER, "") | dict(eps=eps, strength=show(C[0].real/w.sum()), T=round(float(t[-1]), 4), error=show(error[-1]), error_1=show(error[int(np.argmin(np.abs(t - 1.0)))]), T_best=round(float(t[error.argmin()]), 4),
+                                              error_best=show(error.min()), t05=round(float(t[max(late[0] - 1, 0)]), 4) if len(late) else "")
+
+
+def plain_row(case, s, start, **values):
+    """The other columns of data/explore_closure.csv for a method without a metric."""
+    return dict(E=round(case.E, 3), E_state=round(s["energy"], 3), overlap=round(s["overlap"], 4), growth="", largest="", coefficients="", independent="", states=len(case.X.symmetric_part()[0]) - 1, cut="", gap="", step="",
+                seconds=round(time.time() - start, 1)) | values
+
+
+def spectators(args):
+    from rlm3d.probe_spectator import SpectatorProbe
+    out = ResultsFile(FILE, ["box", "A", "g_0", "g_1", "q", "dt", "set", "generator", "state", "eps"])
+    base = base_row(args)
+    case = Case(args.shape, args.A, args.a, args.g, args.q, args.cache)
+    t = args.dt*np.arange(round(args.t_max/args.dt) + 1)
+    for state in args.states:
+        s = case.state(state)
+        P = SpectatorProbe(case.X, s["psi"], s["chi"])
+        for order in args.orders:
+            start = time.time()
+            C = P.correlator(np.diag(case.theta), t, order)
+            for r in plain_rows(case.e, case.w, t, C):
+                row = base | dict(set=f"spectator:{order}", generator="", state=state) | {k: r[k] for k in ["eps", *ORDER]} | plain_row(case, s, start, growth=0.0)
+                if not out.has(row):
+                    out.append(row)
+                    report(row, "strength", "error", "error_1", "T_best", "error_best", "t05")
+
+
+def metric(args):
+    from rlm3d.probe_cubic import Probe, generator_matrix
+    from rlm3d.probe_projection import hermitian_part, rank_two_vectors
+    out = ResultsFile(FILE, ["box", "A", "g_0", "g_1", "q", "dt", "set", "generator", "state", "eps"])
+    base = base_row(args)
+    case = Case(args.shape, args.A, args.a, args.g, args.q, args.cache)
+    space, box = SymmetricSpace(case.X), case.box
+    t = args.dt*np.arange(round(args.t_max/args.dt) + 1)
+    for state in args.states:
+        start, s = time.time(), case.state(state)
+        B = rank_two_vectors(space, s["psi"])
+        S = B.T @ B
+        theta = np.zeros(len(S), complex)
+        theta[:box.N**2] = case.theta.ravel()
+        forms = {"rank2:metric": lambda: hermitian_part(S, generator_matrix(Probe(box.h, box.V, s["rho"], 2, s["G"]))), "rank2:exact": lambda: B.T @ (space.H @ B - s["energy"]*B)}
+        for name, form in forms.items():
+            P = ProjectedProbe(S, form(), args.cut)
+            y, v = P.response(theta)
+            for r in record(case.e, case.w, P, theta, t, np.array(list(P.evolve(theta, args.dt, len(t) - 1))), None, {}):
+                row = base | dict(set=name, generator="hamiltonian", state=state) | {k: r.get(k, "") for k in ["eps", *ORDER]} | plain_row(case, s, start, growth=0.0, largest=round(float(np.abs(y).max()), 1), coefficients=len(S), independent=P.rank, cut=args.cut,
+                                                                                                                                            gap=f"{P.gap[0]:.1e} {P.gap[1]:.1e}")
+                row["change"] = ""
+                if not out.has(row):
+                    out.append(row)
+                    report(row, "independent", "error", "error_1", "error_inf", "T_best", "error_best", "t05", "largest")
+
+
+def rank3(args):
+    from measure_truncation import rows
+    from rlm3d.probe_cubic import error_estimate, growth_rate
+    from rlm3d.probe_rank3 import TripleProbe
+    from rlm3d.probe_truncation import three_body
+    out = ResultsFile(FILE, ["box", "A", "g_0", "g_1", "q", "dt", "set", "generator", "state", "eps"])
+    base = base_row(args)
+    case = Case(args.shape, args.A, args.a, args.g, args.q, args.cache)
+    steps = round(1.0/args.dt)
+    t = args.dt*np.arange(steps + 1)
+    for state in args.states:
+        s = case.state(state)
+        three_body(case, s, False)
+        for form in args.forms:
+            start = time.time()
+            P = TripleProbe(case.box.h, case.box.V, s["rho"], s["G"] if form == "3:pairs" else None, separate=True)
+            C = np.array([[x(*y) for x in s["values"]] for y in P.evolve(case.theta, args.dt, steps)])
+            step, growth = (time.time() - start)/steps, float(growth_rate(P, tau=0.05, power=2.0)[0])
+            for r in rows(case, t, C[:, 0], error_estimate(t, C[:, 0], C[:, 1])):
+                row = base | dict(set=form + "+separate", generator="", state=state) | {k: r.get(k, "") for k in ["eps", *ORDER]} | plain_row(case, s, start, growth=round(growth, 3), coefficients=sum(case.box.N**k for k in (2, 4, 6)), step=f"{step:.1e}")
+                if not out.has(row):
+                    out.append(row)
+                    report(row, "strength", "T", "estimate", "error", "T_best", "error_best", "t05", "growth")
 
 
 def sampled_matrices(V, images, weights, use):
@@ -366,7 +465,7 @@ def summary(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
-    for name in ("run", "limit", "noise"):
+    for name in ("run", "limit", "spectators", "metric", "rank3", "noise"):
         p = sub.add_parser(name)
         p.add_argument("shape", type=int, nargs=3)
         p.add_argument("A", type=int)
@@ -381,6 +480,8 @@ if __name__ == "__main__":
     p = sub.choices["run"]
     p.add_argument("--chunk", type=int, default=128)
     p.add_argument("--no-residual", action="store_true")
+    sub.choices["spectators"].add_argument("--orders", type=int, nargs="+", default=[1, 2], choices=(1, 2))
+    sub.choices["rank3"].add_argument("--forms", nargs="+", default=["3:field", "3:pairs"], choices=("3:field", "3:pairs"))
     p = sub.add_parser("helium")
     p.add_argument("a", type=float)
     p.add_argument("L", type=int)
@@ -389,7 +490,7 @@ if __name__ == "__main__":
     p.add_argument("--generators", nargs="+", default=list(GENERATORS))
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--limit", action="store_true")
-    for name in ("run", "limit", "noise", "helium"):
+    for name in ("run", "limit", "spectators", "metric", "rank3", "noise", "helium"):
         p = sub.choices[name]
         p.add_argument("--sets", nargs="+", default=["P1"], choices=SETS)
         p.add_argument("--dt", type=float, default=0.005)
@@ -398,4 +499,4 @@ if __name__ == "__main__":
     sub.add_parser("criteria").add_argument("--eps", type=int, default=10)
     sub.add_parser("summary")
     args = ap.parse_args()
-    dict(run=run, limit=limit, noise=noise, helium=helium, criteria=criteria, summary=summary)[args.part](args)
+    dict(run=run, limit=limit, spectators=spectators, metric=metric, rank3=rank3, noise=noise, helium=helium, criteria=criteria, summary=summary)[args.part](args)

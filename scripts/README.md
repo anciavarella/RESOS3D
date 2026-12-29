@@ -169,5 +169,7 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
   - `limit NX NY NZ A --states correlated` gives the error of a complete set of operators, which is that of the state.
   - `noise NX NY NZ A [--samples N ...] [--seeds N]` uses matrices from sampled positions and appends to `data/explore_closure_noise.csv` (30 minutes and 8 GB for 16 nucleons).
   - `helium A_FM L --q QX QY QZ [--generators hamiltonian] [--limit]` is the model of helium-4 in the periodic box and appends to `data/explore_closure_helium.csv` (one minute for `P1` and `P2n`, and 8 minutes and 6 GB for each state with `P2`).
+  - `spectators NX NY NZ A [--orders 1 2]` keeps the positions of the other nucleons fixed (Part 2, less than a minute for 4 and 8 nucleons and 2 minutes for 12 nucleons on 8 sites), `metric NX NY NZ A` uses the part of the generator of the rank 2 that is Hermitian in the exact metric
+    (Part 3, 4 and 8 nucleons on 8 sites), and `rank3 NX NY NZ A [--forms 3:field 3:pairs]` is the rank 3 without its own interaction (Part 4).
   - `criteria [--eps EPS]` prints the table of the criteria, and `summary` prints the files.
 - `python scripts/plot_closure.py` draws the figures of `writeup/closure_note.tex` and does not overwrite an existing file.

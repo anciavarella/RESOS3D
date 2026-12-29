@@ -208,3 +208,28 @@ def test_periodic_box():
         for k in range(exact):
             assert np.sum(v*a**k) == pytest.approx(np.sum(w*(y - E)**k), rel=1e-7)
         assert V.residual(P, theta[None], use)[0] < 1e-5
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_generator_of_rank_two_in_the_metric(n):
+    """The order of the elements of the generator of Probe and the relation of O and O^dag, from the first step of the evolution, in which no term is removed. The evolution with the matrix of the generator agrees with Probe.evolve, and the Hermitian part has no growing modes."""
+    from rlm3d.probe_cubic import Probe, generator_matrix
+    from rlm3d.probe_projection import hermitian_part, rank_two_vectors
+    box = OpenBox((2, 2, 1), 2.0, G)
+    X = ExactNucleus(box, n)
+    E, psi = X.ground_state()
+    space = SymmetricSpace(X)
+    B = rank_two_vectors(space, psi)
+    P = Probe(box.h, box.V, X.density(psi), 2, X.expectation(psi, psi).two.real)
+    M, N = generator_matrix(P), 4
+    S, K = B.T @ B, B.T @ (space.H @ B - E*B)
+    assert np.abs((S @ (1j*M)[:, :N*N]) - K[:, :N*N]).max() < 1e-6
+    assert np.abs((S @ (1j*M)[:, N*N:]) - K[:, N*N:]).max() > 1e-2
+    # an operator that is not symmetric under the exchange of k and k'
+    theta = np.random.default_rng(0).normal(size=(N, N)) + 0j
+    x = np.concatenate([theta.ravel(), np.zeros(N**4)])
+    from scipy.linalg import expm
+    a, b = list(P.evolve(theta, 0.001, 50, 50))[1]
+    assert np.abs(expm(0.05*M) @ x - np.concatenate([a.ravel(), b.ravel()])).max() < 1e-6
+    Q = ProjectedProbe(S, hermitian_part(S, M))
+    assert Q.hermitian and Q.growth() == 0

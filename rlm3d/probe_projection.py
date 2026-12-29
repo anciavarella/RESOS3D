@@ -266,3 +266,32 @@ class ProjectedProbe:
         e, u, v = self.levels
         w = (y.conj() @ u)*(v @ y)
         return (e.real, w.real) if self.hermitian else (e, w)
+
+
+def rank_two_vectors(space, psi):
+    """The vectors O^dag |Psi> without the component along |Psi> for all operators of the ranks 1 and 2 of probe_cubic.py, as an array (R, j) with the order of the elements of its generator_matrix (theta[k, k'] followed by Y[k, l, k', l']).
+
+    The operator of the element Y[k, l, k', l'] is (1/2) c^dag_k c^dag_l c_l' c_k' with the sums over the components, and O^dag = (1/2) (E_k'k E_l'l - delta(k, l') E_k'l).
+    """
+    N, s = space.X.box.N, np.arange(space.X.box.N)
+    v = space.reduce(psi)
+    v = v/np.linalg.norm(v)
+    one = space.hop(v)
+    two = np.zeros((space.dim,) + (N,)*4)
+    for l in range(N):
+        for m in range(N):
+            two[:, :, l, :, m] = space.hop(one[:, l*N + m]).reshape(-1, N, N)/2
+    for l in range(N):
+        two[:, s, l, :, s] -= one[:, l*N:(l + 1)*N][None]/2
+    out = np.concatenate([one, two.reshape(space.dim, -1)], axis=1)
+    out -= np.outer(v, v @ out)
+    return out
+
+
+def hermitian_part(S, M):
+    """The matrix K for ProjectedProbe from a truncated generator d x/dt = M x = -i G x with real G, such that S^-1 K is the part of G that is Hermitian in the metric S (Part 3 of CLOSURE_PLAN.md)."""
+    G = 1j*M
+    if np.abs(G.imag).max() > 1e-10*np.abs(G).max():
+        raise ValueError("the generator has to be i times a real matrix")
+    K = S @ G.real
+    return (K + K.T)/2
