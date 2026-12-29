@@ -116,7 +116,7 @@ class MomentumVectors:
 
     def residual(self, probe, thetas, use):
         """r of OperatorVectors.residual for the rows of thetas and the operators use."""
-        B = self.B[:, use]
+        B = self.B if len(use) == len(self.ops) else self.B[:, use]           # no copy for the largest set
         u = self.image(B @ thetas.conj().T)
-        c = probe.x.T @ (B.conj().T @ u)
+        c = probe.x.T @ (u.conj().T @ B).conj().T
         return np.sqrt(np.maximum((np.abs(u)**2).sum(axis=0) - (np.abs(c)**2).sum(axis=0), 0))

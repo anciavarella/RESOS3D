@@ -3,6 +3,7 @@
     python scripts/measure_projection.py run NX NY NZ A [--sets SET ...] [--states STATE ...] [--cache DIR]
     python scripts/measure_projection.py noise NX NY NZ A [--sets SET ...] [--states STATE ...] [--samples N ...] [--seeds N] [--cache DIR]
     python scripts/measure_projection.py helium A_FM L --q QX QY QZ [--sets SET ...] [--states STATE ...]
+    python scripts/measure_projection.py criteria [--eps EPS]
     python scripts/measure_projection.py summary
 
 The cases, the interaction, the momentum, the grid of w, and the definition of the error are those of measure_truncation.py. The part run appends to data/explore_closure.csv.
@@ -25,7 +26,8 @@ The part noise draws positions from the guiding density psi^2/2 + sum_i b_i^2/(2
 Every operator is multiplied by S_ii^(-1/2) before the cutoff of S is applied. rule is fixed:X for the relative cutoff X, or noise:X, for which an eigenvalue is kept if it is larger than X times its statistical error from 10 parts of the
 samples. form is symmetric, for (K + K^T)/2, or right, for the K in which H - E acts on the right vector only.
 
-The part helium is the model of helium-4 in the periodic box with operators of momentum q (rlm3d/projected_alpha.py) and appends to data/explore_closure_helium.csv.
+The part helium is the model of helium-4 in the periodic box with operators of momentum q (rlm3d/projected_alpha.py) and appends to data/explore_closure_helium.csv. The correlators of
+the generator hamiltonian are saved in data/explore_closure_helium_*.npz.
 """
 import argparse
 import csv
@@ -41,7 +43,7 @@ sys.path.insert(0, str(ROOT/"scripts"))
 
 from measure_truncation import AVERAGES, W, Case, transform  # noqa: E402
 from rlm3d.alpha_cubic import averaged_response  # noqa: E402
-from rlm3d.io import ResultsFile  # noqa: E402
+from rlm3d.io import ResultsFile, save_new  # noqa: E402
 from rlm3d.probe_projection import CUT, GENERATORS, SETS, OperatorVectors, ProjectedProbe, SymmetricSpace, generators, operators  # noqa: E402
 
 FILE = ROOT/"data/explore_closure.csv"
@@ -266,6 +268,9 @@ def helium(args):
                 theta = np.zeros(len(use), complex)
                 theta[0] = 1
                 thetas = np.array(list(P.evolve(theta, args.dt, len(t) - 1)))
+                file = HELIUM.with_name(f"{HELIUM.stem}_a{args.a:g}_L{args.L}_q{base['q']}_{name}_{state}.npz")
+                if g == "hamiltonian" and not file.exists():
+                    save_new(file, t=t, correlator=P.correlator(thetas, theta), energies=e, weights=w)
                 residual = (t[::4], V.residual(P, thetas[::4], use)) if g == "hamiltonian" else None
                 for r in record(e, w, P, theta, t, thetas, residual, first[g]):
                     row = base | dict(set=name, generator=g, state=state) | {k: r.get(k, "") for k in ["eps", *ORDER]} | dict(
@@ -274,6 +279,36 @@ def helium(args):
                     if name in args.sets and not out.has(row):
                         out.append(row)
                         report(row, "independent", "growth", *ORDER[2:])
+
+
+CASES = [("2x2x2", "4"), ("3x2x2", "4"), ("2x2x2", "8"), ("3x2x2", "8"), ("2x2x2", "12"), ("2x2x2", "16")]
+
+
+def criteria(args):
+    """The errors at the last time in percent for the exact state and the generator hamiltonian, and the criteria of TRUNCATION_PLAN.md and CLOSURE_PLAN.md that follow from the files, in the form of measure_truncation.py criteria.
+
+    reduces    number of the cases with 8 to 16 nucleons with an error below that of 2:pairs, and whether the error for 4 nucleons is not larger by more than 1 percent
+    state      criterion 3, error for (16, 8) with the approximate state, and its ratio to that with the exact state
+    A          criterion 4, whether the error does not increase from 8 to 12 to 16 nucleons on 8 sites
+    time       criterion 5, largest ratio of the error to the smallest error for all times, and whether there are growing modes
+    noise      criterion 6, ratio of the mean error with 1e5 samples to that without noise for (16, 8) with the approximate state, for each rule of the cutoff
+    """
+    read = lambda f: list(csv.DictReader(open(f, newline=""))) if f.exists() else []
+    old = {(r["box"], r["A"]): float(r["error"]) for r in read(ROOT/"data/explore_truncation.csv") if r["technique"] == "2:pairs" and r["state"] == "exact" and r["g_0"] == "20.0" and r["eps"] == str(args.eps)}
+    rows = {(r["set"], r["generator"], r["state"], r["box"], r["A"]): r for r in read(FILE) if r["eps"] == str(args.eps) and r["g_0"] == "20.0"}
+    print("2:pairs", *(f"{100*old[c]:.1f}" for c in CASES), sep=" | ")
+    for name in SETS:
+        get = lambda c, state="exact", key="error": float(rows[name, "hamiltonian", state, *c][key]) if (name, "hamiltonian", state, *c) in rows else np.nan
+        e = [get(c) for c in CASES]
+        large = [i for i in range(2, 6) if np.isfinite(e[i])]
+        out = [f"{100*x:.1f}" for x in e]
+        out.append(f"{sum(e[i] < old[CASES[i]] for i in large)} of {len(large)}, {all(e[i] <= old[CASES[i]] + 0.01 for i in range(2))}")
+        out.append(f"{100*get(CASES[5], 'correlated'):.1f} ({get(CASES[5], 'correlated')/e[5]:.2f})")
+        out.append("no" if e[2] < e[4] < e[5] else "yes" if np.isfinite(e[4] + e[5]) else "-")
+        out.append(f"{np.nanmax([get(c)/max(get(c, key='error_best'), 1e-4) for c in CASES]):.2f}")
+        noise = [r for r in read(NOISE) if r["set"] == name and r["eps"] == str(args.eps) and (r["box"], r["A"], r["state"], r["samples"], r["form"]) == (*CASES[5], "correlated", "100000", "symmetric")]
+        out.append(", ".join(f"{r['rule']}: {float(r['error_mean'])/float(r['error_exact']):.2f}" for r in noise))
+        print(name, *out, sep=" | ")
 
 
 def summary(args):
@@ -321,6 +356,7 @@ if __name__ == "__main__":
         p.add_argument("--dt", type=float, default=0.005)
         p.add_argument("--t-max", type=float, default=1.5)
         p.add_argument("--cut", type=float, default=CUT)
+    sub.add_parser("criteria").add_argument("--eps", type=int, default=10)
     sub.add_parser("summary")
     args = ap.parse_args()
-    dict(run=run, noise=noise, helium=helium, summary=summary)[args.part](args)
+    dict(run=run, noise=noise, helium=helium, criteria=criteria, summary=summary)[args.part](args)
