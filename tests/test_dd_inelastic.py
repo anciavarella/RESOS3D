@@ -11,12 +11,15 @@ import numpy as np
 import pytest
 from scipy.sparse.linalg import expm_multiply
 
-from rlm3d.cubic import N_DOWN, N_UP, P_DOWN, P_UP, CubicParams, lattice_params
+from rlm3d.cubic import N_DOWN, N_UP, P_DOWN, P_UP, CubicParams, lattice_params, point_nucleons, product_source
 from rlm3d.dd_amplitudes import Packet, amplitude, channel_probability, image_time, inclusive_breakup, on_shell, packet_s_matrix, packet_weights, s_matrix, spectral_amplitude
 from rlm3d.dd_channels import CHANNELS, SPIN_COUPLING, breakup_energies, channel_state, density_of_states, local_pairs, local_state, scattering_params, shells, triton_state, tune_three_body
 from rlm3d.dd_cubic import DeuteronPair, PairAmplitude, deuteron_energy
 from rlm3d.dd_exact import FourNucleons, Overlaps
+from rlm3d.dd_product import product_bra
 from rlm3d.dd_truncated import HALF, TRUNCATIONS, correlators, parse
+from rlm3d.prop_cubic import CubicPropagation
+from rlm3d.separate_sparse import SparseOperators
 
 todo = pytest.mark.xfail(raises=NotImplementedError, strict=True)
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,8 +48,8 @@ def test_arguments():
 def test_script():
     run = lambda *x: subprocess.run([sys.executable, str(ROOT/"scripts/measure_dd_inelastic.py"), *x], capture_output=True, text=True)
     assert run("--help").returncode == 0
-    r = run("exact", "4", "3", "2")
-    assert r.returncode == 1 and "DD_SCATTERING_PLAN.md" in r.stderr
+    r = run("truncate", "4", "2", "2", "--source", "local", "--truncations", "x:4")
+    assert r.returncode == 1 and "unknown truncation" in r.stderr
 
 
 # Channels
@@ -201,22 +204,69 @@ def test_correlators_are_symmetric():
 
 # Truncations
 
-@todo
-@pytest.mark.parametrize("S", [2, 0])
 @pytest.mark.parametrize("source", ["local", "deuteron"])
-@pytest.mark.parametrize("name", ["majorana:4", "majorana-mean:4", "separate:5:separate", "pair:3:second", "pair:3:none+half"])
+@pytest.mark.parametrize("S, name", [(S, n) if S == 2 or n.startswith("majorana") else pytest.param(S, n, marks=todo) for S in (2, 0)
+                                     for n in ("majorana:4", "majorana-mean:4", "separate:5:separate", "pair:3:second", "pair:3:none+half")])
 def test_truncations_at_early_times(name, source, S):
-    """The correlators at t = 0 are exact, and the error at an early time is small."""
+    """The correlators at t = 0 are exact, and the error at an early time is small.
+
+    The cutoff was added to the specification to reduce the time. For the separate operators all 2.5e5 products of rank 3 are stored without it for each of the sets of positions."""
     p = scattering_params(4.0, 2, S)
     channel = "dd" if S == 2 else "dd0"
     s = shells(p, channel)[:1]
     final = [channel_state(p, channel, s[0])]
-    C, record = correlators(p, S, name, source, final, s if source == "deuteron" else [(0, 0, 1)], 0.0025, 4)
+    C, record = correlators(p, S, name, source, final, s if source == "deuteron" else [(0, 0, 1)], 0.0025, 4, delta=1e-7)
     initial = [channel_state(p, channel, s[0]) if source == "deuteron" else local_state(p, S, (0, 0, 1))]
     ref = FourNucleons(p, S).correlators(final, initial, 0.0025*np.arange(5), dt=0.0025)
     assert np.allclose(C[0], ref[0], atol=1e-10)
     # the deletion of Majorana monomials has an error of the first order in t
     assert np.abs(C[-1] - ref[-1]).max() < (0.5 if name == "majorana:4" else 0.05)*np.abs(ref[0]).max()
+
+
+@pytest.mark.parametrize("name", ["separate:3:separate", "separate:3:vacuum", "separate:5:source", "separate:3:separate+half", "majorana-merge:4", "pair:3:both", "pair:3:both+half"])
+def test_error_of_the_truncations(name):
+    """The error at 0.03 MeV^-1 for local pairs relative to the circuit. For the pair operators, which are evolved in continuous time, it contains the Trotter error."""
+    p, R = scattering_params(4.0, 2, 2), [(0, 0, 1), (0, 1, 1)]
+    final = [channel_state(p, "dd", s) for s in shells(p, "dd")[:2]]
+    ref = FourNucleons(p, 2).correlators(final, [local_state(p, 2, x) for x in R], 0.01*np.arange(4), dt=0.01)
+    C, record = correlators(p, 2, name, "local", final, R, 0.01, 3, delta=1e-5)
+    limit = 0.05 if name == "separate:3:vacuum" else 0.01
+    assert record["steps"] == 3 and np.abs(C - ref).max() < limit*np.abs(ref).max()
+
+
+@pytest.mark.parametrize("length, order", [(4, 1), (6, 2)])
+def test_order_of_the_error_of_deleted_monomials(length, order):
+    """The deletion of the monomials with more than 4 (6) operators has an error of the first (second) order in the time."""
+    p = scattering_params(4.0, 2, 2)
+    final, R = [channel_state(p, "dd", shells(p, "dd")[0])], [(0, 0, 1)]
+    ref = FourNucleons(p, 2).correlators(final, [local_state(p, 2, R[0])], 0.005*np.arange(3), dt=0.005)
+    error = np.abs(correlators(p, 2, f"majorana:{length}", "local", final, R, 0.005, 2, delta=1e-6)[0] - ref).ravel()
+    assert error[2]/error[1] == pytest.approx(2**order, rel=0.15)
+
+
+def test_early_removal_of_long_monomials():
+    """The products that are longer than the cap are not computed, and the monomials are the same."""
+    p = lattice_params(4.0, 2)
+    P, s = CubicPropagation(p, 0.02, None), product_source(p, point_nucleons(2))
+    a, ref = P.propagate(s, 2, k_max=4, delta=1e-6)
+    b, record = P.propagate(s, 2, k_max=4, delta=1e-6, early=True)
+    assert np.allclose(a, b, atol=1e-14) and record.final_rows == ref.final_rows
+
+
+@pytest.mark.parametrize("rank", [2, 3])
+@pytest.mark.parametrize("S", [2, 0])
+def test_product_of_separate_operators(S, rank):
+    """The amplitudes of the bra against vacuum_element of separate_sparse.py for every product of a local state."""
+    p = CubicParams(4.0, 2, -700.0, 60.0 if S == 0 else -80.0)
+    X, f = FourNucleons(p, S), local_state(p, S, (0, 1, 1))
+    F, states = X.fock(f), X.fock_basis().states
+    for _, nucleons in local_pairs(p, S, (0, 0, 1))[::3]:
+        E = SparseOperators(p, [p.mode(x, s) for x, s in nucleons][::-1], 0.01, rank=rank, field="separate", delta=1e-4)
+        for _ in range(3):
+            E.step()
+        y = product_bra(E.ops, E.bits, S, 2, E.ranks)*np.exp(-24j*p.hopping*0.03)
+        ref = sum(F[i]*E.vacuum_element(states[i].tolist()) for i in np.nonzero(np.abs(F) > 1e-14)[0])*p.n_sites**0.5
+        assert np.sum(y*f) == pytest.approx(ref, abs=1e-12)
 
 
 # Amplitudes

@@ -218,8 +218,10 @@ def _add(keys, coef, tab, m, k, n, x):
 
 
 @njit(cache=True)
-def _group(keys, coef, n_rows, L, even, partner, c, s, start, pattern, value, local, A):
+def _group(keys, coef, n_rows, L, even, partner, c, s, start, pattern, value, local, A, cap=1 << 40):
     """Apply one group to all monomials. partner contains the site on the other end of the link of each site, or -1, and it is empty for the interaction.
+
+    For the interaction the products longer than cap are not computed. The table has to contain the products of each pattern in the order of their length in this case.
 
     Monomials with a number of unpaired modes other than A are removed, since they do not contribute to the vacuum correlators.
     """
@@ -254,6 +256,26 @@ def _group(keys, coef, n_rows, L, even, partner, c, s, start, pattern, value, lo
                 pos[i] = start[keys[r, i] & 255]
             total = 1 << 62
         for term in range(total):
+            if not links and cap < 1 << 40:
+                length, i = 0, 0
+                for j in range(n_s):
+                    length += _bits(pattern[pos[j]])
+                if length > cap:            # the following products of the first site that is not at its start are not shorter
+                    while i < n_s and pos[i] == start[keys[r, i] & 255]:
+                        i += 1
+                    if i == n_s:
+                        break
+                    pos[i] = start[keys[r, i] & 255]
+                    i += 1
+                    while i < n_s:
+                        pos[i] += 1
+                        if pos[i] < start[(keys[r, i] & 255) + 1]:
+                            break
+                        pos[i] = start[keys[r, i] & 255]
+                        i += 1
+                    if i == n_s:
+                        break
+                    continue
             x = coef[r]
             if links:
                 # gamma_{2j} -> cos gamma_{2j} - sin gamma'_{2j+1}, gamma_{2j+1} -> cos gamma_{2j+1} + sin gamma'_{2j}
@@ -450,8 +472,10 @@ class CubicPropagation:
             tab[_slot(keys, tab, np.array(k, np.int64), len(k))] = r
         return keys, tab, np.array(list(out.values()), complex)
 
-    def propagate(self, source, n_steps, delta=0.0, k_max=None, replace=None, sink=None, max_rows=None, max_seconds=None, after_step=None):
-        """Correlator <0| O(t) O'^dag |0> for t = 0, ..., n_steps dt with projected sources of cubic.py, and the record."""
+    def propagate(self, source, n_steps, delta=0.0, k_max=None, replace=None, sink=None, max_rows=None, max_seconds=None, after_step=None, monomials=None, early=False):
+        """Correlator <0| O(t) O'^dag |0> for t = 0, ..., n_steps dt with projected sources of cubic.py, and the record. monomials(step, keys, coef, n) is called with the stored monomials at the start and after every step.
+
+        With early the monomials longer than k_max are not computed in the interaction, if they are deleted (replace=None). The result is the same, and they are not contained in the record."""
         if replace not in (None, "mean"):
             raise ValueError("replace has to be None or 'mean'")
         start, A = time.perf_counter(), len(next(iter(source)))
@@ -465,13 +489,22 @@ class CubicPropagation:
         links = [(q, self.cos, self.sin) for q in self.partners]
         groups = [*links, (empty, 0.0, 0.0), *links[::-1]]
         cap = 10**6 if k_max is None else k_max
+        table, limit = self.table, 1 << 40
+        if early:
+            if replace is not None or k_max is None or self.local:
+                raise ValueError("early requires k_max, replace=None, and local=None")
+            limit = k_max
+            pattern = np.concatenate([[]] + [sorted(range(a, b), key=lambda q: int(self.table[1][q]).bit_count()) for a, b in zip(table[0][:-1], table[0][1:])]).astype(int)
+            table = (table[0], table[1][pattern], table[2][pattern])
         out = [_read(keys, coef, n, L, self.even, rkeys, rtab, rval)]
         record.peak_rows = n
+        if monomials is not None:
+            monomials(0, keys, coef, n)
 
         def one_step(step):
             nonlocal keys, coef, n
             for g in groups:
-                keys, coef, n = _group(keys, coef, n, L, self.even, *g, *self.table, self.local, A)
+                keys, coef, n = _group(keys, coef, n, L, self.even, *g, *table, self.local, A, limit)
                 if n < 0:
                     raise ValueError("a monomial contains more sites than width")
                 record.peak_rows = max(record.peak_rows, n)
@@ -497,6 +530,8 @@ class CubicPropagation:
             out.append(_read(keys, coef, n, L, self.even, rkeys, rtab, rval))
             if after_step is not None:
                 after_step(step + 1, n, record)
+            if monomials is not None:
+                monomials(step + 1, keys, coef, n)
         return finish()
 
 
