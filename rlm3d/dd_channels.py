@@ -340,25 +340,30 @@ def _harmonics(p, channel):
     coefficient = (star*n) @ E/L**3*n                   # Fourier series of the energy
     keep = [j for j, (x, _) in enumerate(orbits) if 2*max(x) < L or channel == "tp"]
     order = sorted(keep, key=lambda j: -abs(coefficient[j]))[:60]
-    points = [np.unique(np.minimum(c[orbits[j][1]], 0) + np.where(c[orbits[j][1]] > L/2, c[orbits[j][1]] - L, c[orbits[j][1]]), axis=0) for j in order]
+    points = [np.where(c[orbits[j][1]] > L/2, c[orbits[j][1]] - L, c[orbits[j][1]]) for j in order]
     return [(coefficient[j], x) for j, x in zip(order, points)]
+
+
+@lru_cache(maxsize=None)
+def _series(p, channel):
+    """The lengths x in fm and the coefficients c of the averaged dispersion sum_j c_j [cos(q x_j) - 1], with equal lengths combined."""
+    x, c = [], []
+    for n, w in DIRECTIONS:
+        for coefficient, points in _harmonics(p, channel):
+            x.append(np.abs(points @ n)*p.a)
+            c.append(np.full(len(points), w*coefficient/len(points)))
+        if channel == "tp":
+            x.append(np.abs(n)*p.a)
+            c.append(np.full(3, -w*2*p.hopping))
+    x, index = np.unique(np.round(np.concatenate(x), 10), return_inverse=True)
+    return x, np.bincount(index.ravel(), np.concatenate(c))
 
 
 def dispersion(p, channel, q):
     """Energy of the clusters in MeV relative to its value at q = 0, averaged over the angles, and its derivative in MeV fm for complex relative momenta q in fm^-1."""
-    q = np.asarray(q, complex)
-    E, slope = np.zeros(q.shape, complex), np.zeros(q.shape, complex)
-    for n, w in DIRECTIONS:
-        for c, points in _harmonics(p, channel):
-            x = points @ n*p.a
-            y = q[..., None]*x
-            E += w*c*np.mean(np.cos(y) - 1, axis=-1)
-            slope -= w*c*np.mean(x*np.sin(y), axis=-1)
-        if channel == "tp":
-            y = q[..., None]*n*p.a
-            E += w*2*p.hopping*np.sum(1 - np.cos(y), axis=-1)
-            slope += w*2*p.hopping*p.a*np.sum(n*np.sin(y), axis=-1)
-    return E, slope
+    x, c = _series(p, channel)
+    y = np.asarray(q, complex)[..., None]*x
+    return (np.cos(y) - 1) @ c, -np.sin(y) @ (c*x)
 
 
 @lru_cache(maxsize=None)

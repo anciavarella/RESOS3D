@@ -3,7 +3,7 @@
     python scripts/measure_dd_inelastic.py tune A_FM L
     python scripts/measure_dd_inelastic.py exact A_FM L S [--shells N] [--t-max T] [--single]
     python scripts/measure_dd_inelastic.py window A_FM L S
-    python scripts/measure_dd_inelastic.py truncate A_FM L S --source SOURCE [--truncations NAME ...] [--dt DT] [--t-max T] [--delta DELTA] [--seconds S]
+    python scripts/measure_dd_inelastic.py truncate A_FM L S --source SOURCE [--truncations NAME ...] [--dt DT] [--t-max T] [--delta DELTA] [--seconds S] [--every N]
     python scripts/measure_dd_inelastic.py amplitudes A_FM L S
     python scripts/measure_dd_inelastic.py summary
 
@@ -12,7 +12,7 @@ exact       saves the exact correlators of all channels and shells in data/explo
 window      applies both estimators to the exact correlators that are cut at T = 0.2, 0.4, 1 MeV^-1 and at the end, and appends to data/explore_dd_inelastic_window.csv
 truncate    saves the correlators of each truncation in data/explore_dd_inelastic_S<S>_a<a>_L<L>_<truncation>_<source>_dt<dt>_T<T>_del<delta>.npz with : replaced by -, and appends the errors of the correlators to data/explore_dd_inelastic_error.csv
 amplitudes  applies both estimators to all files of truncate and appends to data/explore_dd_inelastic_amplitudes.csv
-summary     prints the errors of the inelastic amplitudes of all truncations
+summary     prints the smallest epsilon and the largest time for which the inelastic probability has an error below 20 percent, and appends them to data/explore_dd_inelastic_summary.csv
 """
 import argparse
 import sys
@@ -24,12 +24,14 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from rlm3d.dd_channels import breakup_energies, channel_state, cube, local_state, momentum_orbits, scattering_params, shells, triton_state  # noqa: E402
+from rlm3d.dd_channels import breakup_energies, channel_state, cube, density_of_states, deuteron_wave, local_state, momentum_orbits, scattering_params, shells, triton_state  # noqa: E402
 from rlm3d.dd_cubic import deuteron_energy  # noqa: E402
 from rlm3d.dd_exact import FourNucleons, Overlaps  # noqa: E402
-from rlm3d.dd_truncated import SOURCES, TRUNCATIONS, parse  # noqa: E402
-from rlm3d.dd_window import load_exact, packet_rows, resos_rows, state_list  # noqa: E402
+from rlm3d.dd_amplitudes import integration_weights  # noqa: E402
+from rlm3d.dd_truncated import HALF, SOURCES, TRUNCATIONS, correlators, parse, shell_function  # noqa: E402
+from rlm3d.dd_window import ENERGIES, Sampled, load_exact, packet_rows, resos_rows, state_list  # noqa: E402
 from rlm3d.io import ResultsFile, save_new  # noqa: E402
+from rlm3d.records import PropagationStopped  # noqa: E402
 
 DATA = ROOT/"data"
 WINDOW_COLUMNS = ("a", "L", "S", "source", "estimator", "E", "eps", "T", "packet", "degree", "S11", "S12", "S21", "S22", "P_elastic", "P_sum", "P_transfer", "defect", "top", "E_top", "T_top",
@@ -95,11 +97,123 @@ def exact(a, L, S, count, t_max, single):
         r = X.recursion(v, project, t_max=t_max, tol=tol)
         for name in ("norm", "alpha", "beta"):
             out[f"{kind}{n}_{name}"] = getattr(r, name)
-        out[f"{kind}{n}_overlaps"] = r.overlaps.astype(np.float32 if L > 4 else float)
+        out[f"{kind}{n}_overlaps"] = r.overlaps.astype(np.float32)
         print(f"{kind} {n} steps {len(r.alpha)} seconds {time.time() - start:.1f}", flush=True)
     for k, x in lists.items():
         out |= {k + "_channel": [y[0] for y in x], k + "_key": [y[1] for y in x], k + "_n": [y[2] for y in x], k + "_energy": [y[3] for y in x]}
     save_new(path, a=a, L=L, S=S, c_s=p.c_s, c_t=p.c_t, d_3=p.d_3, threshold=2*deuteron_energy(p), t_max=t_max, single=single, tol=tol, seconds=time.time() - start, **out)
+
+
+def file_name(a, L, S, name, source, dt, t_max, delta):
+    return DATA/f"explore_dd_inelastic_S{S}_a{a:g}_L{L}_{name.replace(':', '-')}_{source}_dt{dt:g}_T{t_max:g}_del{delta:g}.npz"
+
+
+def final_states(p, S, final):
+    """The states of the list in the file of the part exact."""
+    out, table = [], {}
+    for channel, key, *_ in final:
+        if channel == "dpn":
+            P, i = key.split(":")
+            out.append(channel_state(p, "dpn", (tuple(int(x) for x in P.strip("()").split(",")), int(i))))
+        else:
+            table.setdefault(channel, {str(x.q): x for x in shells(p, channel)})
+            out.append(channel_state(p, channel, table[channel][key]))
+    return out
+
+
+def truncate(a, L, S, source, names, dt, t_max, delta, seconds, every):
+    """The correlators of all truncations. The name circuit is the exact evolution with the same Trotter circuit, for L <= 3."""
+    p, exact_file = scattering_params(a, L, S), exact_name(a, L, S)
+    deuteron, local = load_exact(exact_file)
+    ref = deuteron if source == "deuteron" else local
+    everything, final = None, ref.final
+    n_steps = int(round(t_max/dt))
+    for name in names:
+        path = file_name(a, L, S, name, source, dt, t_max, delta)
+        if path.exists():
+            continue
+        t = None if name == "circuit" else parse(name)
+        everything = everything or final_states(p, S, final)
+        channel = {2: "dd", 0: "dd0"}[S]
+        initial = [x[1] for x in ref.initial if source == "local" or x[0] == channel]
+        if source == "local":
+            start = [tuple(int(x) for x in q.strip("()").split(",")) for q in initial]
+        else:
+            start = [next(x for x in shells(p, channel) if str(x.q) == q) for q in initial]
+        # the pair operators with +half are available for the final states of two deuterons only
+        use = [i for i, x in enumerate(final) if not (t and t.half and t.engine == "pair") or x[0] == channel]
+        stopped = ""
+        try:
+            if t is None:
+                begin, X = time.time(), FourNucleons(p, S)
+                states = [local_state(p, S, R) for R in start] if source == "local" else [channel_state(p, channel, x) for x in start]
+                C, record = X.correlators(everything, states, dt*every*np.arange(n_steps//every + 1), dt=dt), {}
+                record["seconds"] = time.time() - begin
+            else:
+                C, record = correlators(p, S, name, source, [everything[i] for i in use], start, dt, n_steps, delta, seconds, every)
+        except NotImplementedError as error:
+            print(name, source, "not available:", error, flush=True)
+            continue
+        except PropagationStopped as stop:
+            C, record, stopped = stop.out, stop.record, str(stop)
+        except MemoryError as error:
+            C, record, stopped = np.zeros((0, len(use), len(start))), dict(seconds=0.0, steps=-1), f"MemoryError: {error}"
+        times = dt*every*np.arange(len(C))
+        C = C*np.exp(1j*ref.threshold*times)[:, None, None]
+        save_new(path, a=a, L=L, S=S, truncation=name, source=source, dt=dt, delta=delta, times=times, C=C.astype(np.complex64), final=use, initial=initial, stopped=stopped,
+                 **{"record_" + k: v for k, v in record.items()})
+        print(f"{name} {source} steps {(len(C) - 1)*every} of {n_steps} seconds {record['seconds']:.0f} peak {record.get('peak', 0)} {stopped}", flush=True)
+        errors(path)
+
+
+ERROR_COLUMNS = ("a", "L", "S", "truncation", "source", "dt", "T", "delta", "final", "initial", "t_end", "t10", "err_0.05", "err_0.1", "err_0.2", "err_0.4", "transform_2", "transform_4", "transform_10", "transform_20",
+                 "removed", "weight", "peak", "omitted", "seconds", "stopped")
+
+
+def integral(times, y, z):
+    return np.tensordot(np.exp(1j*z*times)*integration_weights(times), y, axes=(0, 0))
+
+
+def errors(path):
+    """The errors relative to the exact correlator in continuous time. t10 is the largest time up to which the error is below 10 percent of the connected correlator at the same time, err_t the relative error at the time t, and
+    transform_eps the largest relative error of the transform at E = 0, 2, 5, and 10 MeV. The final states are the three lowest shells of each channel, and for dpn the norm of the vector of all states."""
+    d = np.load(path)
+    a, L, S, source = float(d["a"]), int(d["L"]), int(d["S"]), str(d["source"])
+    out = ResultsFile(DATA/"explore_dd_inelastic_error.csv", ("a", "L", "S", "truncation", "source", "dt", "T", "delta", "final", "initial"))
+    pair = load_exact(exact_name(a, L, S))
+    ref = pair[0] if source == "deuteron" else pair[1]
+    times, C, use = d["times"], d["C"], d["final"]
+    if len(times) == 0:
+        return
+    columns = [next(i for i, x in enumerate(ref.initial) if x[1] == q and (source == "local" or x[0] in ("dd", "dd0"))) for q in d["initial"].tolist()]
+    exact_values = ref.values(times)[:, use][:, :, columns]
+    final = [ref.final[i] for i in use]
+    groups = {}
+    for i, x in enumerate(final):
+        if x[0] == "dpn":
+            groups.setdefault("dpn", []).append(i)
+        elif sum(k.startswith(x[0] + " ") for k in groups) < 3:
+            groups[f"{x[0]} {x[1]}"] = [i]
+    for n, key in enumerate(d["initial"].tolist()[:3]):
+        i0 = ref.initial[columns[n]]
+        for name, rows in groups.items():
+            same = np.array([1.0*(final[r][:2] == i0[:2]) for r in rows])
+            connected = exact_values[:, rows, n] - np.exp(-1j*i0[3]*times)[:, None]*same
+            error, size = np.linalg.norm(C[:, rows, n] - exact_values[:, rows, n], axis=1), np.linalg.norm(connected, axis=1)
+            bad = np.nonzero(error > 0.1*size)[0]
+            row = dict(a=a, L=L, S=S, truncation=str(d["truncation"]), source=source, dt=float(d["dt"]), T=path.stem.split("_T")[1].split("_")[0], delta=float(d["delta"]), final=name, initial=key, t_end=times[-1],
+                       t10=times[bad[0] - 1] if len(bad) and bad[0] > 0 else 0.0 if len(bad) else times[-1])
+            for t in (0.05, 0.1, 0.2, 0.4):
+                k = int(np.argmin(np.abs(times - t)))
+                row[f"err_{t:g}"] = error[k]/size[k] if abs(times[k] - t) < 1e-6 else ""
+            for eps in (2, 4, 10, 20):
+                if len(times) > 3:
+                    q = [[np.linalg.norm(integral(times, y, E + 1j*eps)) for y in (C[:, rows, n] - exact_values[:, rows, n], connected)] for E in (0, 2, 5, 10)]
+                    row[f"transform_{eps}"] = max(x/y for x, y in q)
+            row |= {k: d["record_" + k].item() if "record_" + k in d else "" for k in ("removed", "weight", "peak", "omitted", "seconds")} | dict(stopped=str(d["stopped"]))
+            row = {k: number(row.get(k, "")) for k in ERROR_COLUMNS}
+            if not out.has(row):
+                out.append(row)
 
 
 def write_rows(out, rows, **common):
@@ -113,6 +227,94 @@ def write_rows(out, rows, **common):
             out.append(row)
 
 
+AMPLITUDE_COLUMNS = ("a", "L", "S", "truncation", "source", "dt", "T", "delta", "estimator", "E", "eps", "t_max", "packet", "degree", "t_used", "S11", "S11_exact", "S11_zero", "P_elastic", "P_elastic_exact", "P_elastic_zero",
+                     "P_sum", "P_sum_exact", "P_sum_zero", "S21", "S21_exact", "S21_zero", "P_transfer", "P_transfer_exact", "P_transfer_zero", "S_packet", "S_packet_exact", "S_free", "P_f", "P_f_exact")
+
+
+def shells_from_local(p, S, C, initial):
+    """The correlators with the shells of two deuterons as initial states from those with the local pairs at the distances R. The overlap of the two local pairs with the two deuterons is divided out."""
+    channel, L = {2: "dd", 0: "dd0"}[S], p.L
+    R = [tuple(int(x) for x in q.strip("()").split(",")) for q in initial]
+    count = [len(dict(momentum_orbits(L))[q]) for q in R]
+    s = shells(p, channel)
+    weight = np.array([[n*shell_function(p, x)[p.site(q)]/(deuteron_wave(p, x.q).sum()**2/p.n_sites) for x in s] for q, n in zip(R, count)])
+    return C @ weight, state_list(p, channel)
+
+
+def amplitudes(a, L, S):
+    """Both estimators for all files of the part truncate, with the exact correlators at the same times for the same source. The energies are those for which the channel of two deuterons is open, and the degrees of the interpolation are 0 and 2."""
+    out = ResultsFile(DATA/"explore_dd_inelastic_amplitudes.csv", ("a", "L", "S", "truncation", "source", "dt", "T", "delta", "estimator", "E", "eps", "t_max", "packet", "degree"))
+    p, pair = scattering_params(a, L, S), load_exact(exact_name(a, L, S))
+    channel = {2: "dd", 0: "dd0"}[S]
+    energies = [E for E in ENERGIES if np.isfinite(density_of_states(p, channel, E)[0])]
+    for path in sorted(DATA.glob(f"explore_dd_inelastic_S{S}_a{a:g}_L{L}_*.npz")):
+        d = np.load(path)
+        times, source = d["times"], str(d["source"])
+        common = dict(a=a, L=L, S=S, truncation=str(d["truncation"]), source=source, dt=float(d["dt"]), T=path.stem.split("_T")[1].split("_")[0], delta=float(d["delta"]))
+        if len(times) < 8 or (*[number(v) if isinstance(v, float) else str(v) for v in common.values()],) in {k[:8] for k in out.done}:
+            continue
+        ref = pair[0] if source == "deuteron" else pair[1]
+        columns = [next(i for i, x in enumerate(ref.initial) if x[1] == q and (source == "local" or x[0] == channel)) for q in d["initial"].tolist()]
+        final, both = [ref.final[i] for i in d["final"]], []
+        for C in (d["C"].astype(complex), ref.values(times)[:, d["final"]][:, :, columns]):
+            if source == "local":
+                C, initial = shells_from_local(p, S, C, d["initial"].tolist())
+            else:
+                initial = [ref.initial[i] for i in columns]
+            both.append(Sampled(times, C, final, initial))
+        cuts = [t for t in (0.1, 0.2, 0.4) if t < times[-1] - 1e-9] + [np.inf]
+        rows = [resos_rows(p, S, x, cuts, energies, degrees=(0, 2), initial_channels=(channel,)) for x in both]
+        zero = {(r["E"], r["eps"], r["degree"]): r for r in rows[1] if r["T"] == 0}
+        for r, x in zip(*rows):
+            if r["T"] == 0:
+                continue
+            row = dict(estimator="resos", E=r["E"], eps=r["eps"], degree=r["degree"], t_max=r["T"], t_used=min(r["T"], times[-1]))
+            for k in ("S11", "S21", "P_elastic", "P_sum", "P_transfer"):
+                if k in r:
+                    row |= {k: r[k], k + "_exact": x[k], k + "_zero": zero[r["E"], r["eps"], r["degree"]][k]}
+            append(out, AMPLITUDE_COLUMNS, common | row)
+        rows = [packet_rows(p, S, x, [t for t in cuts if np.isfinite(t)] + [times[-1]], energies, dt=times[1], t_end=times[-1], initial_channels=(channel,)) for x in both]
+        for r, x in zip(*rows):
+            if r["status"]:
+                continue
+            append(out, AMPLITUDE_COLUMNS, common | dict(estimator="packet", E=r["E"], t_max=r["T"], packet=f"{r['final']}<-{r['initial']}", t_used=r["window"], S_packet=r["S"], S_packet_exact=x["S"], S_free=r["S_free"],
+                                                          P_f=r["P_f"], P_f_exact=x["P_f"]))
+        print(path.name, flush=True)
+
+
+def append(out, columns, row):
+    row = {k: number(row.get(k, "")) for k in columns}
+    if not out.has(row):
+        out.append(row)
+
+
+def summary():
+    """For every truncation the smallest epsilon and the largest time for which the inelastic probability has an error below 20 percent, from the table of the part amplitudes."""
+    import csv
+    with open(DATA/"explore_dd_inelastic_amplitudes.csv", newline="") as fh:
+        rows = [r for r in csv.DictReader(fh)]
+    groups = {}
+    for r in rows:
+        if r["estimator"] == "resos":
+            groups.setdefault((r["S"], float(r["a"]), int(r["L"]), r["truncation"], r["source"], r["delta"], r["degree"]), []).append(r)
+    columns = ("S", "a", "L", "truncation", "source", "delta", "degree", "E", "quantity", "eps_min", "t_max", "error", "error_zero", "largest_time")
+    out = ResultsFile(DATA/"explore_dd_inelastic_summary.csv", columns[:9])
+    for key, items in sorted(groups.items()):
+        for E in sorted({r["E"] for r in items}, key=float):
+            for quantity in ("P_sum", "P_elastic") if key[0] == "2" else ("P_transfer", "P_elastic"):
+                use = [r for r in items if r["E"] == E and r[quantity]]
+                error = lambda r, k="": abs(float(r[quantity + k]) - float(r[quantity + "_exact"]))/abs(float(r[quantity + "_exact"]))
+                # the last time has to be sufficient for the exact correlator of the same epsilon only in the sense of the comparison at the same time
+                good = [r for r in use if error(r) < 0.2]
+                row = dict(zip(columns, key)) | dict(E=E, quantity=quantity, largest_time=max((float(r["t_used"]) for r in use), default=""))
+                if good:
+                    e = min(float(r["eps"]) for r in good)
+                    best = max((r for r in good if float(r["eps"]) == e), key=lambda r: float(r["t_used"]))
+                    row |= dict(eps_min=e, t_max=float(best["t_used"]), error=error(best), error_zero=error(best, "_zero"))
+                append(out, columns, row)
+                print(*[row.get(k, "") if not isinstance(row.get(k), float) else f"{row[k]:.3g}" for k in columns], sep="  ")
+
+
 def window(a, L, S):
     out = ResultsFile(DATA/"explore_dd_inelastic_window.csv", ("a", "L", "S", "source", "estimator", "E", "eps", "T", "packet", "degree"))
     out.columns = WINDOW_COLUMNS
@@ -122,12 +324,12 @@ def window(a, L, S):
     write_rows(out, packet_rows(p, S, source, t_end=t_end), a=a, L=L, S=S, source="deuteron", estimator="packet")
 
 
-STAGES = dict(tune="Stage 3", exact="Stages 1 and 3", window="Stages 1 and 3", truncate="Stages 2 and 4", amplitudes="Stages 2 and 4", summary="Stage 5")
+PARTS = ("tune", "exact", "window", "truncate", "amplitudes", "summary")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
-    for name in STAGES:
+    for name in PARTS:
         s = sub.add_parser(name)
         if name == "summary":
             continue
@@ -141,15 +343,19 @@ if __name__ == "__main__":
             s.add_argument("--single", action="store_true", help="use single precision")
         if name == "truncate":
             s.add_argument("--source", choices=SOURCES, required=True)
-            s.add_argument("--truncations", nargs="+", default=list(TRUNCATIONS), help="names of rlm3d/dd_truncated.py")
+            s.add_argument("--truncations", nargs="+", default=["circuit", *TRUNCATIONS, *(x + "+half" for x in HALF)], help="names of rlm3d/dd_truncated.py, and circuit for the exact evolution with the Trotter circuit (L <= 3)")
             s.add_argument("--dt", type=float, default=0.01)
             s.add_argument("--t-max", type=float, default=1.0)
             s.add_argument("--delta", type=float, default=1e-5)
+            s.add_argument("--every", type=int, default=2, help="number of steps between two stored times")
             s.add_argument("--seconds", type=float, default=1200.0, help="limit for one truncation, after which the correlators are saved up to the last complete step")
     args = ap.parse_args()
     if args.part == "truncate":
         for name in args.truncations:
-            parse(name)
+            if name != "circuit":
+                parse(name)
+        truncate(args.a, args.L, args.S, args.source, args.truncations, args.dt, args.t_max, args.delta, args.seconds, args.every)
+        sys.exit()
     if args.part == "tune":
         tune(args.a, args.L)
         sys.exit()
@@ -159,4 +365,7 @@ if __name__ == "__main__":
     if args.part == "window":
         window(args.a, args.L, args.S)
         sys.exit()
-    sys.exit(f"the part {args.part} is not written, see {STAGES[args.part]} of DD_SCATTERING_PLAN.md")
+    if args.part == "amplitudes":
+        amplitudes(args.a, args.L, args.S)
+        sys.exit()
+    summary()

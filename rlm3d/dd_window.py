@@ -8,6 +8,9 @@ same        same[f, i] is one if f and i are the same state
 amplitude(z, t_max, zero)   T_fi(z) as [z, f, i], with the connected correlator set to zero after t_max
 values(times)               C[t, f, i] with the phase exp(2 i E_d t)
 
+The weights of the interpolation of resos_rows increase as (epsilon/distance of the shells)^degree for both indices, so that an amplitude that is not a polynomial is not obtained for a large epsilon. The degree 0 is the amplitude of the shells
+with the energies closest to E, which does not increase the errors of the correlators and does not contain the dependence on the momenta.
+
 For S = 2 the initial states are the shells of dd, and the final ones those of dd and the states of dpn. For S = 0 both lists contain the shells of dd0 and tp.
 """
 from functools import lru_cache
@@ -19,7 +22,7 @@ from .dd_amplitudes import (Packet, amplitude, channel_probability, image_time, 
 from .dd_channels import Shell, density_of_states, dispersion, shells
 from .dd_exact import Recursion
 
-ENERGIES, EPSILONS, TIMES, DEGREES = (1.0, 3.0, 5.0, 10.0, 20.0), (2.0, 4.0, 10.0, 20.0), (0.2, 0.4, 1.0, np.inf), (1, 2, 3)
+ENERGIES, EPSILONS, TIMES, DEGREES = (1.0, 3.0, 5.0, 10.0, 20.0), (2.0, 4.0, 10.0, 20.0), (0.2, 0.4, 1.0, np.inf), (0, 1, 2, 3)
 
 
 class Spectral:
@@ -80,13 +83,14 @@ def _select(source, channel):
     return f, i
 
 
-def resos_rows(p, S, source, times=TIMES, energies=ENERGIES, epsilons=EPSILONS, degrees=DEGREES):
+def resos_rows(p, S, source, times=TIMES, energies=ENERGIES, epsilons=EPSILONS, degrees=DEGREES, initial_channels=None):
     """Rows with S_fi and the probabilities for all energies, epsilon, last times, and degrees. The time inf is the end of the correlator, and T = 0 is the form zero.
 
     For S = 2, S_11 is that of dd, P_elastic = 1 - |S_11|^2, and P_sum is the sum over the states of dpn, and top and T_top are the state with the largest contribution and |T_fi|^2 (L a)^3 for it.
-    For S = 0, 1 is dd0 and 2 is tp, and defect is the largest element of |S^dag S - 1|."""
+    initial_channels are the channels of the initial states, and None are all of them. For S = 0, 1 is dd0 and 2 is tp, and defect is the largest element of |S^dag S - 1|."""
     z = np.array([[E + 1j*e for e in epsilons] for E in energies])
     channels = ("dd",) if S == 2 else ("dd0", "tp")
+    starts = channels if initial_channels is None else tuple(initial_channels)
     rho = {(c, x): density_of_states(p, c, x)[0] for c in channels for x in z.ravel()}
     volume, out = (p.L*p.a)**3, []
     parts = {c: _select(source, c) for c in channels + (("dpn",) if S == 2 else ())}
@@ -99,14 +103,14 @@ def resos_rows(p, S, source, times=TIMES, energies=ENERGIES, epsilons=EPSILONS, 
                 try:
                     for c in channels:
                         f, i = parts[c]
-                        w[c] = [interpolation([l[k][3] for k in idx], x, degree)/np.sqrt([l[k][2] for k in idx]) for l, idx in ((source.final, f), (source.initial, i))]
+                        w[c] = [interpolation([l[k][3] for k in idx], x, degree)/np.sqrt([l[k][2] for k in idx]) if idx else None for l, idx in ((source.final, f), (source.initial, i))]
                 except ValueError:
                     continue
-                t = np.array([[volume*w[f][0] @ A[n][np.ix_(parts[f][0], parts[i][1])] @ w[i][1] for i in channels] for f in channels])
+                t = np.array([[volume*w[f][0] @ A[n][np.ix_(parts[f][0], parts[i][1])] @ w[i][1] for i in starts] for f in channels])
                 r = np.sqrt(np.array([rho[c, x] for c in channels]))
-                s = np.eye(len(channels)) - 2j*np.pi*r[:, None]*t*r[None, :]
+                s = np.eye(len(channels))[:, :len(starts)] - 2j*np.pi*r[:, None]*t*r[None, :len(starts)]      # the first channels are the initial ones
                 for a in range(len(channels)):
-                    for b in range(len(channels)):
+                    for b in range(len(starts)):
                         row[f"S{a + 1}{b + 1}"] = complex(s[a, b])
                 if S == 2:
                     f = parts["dpn"][0]
@@ -118,7 +122,7 @@ def resos_rows(p, S, source, times=TIMES, energies=ENERGIES, epsilons=EPSILONS, 
                         row["top"], row["E_top"], row["T_top"] = source.final[f[k]][1], float(Ef[k]), complex(Tf[k]*np.sqrt(volume))
                 else:
                     row["P_elastic"], row["P_transfer"] = 1 - abs(s[0, 0])**2, abs(s[1, 0])**2
-                    row["defect"] = float(np.abs(s.conj().T @ s - np.eye(2)).max())
+                    row["defect"] = float(np.abs(s.conj().T @ s - np.eye(len(starts))).max())
                 out.append(row)
     return out
 
@@ -148,14 +152,14 @@ def best_packet(p, channel, E):
     return best
 
 
-def packet_rows(p, S, source, times=TIMES, energies=ENERGIES, dt=0.01, t_end=None):
+def packet_rows(p, S, source, times=TIMES, energies=ENERGIES, dt=0.01, t_end=None, initial_channels=None):
     """Rows with S_fi(E) from packets. The packets and the longest window are those of best_packet, and the shorter windows are the given times. t_end is the last time of the correlators.
 
     The columns S and S_div are the result without and with the division by S_free, and S_div is only given for |S_free| > 0.5. early is the contribution of the negative times, and P_f the probability of the final channel at the end of the window."""
     channels, out = (("dd",) if S == 2 else ("dd0", "tp")), []
     for E in energies:
         best = {c: best_packet(p, c, E) for c in channels}
-        for ci in channels:
+        for ci in initial_channels or channels:
             if best[ci] is None:
                 out.append(dict(E=E, T="", final="", initial=ci, status="closed"))
                 continue
