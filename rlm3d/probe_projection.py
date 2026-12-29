@@ -198,7 +198,10 @@ class ProjectedProbe:
     """The evolution d theta/dt = -i S^-1 K theta with a Hermitian metric S, for a real or complex K."""
 
     def __init__(self, S, K, cut=CUT, scale=None):
-        """scale is None or the factors by which the operators are multiplied before the cutoff of S is applied."""
+        """scale is None or the factors by which the operators are multiplied before the cutoff of S is applied.
+
+        The vector is Theta^dag |Psi> = sum_j theta_j^* |b_j>, so that theta evolves with the complex conjugates of S and K, and x and M contain these conjugates.
+        """
         scale = np.ones(len(S)) if scale is None else scale
         self.S, self.K = S, K
         s, U = np.linalg.eigh(scale[:, None]*S*scale)
@@ -206,13 +209,13 @@ class ProjectedProbe:
         self.values, self.rank = s, int(use.sum())
         # the smallest eigenvalue that is kept and the largest one that is removed, divided by the largest one
         self.gap = float(s[use][0]/s[-1]), float(np.abs(s[~use]).max()/s[-1]) if self.rank < len(s) else 0.0
-        self.x = scale[:, None]*U[:, use]/np.sqrt(s[use])                   # theta = x y
-        self.M = self.x.conj().T @ K @ self.x
+        self.x = (scale[:, None]*U[:, use]/np.sqrt(s[use])).conj()          # theta = x y
+        self.M = self.x.conj().T @ K.conj() @ self.x
         self.hermitian = bool(np.abs(self.M - self.M.conj().T).max() < 1e-6*np.abs(self.M).max())
         self._levels = None
 
     def coordinates(self, theta):
-        return self.x.conj().T @ (self.S @ theta)
+        return self.x.conj().T @ (self.S.conj() @ theta)
 
     @property
     def levels(self):

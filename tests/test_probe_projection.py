@@ -143,3 +143,68 @@ def test_against_the_diagonalization(state):
     S, K = generators(V.matrices())
     y, v = ProjectedProbe(S, K["hamiltonian"]).response(case.theta.ravel())
     assert np.abs(averaged_response(y, v, W, 5) - averaged_response(e, w, W, 5)).max() < 1e-7
+
+
+def test_periodic_box():
+    """The vectors with the momentum q for the periodic box with L = 2 against sums of operators on the full state of four nucleons, both generators, and the response of a complete set."""
+    from rlm3d.alpha_cubic import Alpha
+    from rlm3d.cubic import CubicParams
+    from rlm3d.projected_alpha import MomentumVectors
+    X, q = Alpha(CubicParams(2.0, 2, 0.0, 0.0), (10.0, -12.0)), (0, 1, 1)
+    E, f = X.ground_state()
+    distorted = f*np.exp(0.01*X.pairs)
+    distorted = distorted/np.linalg.norm(distorted)
+    V, N = MomentumVectors(X, distorted, q, "P2"), 8
+    m = V.matrices()
+    psi, c = X.full(distorted), np.array(list(np.ndindex(2, 2, 2)))
+    wave, number = np.exp(1j*np.pi*(c @ np.array(q))), np.zeros((N,)*5)
+    for j in range(4):
+        number += np.eye(N).reshape([N if i in (j, 4) else 1 for i in range(5)])
+    def dagger(o, psi):
+        # O^dag = sum_x exp(i q x) n_(x+d+e) E_(x+d),x
+        out = np.zeros_like(psi, complex)
+        for x in range(N):
+            new = V.plus[x, o[0]]
+            for j in range(4):
+                part = np.zeros_like(out)
+                at = lambda s: tuple(s if i == j else slice(None) for i in range(4))
+                part[at(new)] = wave[x]*psi[at(x)]
+                out += part*(number[..., V.plus[new, o[1]]] if len(o) > 1 else 1)
+        return out.ravel()
+    e = X.e[1]
+    def H(v):
+        v = v.reshape((N,)*4)
+        out = sum(X.V[tuple(np.ogrid[:N, :N, :N, :N][i] for i in pair)] for pair in ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)))*v
+        T = np.array([[sum(X.e[k]*np.exp(1j*np.pi*k*(a[i] - b[i]))*np.prod([a[r] == b[r] for r in range(3) if r != i]) for i in range(3) for k in range(2))/2 for b in c] for a in c])
+        return (out + sum(np.moveaxis(np.tensordot(T, v, (1, j)), 0, j) for j in range(4))).ravel()
+    assert e > 0
+    chosen = [0, 3, 9, 20, 37, 71]
+    b = np.array([dagger(V.ops[i], psi) for i in chosen])
+    pick = np.ix_(chosen, chosen)
+    assert np.abs(b.conj() @ b.T - m["S"][pick]).max() < 1e-10
+    hb = np.array([H(v) - V.energy*v for v in b])
+    assert np.abs(b.conj() @ hb.T - m["hamiltonian"][pick]).max() < 1e-8
+    defect = (H(psi.ravel()) - V.energy*psi.ravel()).reshape(psi.shape)
+    kb = hb - np.array([dagger(V.ops[i], defect) for i in chosen])
+    assert np.abs(b.conj() @ kb.T - m["commutator"][pick]).max() < 1e-8
+    # the exact state, for which the sets have exact moments and the generators agree
+    V = MomentumVectors(X, f, q, "P2")
+    m = V.matrices()
+    y, w = X.response(f, q)
+    for name, exact in (("P1", 4), ("P2n", 4), ("P2", 6)):
+        use = V.subset(name)
+        assert np.abs((m["commutator"] - m["hamiltonian"])[np.ix_(use, use)]).max() < 1e-6
+        P, theta = ProjectedProbe(m["S"][np.ix_(use, use)], m["hamiltonian"][np.ix_(use, use)]), np.eye(len(use))[0].astype(complex)
+        a, v = P.response(theta)
+        assert P.rank <= V.dim
+        # theta(t) against the evolution of the vector Theta^dag |Psi> in the space of the |b_j>
+        t, B = np.linspace(0, 0.3, 4), V.B[:, use]
+        thetas = np.array([next(P.evolve(theta, 1.0, 0))] + [list(P.evolve(theta, x, 1))[1] for x in t[1:]])
+        Qb = np.linalg.qr(B @ P.x.conj())[0]
+        h, z = np.linalg.eigh(Qb.conj().T @ V.image(Qb))
+        for x, y1 in zip(t, thetas):
+            assert np.abs(B @ y1.conj() - Qb @ (z @ (np.exp(1j*h*x)*(z.conj().T @ (Qb.conj().T @ B[:, 0]))))).max() < 1e-7
+        assert np.abs(P.correlator(thetas, theta) - np.exp(-1j*np.outer(t, a)) @ v).max() < 1e-9*v.sum()
+        for k in range(exact):
+            assert np.sum(v*a**k) == pytest.approx(np.sum(w*(y - E)**k), rel=1e-7)
+        assert V.residual(P, theta[None], use)[0] < 1e-5
