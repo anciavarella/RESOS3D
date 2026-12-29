@@ -2,18 +2,20 @@
 
 The tests with the mark todo are the specification of functions that are not written. The mark is strict, so that it has to be removed when the function is written.
 """
+import itertools
 import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.sparse.linalg import expm_multiply
 
-from rlm3d.cubic import CubicParams, lattice_params
-from rlm3d.dd_amplitudes import Packet, amplitude, channel_probability, image_time, inclusive_breakup, on_shell, packet_s_matrix, packet_weights, s_matrix
-from rlm3d.dd_channels import CHANNELS, SPIN_COUPLING, channel_state, density_of_states, local_pairs, local_state, scattering_params, shells, triton_state, tune_three_body
-from rlm3d.dd_cubic import DeuteronPair, PairAmplitude
-from rlm3d.dd_exact import FourNucleons
+from rlm3d.cubic import N_DOWN, N_UP, P_DOWN, P_UP, CubicParams, lattice_params
+from rlm3d.dd_amplitudes import Packet, amplitude, channel_probability, image_time, inclusive_breakup, on_shell, packet_s_matrix, packet_weights, s_matrix, spectral_amplitude
+from rlm3d.dd_channels import CHANNELS, SPIN_COUPLING, breakup_energies, channel_state, density_of_states, local_pairs, local_state, scattering_params, shells, triton_state, tune_three_body
+from rlm3d.dd_cubic import DeuteronPair, PairAmplitude, deuteron_energy
+from rlm3d.dd_exact import FourNucleons, Overlaps
 from rlm3d.dd_truncated import HALF, TRUNCATIONS, correlators, parse
 
 todo = pytest.mark.xfail(raises=NotImplementedError, strict=True)
@@ -49,7 +51,6 @@ def test_script():
 
 # Channels
 
-@todo
 def test_triton():
     """The energy against reports/dd_inelastic/triton_check.txt, where the Hamiltonian was compared with that of cubic.py."""
     p = lattice_params(3.0, 3, d_3=17.0*3.0**6)
@@ -61,7 +62,6 @@ def test_triton():
     assert tune_three_body(q) == pytest.approx(q.d_3, rel=1e-6)
 
 
-@todo
 @pytest.mark.parametrize("channel", ["dd", "dd0", "tp"])
 def test_channel_states(channel):
     """The state is real and does not vanish, and the momenta of all shells are those of the box."""
@@ -75,7 +75,6 @@ def test_channel_states(channel):
         assert np.vdot(v, v) == pytest.approx(0.70821, abs=1e-3)
 
 
-@todo
 def test_density_of_states():
     """For small momenta rho = mu q/(2 pi^2 hbar^2) with the kinetic masses of the clusters."""
     p = scattering_params(4.0, 4, 2)
@@ -83,7 +82,6 @@ def test_density_of_states():
     assert rho.real == pytest.approx(q.real**3/(4*np.pi**2*0.05), rel=0.05)
 
 
-@todo
 def test_local_pairs():
     """Two deuterons with S = 0 at one site are the four nucleons at this site, and those with S = 2 vanish."""
     p = lattice_params(4.0, 2)
@@ -94,7 +92,6 @@ def test_local_pairs():
 
 # Exact reference
 
-@todo
 def test_exact_two_deuterons_with_spin_two():
     """The Hamiltonian and the amplitude at zero momentum against dd_cubic.py."""
     p = lattice_params(4.0, 3)
@@ -107,9 +104,8 @@ def test_exact_two_deuterons_with_spin_two():
     assert np.allclose(p.n_sites*p.a**3*(z**2*G - z*np.vdot(v, v)), A.T(z), rtol=1e-6)
 
 
-@todo
 def test_exact_with_spin_zero():
-    """The Hamiltonian is symmetric. The comparison with NucleonBasis for L = 2 (section "Exact reference" of the plan) is added here."""
+    """The Hamiltonian is symmetric."""
     p = CubicParams(4.0, 2, -700.0, 60.0, 3.0e4)
     X, rng = FourNucleons(p, 0), np.random.default_rng(1)
     a, b = rng.normal(size=(2, 3, 8, 8, 8))
@@ -117,7 +113,84 @@ def test_exact_with_spin_zero():
     assert np.vdot(a, X.apply(b)) == pytest.approx(np.vdot(X.apply(a), b))
 
 
-@todo
+@pytest.mark.parametrize("S", [2, 0])
+def test_exact_against_the_basis_of_all_positions(S):
+    """The states, the Hamiltonian with C_T and D, the spectrum of the correlators, and the Trotter circuit against NucleonBasis for L = 2."""
+    p = CubicParams(4.0, 2, -700.0, 60.0, 3.0e4 if S == 0 else 0.0)
+    X, H = FourNucleons(p, S), None
+    H = X.hamiltonian()
+    channels = ("dd0", "tp") if S == 0 else ("dd",)
+    v = [channel_state(p, c, s) for c in channels for s in shells(p, c)[:2]] + [local_state(p, S, (0, 0, 1))]
+    F = np.array([X.fock(x) for x in v])
+    assert np.allclose(F @ F.T, [[np.vdot(x, y) for y in v] for x in v], atol=1e-12)
+    assert np.allclose(F @ (H @ F.T), [[np.vdot(x, X.apply(y)) for y in v] for x in v], atol=1e-10)
+    assert np.allclose(H @ F[-1], X.fock(X.apply(v[-1])), atol=1e-10)
+    t = 0.02*np.arange(6)
+    C = X.correlators(v, v, t)
+    assert np.allclose(C[-1], F @ expm_multiply(-1j*t[-1]*H, F.T.astype(complex)), atol=1e-8)
+    step = [np.abs(X.correlators(v, v, t, dt=dt)[-1] - C[-1]).max() for dt in (0.01, 0.005)]
+    assert step[0] < 0.02 and step[0]/step[1] == pytest.approx(4, abs=0.5)      # second order
+
+
+def test_local_operator_and_state():
+    """The state of local_pairs is that of the products of the operators c^dag, up to the common sign."""
+    p = lattice_params(4.0, 2)
+    for S in (2, 0):
+        X, products = FourNucleons(p, S), {}
+        for c, nucleons in local_pairs(p, S, (0, 1, 1)):
+            for x in p.coordinates():
+                m = [p.mode([u + v for u, v in zip(y, x)], s) for y, s in nucleons]
+                key = tuple(sorted(m))
+                products[key] = products.get(key, 0) + c*(-1)**sum(a > b for a, b in itertools.combinations(m, 2))/p.n_sites**0.5
+        assert np.allclose(X.fock(local_state(p, S, (0, 1, 1))), X.fock_basis().vector(products))
+
+
+def test_total_isospin_and_spin_of_the_channels():
+    """The operators that lower the isospin and the spin annihilate the states with S = 0, and the triton and the proton are coupled to two deuterons."""
+    p = scattering_params(4.0, 2, 0)
+    X = FourNucleons(p, 0)
+    B = X.fock_basis()
+    states = {c: X.fock(channel_state(p, c, shells(p, c)[1])) for c in ("dd0", "tp")}
+    for v in states.values():
+        for old in ({P_UP: N_UP, P_DOWN: N_DOWN}, {P_UP: P_DOWN, N_UP: N_DOWN}):
+            out = {}
+            for modes, x in zip(B.states, v):
+                for i, m in enumerate(modes):
+                    if m % 4 in old:
+                        n = list(modes)
+                        n[i] = 4*(m//4) + old[m % 4]
+                        if len(set(n)) == 4:
+                            key = tuple(sorted(n))
+                            out[key] = out.get(key, 0) + x*(-1)**sum(a > b for a, b in itertools.combinations(n, 2))
+            assert np.linalg.norm(v) > 0.5 and max(abs(x) for x in out.values()) < 1e-12
+    assert abs(states["dd0"] @ X.hamiltonian() @ states["tp"]) > 0.1
+
+
+def test_overlaps_from_the_transform():
+    """The overlaps with all states of dd and dpn against the explicit states, and the completeness of the energies."""
+    p = scattering_params(4.0, 3, 2)
+    X, O, s = FourNucleons(p, 2), Overlaps(p), shells(p, "dd")
+    v, transform = channel_state(p, "dd", s[1]) + 0.3*channel_state(p, "dd", s[0]), []
+    X.apply(v, transform)
+    keys, energies = breakup_energies(p)
+    states = [channel_state(p, "dd", x) for x in s] + [channel_state(p, "dpn", k) for k in keys]
+    assert np.allclose(O(v, transform), [np.vdot(x, v) for x in states], atol=1e-12)
+    assert len(keys) == len(energies) and energies.min() > 0
+
+
+@pytest.mark.parametrize("a, L", [(4.0, 3), (4.0, 4)])
+def test_stored_amplitude_with_spin_two(a, L):
+    """The amplitude at zero momentum against the stored coefficients of measure_dd_cubic.py."""
+    d = np.load(ROOT/f"data/explore_dd_cubic_a{a:g}_L{L}_B2.2246.npz")
+    p = scattering_params(a, L, 2)
+    v, z = channel_state(p, "dd", shells(p, "dd")[0]), np.array([1 + 4j, 5 + 2j])
+    A = PairAmplitude(p, float(d["E_d"]), float(d["norm"]), d["alpha"], d["beta"])
+    r = FourNucleons(p, 2, workers=2).recursion(v, [v], t_max=2.0)
+    for t in (0.5, 2.0):
+        T = spectral_amplitude(r, np.zeros(1), 0.0, z, np.ones(1), 2*A.E_d, t)
+        assert np.allclose(p.n_sites*a**3*T[:, 0], A.T(z, t), rtol=1e-5)
+
+
 def test_correlators_are_symmetric():
     p = scattering_params(4.0, 2, 0)
     X = FourNucleons(p, 0)
@@ -148,14 +221,23 @@ def test_truncations_at_early_times(name, source, S):
 
 # Amplitudes
 
-@todo
+def test_amplitude_from_the_times_and_from_the_spectrum():
+    """The integral over the times against the exact integral of the spectral form, for a finite time."""
+    p = scattering_params(4.0, 2, 2)
+    X, s = FourNucleons(p, 2), shells(p, "dd")[:2]
+    v, E, th = [channel_state(p, "dd", x) for x in s], np.array([x.energy for x in s]), 2*deuteron_energy(p)
+    t, z = np.arange(101)*0.01, np.array([1 + 2j, 5 + 10j])
+    T = amplitude(t, X.correlators(v, v, t)*np.exp(1j*th*t)[:, None, None], E, E, z)
+    exact = np.stack([spectral_amplitude(X.recursion(v[i], v, t_max=1.0), E, E[i], z, np.eye(2)[i], th, 1.0) for i in range(2)], axis=2)
+    assert np.allclose(T, exact, atol=1e-3*np.abs(exact).max())
+
+
 def test_amplitude_without_an_interaction():
     t, E = np.linspace(0, 40, 40001), np.array([0.0, 2.0])
     C = np.exp(-1j*t[:, None]*E)[:, :, None]*np.eye(2)
     assert np.abs(amplitude(t, C, E, E, np.array([1 + 1j]))).max() < 1e-3
 
 
-@todo
 def test_unitarity_of_two_channels():
     """An amplitude from a real symmetric K matrix gives a unitary S matrix below the breakup."""
     p = scattering_params(4.0, 4, 0)
@@ -166,7 +248,6 @@ def test_unitarity_of_two_channels():
     assert np.allclose(S.conj().T @ S, np.eye(2), atol=1e-10)
 
 
-@todo
 def test_interpolation():
     p = scattering_params(4.0, 4, 2)
     s = shells(p, "dd")[:3]
@@ -174,13 +255,14 @@ def test_interpolation():
     assert on_shell(p, T, s, s, ("dd", "dd"), 1 + 1j, 2) == pytest.approx(1.0)
 
 
-@todo
 def test_breakup_is_a_probability():
+    """The energy was 5 MeV in the specification. It was changed to 3 MeV, since the dispersion of two deuterons averaged over the angles ends at 3.9 MeV for a = 4 fm and there is no density of states above it."""
     p = scattering_params(4.0, 3, 2)
-    assert inclusive_breakup(p, np.zeros(4), np.arange(4.0), shells(p, "dd")[0], 5.0, 2.0) == 0
+    assert inclusive_breakup(p, np.zeros(4), np.arange(4.0), shells(p, "dd")[0], 3.0, 2.0) == 0
+    assert inclusive_breakup(p, np.ones(1)/(p.L*p.a)**1.5, np.array([3.0]), shells(p, "dd")[0], 3.0, 2.0) == pytest.approx(2*np.pi*density_of_states(p, "dd", 3.0)[0].real)
+    assert np.isnan(density_of_states(p, "dd", 5.0)[0])
 
 
-@todo
 def test_packets():
     """Two clusters without an interaction have S = 1, and the packet stays in its channel. The box and the time are those for which reports/dd_inelastic/free_packet_check.txt gives 1.01 + 0.05 i."""
     p = scattering_params(4.0, 12, 2)
