@@ -179,7 +179,7 @@ def packet_rows(p, S, source, times=TIMES, energies=ENERGIES, dt=0.01, t_end=Non
                     end = full if np.isinf(T) else T
                     if t_end is not None and end > t_end + 1e-9 or not np.isinf(T) and T > full:
                         continue
-                    n = max(int(round(end/dt)), 8)
+                    n = max(int(round(end/dt)), 1)
                     t = np.arange(n + 1)*dt
                     C = source.values(t)[:, f][:, :, i]
                     s = packet_s_matrix(t, C, gf[sub_f], gi[sub_i], ef, ei, E)

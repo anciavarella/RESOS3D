@@ -262,7 +262,7 @@ def amplitudes(a, L, S):
         d = np.load(path)
         times, source = d["times"], str(d["source"])
         common = dict(a=a, L=L, S=S, truncation=str(d["truncation"]), source=source, dt=float(d["dt"]), T=path.stem.split("_T")[1].split("_")[0], delta=float(d["delta"]))
-        if len(times) < 8 or (*[number(v) if isinstance(v, float) else str(v) for v in common.values()],) in {k[:8] for k in out.done}:
+        if len(times) < 4 or (*[number(v) if isinstance(v, float) else str(v) for v in common.values()],) in {k[:8] for k in out.done}:
             continue
         ref = pair[0] if source == "deuteron" else pair[1]
         columns = [next(i for i, x in enumerate(ref.initial) if x[1] == q and (source == "local" or x[0] == channel)) for q in d["initial"].tolist()]
@@ -299,29 +299,53 @@ def append(out, columns, row):
         out.append(row)
 
 
+def smallest_epsilon(rows, passes):
+    """The row with the smallest epsilon for which passes holds for this and all larger values of epsilon at the same last time, and among these the one with the largest time. None if there is none."""
+    found = []
+    for t in {r["t_used"] for r in rows}:
+        last = None
+        for r in sorted((r for r in rows if r["t_used"] == t), key=lambda r: -float(r["eps"])):
+            if not passes(r):
+                break
+            last = r
+        if last is not None:
+            found.append(last)
+    return min(found, key=lambda r: (float(r["eps"]), -float(r["t_used"])), default=None)
+
+
 def summary():
-    """For every truncation the smallest epsilon and the largest time for which the inelastic probability has an error below 20 percent, from the table of the part amplitudes."""
+    """For every truncation the smallest epsilon and the largest time for which the inelastic probability has an error below 20 percent, from the table of the part amplitudes.
+
+    The columns eps_min and t_max are this criterion alone. At short times the form zero, which contains no interaction, can also have an error below 20 percent, so that the criterion does not test the truncation. The columns with resolved require in
+    addition that the error of the form zero is above 20 percent, and that both conditions hold for all larger values of epsilon at the same time. error_time is the relative change of the exact probability between the time t_resolved and the
+    complete time of the part window, which is only known for the source with two deuterons."""
     import csv
     with open(DATA/"explore_dd_inelastic_amplitudes.csv", newline="") as fh:
         rows = [r for r in csv.DictReader(fh)]
+    with open(DATA/"explore_dd_inelastic_window.csv", newline="") as fh:
+        complete = {(r["S"], float(r["a"]), r["L"], r["degree"], r["E"], r["eps"]): r for r in csv.DictReader(fh) if r["estimator"] == "resos" and r["T"] == "inf"}
     groups = {}
     for r in rows:
         if r["estimator"] == "resos":
             groups.setdefault((r["S"], float(r["a"]), int(r["L"]), r["truncation"], r["source"], r["delta"], r["degree"]), []).append(r)
-    columns = ("S", "a", "L", "truncation", "source", "delta", "degree", "E", "quantity", "eps_min", "t_max", "error", "error_zero", "largest_time")
+    columns = ("S", "a", "L", "truncation", "source", "delta", "degree", "E", "quantity", "eps_min", "t_max", "error", "error_zero", "eps_resolved", "t_resolved", "error_resolved", "error_time", "largest_time")
     out = ResultsFile(DATA/"explore_dd_inelastic_summary.csv", columns[:9])
+    out.columns = columns
     for key, items in sorted(groups.items()):
         for E in sorted({r["E"] for r in items}, key=float):
             for quantity in ("P_sum", "P_elastic") if key[0] == "2" else ("P_transfer", "P_elastic"):
                 use = [r for r in items if r["E"] == E and r[quantity]]
                 error = lambda r, k="": abs(float(r[quantity + k]) - float(r[quantity + "_exact"]))/abs(float(r[quantity + "_exact"]))
-                # the last time has to be sufficient for the exact correlator of the same epsilon only in the sense of the comparison at the same time
-                good = [r for r in use if error(r) < 0.2]
                 row = dict(zip(columns, key)) | dict(E=E, quantity=quantity, largest_time=max((float(r["t_used"]) for r in use), default=""))
-                if good:
-                    e = min(float(r["eps"]) for r in good)
-                    best = max((r for r in good if float(r["eps"]) == e), key=lambda r: float(r["t_used"]))
-                    row |= dict(eps_min=e, t_max=float(best["t_used"]), error=error(best), error_zero=error(best, "_zero"))
+                best = min((r for r in use if error(r) < 0.2), key=lambda r: (float(r["eps"]), -float(r["t_used"])), default=None)
+                if best is not None:
+                    row |= dict(eps_min=float(best["eps"]), t_max=float(best["t_used"]), error=error(best), error_zero=error(best, "_zero"))
+                best = smallest_epsilon(use, lambda r: error(r) < 0.2 <= error(r, "_zero"))
+                if best is not None:
+                    row |= dict(eps_resolved=float(best["eps"]), t_resolved=float(best["t_used"]), error_resolved=error(best))
+                    full = complete.get((key[0], key[1], str(key[2]), key[6], E, best["eps"]))
+                    if key[4] == "deuteron" and full is not None and full[quantity]:
+                        row["error_time"] = abs(float(best[quantity + "_exact"])/float(full[quantity]) - 1)
                 append(out, columns, row)
                 print(*[row.get(k, "") if not isinstance(row.get(k), float) else f"{row[k]:.3g}" for k in columns], sep="  ")
 

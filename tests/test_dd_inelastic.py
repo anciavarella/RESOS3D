@@ -387,3 +387,14 @@ def test_packets():
     assert np.allclose(channel_probability(C, g_i), 1)
     assert abs(packet_s_matrix(t, C, g_f, g_i, eta_f, eta_i, 0.77)) == pytest.approx(1, abs=0.15)
     assert 3.0 < image_time(p, "dd", a) < 11.8
+
+
+def test_packets_short_correlator():
+    """The packets use no time after the requested one if the correlator has fewer than 8 steps (the minimum of 8 steps was removed, since it extended the window or exceeded the array)."""
+    from rlm3d.dd_channels import scattering_params
+    from rlm3d.dd_window import Sampled, packet_rows, state_list
+    p = scattering_params(4.0, 3, 2)
+    states, times = state_list(p, "dd"), np.arange(8)*0.02
+    C = np.exp(-1j*np.outer(times, [x[3] for x in states]))[:, :, None]*np.eye(len(states))
+    rows = [r for r in packet_rows(p, 2, Sampled(times, C, states, states), [0.1, times[-1]], (1.0,), dt=0.02, t_end=times[-1]) if not r["status"]]
+    assert [r["window"] for r in rows] == pytest.approx([0.1, 0.14])
