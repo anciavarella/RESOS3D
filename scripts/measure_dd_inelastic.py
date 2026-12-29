@@ -24,7 +24,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from rlm3d.dd_channels import breakup_energies, channel_state, cube, density_of_states, deuteron_wave, local_state, momentum_orbits, scattering_params, shells, triton_state  # noqa: E402
+from rlm3d.dd_channels import breakup_energies, breakup_states, channel_state, cube, density_of_states, deuteron_wave, local_state, momentum_orbits, scattering_params, shells, triton_state  # noqa: E402
 from rlm3d.dd_cubic import deuteron_energy  # noqa: E402
 from rlm3d.dd_exact import FourNucleons, Overlaps  # noqa: E402
 from rlm3d.dd_amplitudes import integration_weights  # noqa: E402
@@ -231,14 +231,25 @@ AMPLITUDE_COLUMNS = ("a", "L", "S", "truncation", "source", "dt", "T", "delta", 
                      "P_sum", "P_sum_exact", "P_sum_zero", "S21", "S21_exact", "S21_zero", "P_transfer", "P_transfer_exact", "P_transfer_zero", "S_packet", "S_packet_exact", "S_free", "P_f", "P_f_exact")
 
 
-def shells_from_local(p, S, C, initial):
-    """The correlators with the shells of two deuterons as initial states from those with the local pairs at the distances R. The overlap of the two local pairs with the two deuterons is divided out."""
+def shells_from_local(p, S, C, initial, final):
+    """The correlators with the shells of two deuterons as initial states from those with the local pairs at the distances R. The overlap of the two local pairs with the two deuterons is divided out.
+
+    The local pairs also contain the unbound states of a pair. Their overlap with the states of dpn without an exchange of nucleons is returned with that of the shells, and it is subtracted as the disconnected part. It would otherwise give a
+    breakup without an interaction, which is larger than the breakup by a factor of about 40 for L = 4 and a = 4 fm."""
     channel, L = {2: "dd", 0: "dd0"}[S], p.L
     R = [tuple(int(x) for x in q.strip("()").split(",")) for q in initial]
     count = [len(dict(momentum_orbits(L))[q]) for q in R]
     s = shells(p, channel)
     weight = np.array([[n*shell_function(p, x)[p.site(q)]/(deuteron_wave(p, x.q).sum()**2/p.n_sites) for x in s] for q, n in zip(R, count)])
-    return C @ weight, state_list(p, channel)
+    out = state_list(p, channel)
+    same = np.array([[1.0*(x[:2] == i[:2]) for i in out] for x in final])
+    for n, x in enumerate(final):
+        if x[0] == "dpn":
+            P, k = x[1].split(":")
+            i = next(i for i, y in enumerate(out) if y[1] == P)
+            q = s[i].q
+            same[n, i] = np.sqrt(2)*breakup_states(p, q)[1][int(k)].sum()/deuteron_wave(p, q).sum()
+    return C @ weight, out, same
 
 
 def amplitudes(a, L, S):
@@ -258,10 +269,10 @@ def amplitudes(a, L, S):
         final, both = [ref.final[i] for i in d["final"]], []
         for C in (d["C"].astype(complex), ref.values(times)[:, d["final"]][:, :, columns]):
             if source == "local":
-                C, initial = shells_from_local(p, S, C, d["initial"].tolist())
+                C, initial, same = shells_from_local(p, S, C, d["initial"].tolist(), final)
             else:
-                initial = [ref.initial[i] for i in columns]
-            both.append(Sampled(times, C, final, initial))
+                initial, same = [ref.initial[i] for i in columns], None
+            both.append(Sampled(times, C, final, initial, same))
         cuts = [t for t in (0.1, 0.2, 0.4) if t < times[-1] - 1e-9] + [np.inf]
         rows = [resos_rows(p, S, x, cuts, energies, degrees=(0, 2), initial_channels=(channel,)) for x in both]
         zero = {(r["E"], r["eps"], r["degree"]): r for r in rows[1] if r["T"] == 0}

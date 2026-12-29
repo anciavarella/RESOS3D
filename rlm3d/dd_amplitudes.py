@@ -53,14 +53,14 @@ def integration_weights(times):
 def amplitude(times, C, E_f, E_i, z, same=None, zero=False):
     """T_fi(z) in MeV from the correlators C[t, f, i] up to the last time, for arrays of the energies E_f and E_i. The part of the integral after the last time is set to zero for the connected correlator only.
 
-    same[f, i] is one if f and i are the same state, and the default is that their energies are equal. With zero the connected correlator is set to zero at all times. The result has the indices [z, f, i]."""
+    same[f, i] is the overlap of f and i without an interaction and an exchange of nucleons, which evolves with the energy E_f. It is one if f and i are the same state, and the default is that their energies are equal. With zero the connected correlator is set to zero at all times. The result has the indices [z, f, i]."""
     times, C, z = np.asarray(times, float), np.asarray(C), np.atleast_1d(np.asarray(z, complex))
     E_f, E_i = np.asarray(E_f, float), np.asarray(E_i, float)
     same = np.equal.outer(E_f, E_i)*1.0 if same is None else np.asarray(same, float)
     a, b = z[:, None, None] - E_f[None, :, None], z[:, None, None] - E_i[None, None, :]
     out = -a*(C[0] - same)
     if not zero:
-        connected = C - np.exp(-1j*np.multiply.outer(times, E_i))[:, None, :]*same
+        connected = C - np.exp(-1j*np.multiply.outer(times, E_f))[:, :, None]*same
         kernel = np.exp(1j*np.outer(z, times))*integration_weights(times)
         out = out - 1j*a*b*np.tensordot(kernel, connected, axes=(1, 0))
     return out

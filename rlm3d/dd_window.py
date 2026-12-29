@@ -4,7 +4,7 @@ The correlators are given by an object with the attributes
 
 final       list of (channel, key, number of momenta, energy) with the energy relative to 2 E_d
 initial     the same for the initial states
-same        same[f, i] is one if f and i are the same state
+same        same[f, i] is one if f and i are the same state. For the local pairs it is the known overlap of the two pairs without an exchange of nucleons, which is also not zero for the states of dpn
 amplitude(z, t_max, zero)   T_fi(z) as [z, f, i], with the connected correlator set to zero after t_max
 values(times)               C[t, f, i] with the phase exp(2 i E_d t)
 
@@ -45,9 +45,9 @@ class Spectral:
 class Sampled:
     """Correlators at uniform times, with the phase of the threshold included in C."""
 
-    def __init__(self, times, C, final, initial):
+    def __init__(self, times, C, final, initial, same=None):
         self.times, self.C, self.final, self.initial = np.asarray(times), np.asarray(C), final, initial
-        self.same = np.array([[1.0*(f[:2] == i[:2]) for i in initial] for f in final])
+        self.same = same if same is not None else np.array([[1.0*(f[:2] == i[:2]) for i in initial] for f in final])
 
     def amplitude(self, z, t_max=np.inf, zero=False):
         n = int(np.sum(self.times <= t_max + 1e-9))
