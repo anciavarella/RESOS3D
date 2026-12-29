@@ -296,6 +296,7 @@ These points follow from the goals above and constrain any implementation. The i
   propagation methods. It is not a method under study.
 - Engines on the cubic lattice (2026-12-27, `PLAN.md`, "Speed and memory of the engines on the cubic lattice"). The evolution of the probe uses the Numba kernels (`rlm3d/probe_kernels.py`) for 27 or more sites, and the separate operators use the block form of the
   links, for which `floor` applies to the summed coefficient. The hopping in the kernel (`picture="direct"`) is an option, since its step is limited to about 0.012 MeV^-1 at `a = 2 fm`. `complex64` is an option and is used for results at `L >= 5` only after its accuracy is measured at this size.
+  The truncation techniques (`rlm3d/probe_truncation.py`) use the same kernels, and the rank 3 (`rlm3d/probe_rank3.py`) has its own kernels, which are the default for 8 or more sites (2026-12-29, `PLAN.md`, "Truncation techniques with the fast engines"). The terms with `lambda` in the rank 3 use the general contractions and require most of its time.
 
 ## Open decisions
 

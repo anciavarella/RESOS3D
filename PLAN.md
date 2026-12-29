@@ -71,6 +71,7 @@ The following work was not done as a numbered stage. Each item has its own secti
 - Speed and memory of the engines on the cubic lattice (2026-12-27). All items of `SPEED_PLAN.md` are completed, and the branch `cubic-engines-speed-and-memory` was merged into `main` and deleted. Anthony settled the defaults
   (section "Speed and memory of the engines on the cubic lattice").
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
+- Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -175,7 +176,7 @@ rlm3d/
   separate_sparse.py  separate operators c(t) on the lattice at weight 5 with a cutoff (2026-12-26)
   alpha_cubic.py  model of helium-4 on the lattice and its exact density response (2026-12-26)
   probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
-  probe_kernels.py  Numba kernels for the rank 2 of probe_cubic.py that use the range of V (2026-12-27)
+  probe_kernels.py  Numba kernels for the rank 2 of probe_cubic.py that use the range of V (2026-12-27), and for the rank 3 of probe_rank3.py (2026-12-29)
   sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
   exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
   probe_contraction.py  contractions of operators of any rank with the densities of one and two nucleons, for small boxes (2026-12-27)
@@ -3382,7 +3383,7 @@ An index by site and the translations give no gain (4 percent of the products).
 
 **Implementation (Anthony, 2026-12-27).** The proposals for speed and memory were implemented following `SPEED_PLAN.md` and are merged into `main` (section "Speed and memory of the engines on the cubic lattice"). The prototypes of the agents for them are in `reports/mean_field_truncation/scripts/`.
 
-**Tests of the truncation methods (Anthony, 2026-12-27).** The proposals for the accuracy that keep the evolution in time are tested in a cloud session on the branch `mean-field-truncation-tests`, following `TRUNCATION_PLAN.md`, with a note in `writeup/` as the result. The projection is set aside for another project and is used there only as a reference in the small boxes.
+**Tests of the truncation methods (Anthony, 2026-12-27).** The proposals for the accuracy that keep the evolution in time were tested in a cloud session following `TRUNCATION_PLAN.md`, with the note `writeup/truncation_note.tex` as the result, and are merged into `main` (section "Tests of the proposed truncation methods"). The projection is set aside for another project and is used there only as a reference in the small boxes.
 
 ### Decisions for Anthony
 
@@ -3704,7 +3705,7 @@ The replacement is the rule of the rank 2 at one rank higher. With `C`, `Lambda`
   For 8 nucleons on 16 sites the real and the imaginary part of the right state are formed one at a time (`three_body` in `rlm3d/probe_truncation.py`), and the run requires 7 GB.
 - **Checks.** `tests/test_probe_rank3.py` contains 11 tests. The derivative agrees with the general contractions of `rlm3d/probe_contraction.py` to 1e-12, the evolution of three nucleons without a replacement is exact (errors of 3e-6 and 7e-6 at `dt = 0.0025 MeV^-1`), the densities of three nucleons agree with the Fock space, and the two routines for the expectation value agree to 1e-15 in five cases with up to 16 nucleons on 6 sites.
   For 4 nucleons on 8 sites the error at `t = 0.01 MeV^-1` is 1e-5, where the rank 2 with `lambda` has 7.6e-5.
-- **Cost.** One derivative requires 0.04, 0.2, and 0.6 s on 8 sites and 0.5, 2.2, and 5.8 s on 12 sites for the field, `lambda`, and the cumulant of three nucleons. The run of `3:pairs` for 4 nucleons on 16 sites required 3.5 hours on one core. `3:pairs` and `3:triples` were not run for 8 nucleons on 16 sites.
+- **Cost.** One derivative requires 0.04, 0.2, and 0.6 s on 8 sites and 0.5, 2.2, and 5.8 s on 12 sites for the field, `lambda`, and the cumulant of three nucleons. The run of `3:pairs` for 4 nucleons on 16 sites required 3.5 hours on one core. `3:pairs` and `3:triples` were not run for 8 nucleons on 16 sites. These times are for the form with numpy, and those with the kernels are in "Truncation techniques with the fast engines".
 
 **Errors.** Errors at the time of the rule in percent, with the smallest error in parentheses, for `(A, sites)`. The rows of the rank 2 are those of the tables above.
 
@@ -3894,6 +3895,38 @@ The defaults in the tables above are those before these decisions.
 - The block form of the links is the default of `SparseOperators`. The results in `data/explore_cubic_sparse.csv` were computed with the hash form and are reproduced to all digits only with `links="hash"`. New rows are written to `data/explore_cubic_sparse_links.csv`.
 - The direct form remains an option at `a = 2 fm`, and the interaction picture is the default.
 - `complex64` remains an option and is not used for results at `L >= 5` until its accuracy is measured at this size. The comparison with `complex128` requires more than 15 GB of memory and was not done.
+
+## Truncation techniques with the fast engines (2026-12-29)
+
+The work on speed and memory and the tests of the truncation methods were developed on two branches, and both are merged into `main`. The techniques were written for the form of `Probe` with numpy. They were changed such that they use the kernels, and the equations are the same.
+
+- **Rank 2.** `ClosureProbe` accepts the arguments `engine`, `picture`, `scheme`, and `dtype` of `Probe`, and its additional terms are added to the output of the kernels. `ClassProbe` accepts `engine`. The function `technique` has the argument `options` for them, and `growth_rate` and `generator_matrix` can be used for all forms. The kernels are the default for
+  27 or more sites, so that the parts `helium` and `helium-divided` of `scripts/measure_truncation.py` use them. The general contractions of `rlm3d/probe_contraction.py` are not changed, and they limit the options `consistent`, `sign`, `inverse`, `class`, and `crossed` to small boxes.
+- **Separate operators.** The fields `transition` and `source` can be used with the block form of the links and with several threads. The densities are computed before the operators are distributed over the threads.
+- **Rank 3.** `TripleProbe` has the argument `engine`. The kernels in `rlm3d/probe_kernels.py` compute all terms except for those with `lambda` and with the cumulant of three nucleons, and the evolution requires four arrays of `N^6` elements. They are the default for 8 or more sites (`RANK_3_SITES`).
+
+The times of the rank 3 were measured on Anthony's computer with 4 threads and random densities (`data/explore_speed_rank3.csv`, `python scripts/benchmark_probe.py --rank3`). Each time is the smallest of one or two derivatives or that of one step, so that they are approximate.
+
+| form | sites | derivative, numpy (s) | derivative, numba (s) | step, numpy (s) | step, numba (s) |
+|---|---|---|---|---|---|
+| `3:none` | 8 | 0.015 | 0.001 | 0.15 | 0.03 |
+| `3:none` | 12 | 0.17 | 0.007 | 1.6 | 0.55 |
+| `3:field` | 8 | 0.13 | 0.009 | 0.75 | 0.09 |
+| `3:field` | 12 | 0.86 | 0.086 | 4.4 | 0.83 |
+| `3:field` | 16 | 6.7 | 0.80 | 42.6 | 4.6 |
+| `3:pairs` | 8 | 0.62 | 0.45 | 2.7 | 2.0 |
+| `3:pairs` | 12 | 4.4 | 3.1 | 13.5 | 9.7 |
+
+The time of a step with the field decreases by a factor of 5 to 9. With `lambda` it decreases only by a factor of 1.3 to 1.4, since the general contractions require most of the time.
+
+**Checks.**
+
+- The derivatives of both engines agree to `1e-12` for the rank 3 with every set of densities, for `ClosureProbe` with every additional term, and for `ClassProbe`. The rank 3 with the kernels was also compared with the general contractions and with the exact evolution of three nucleons.
+- For 4 and 8 nucleons on 8 sites the rows of `data/explore_truncation.csv` are reproduced in all digits with the kernels. These are `2:pairs`, `2:pairs+divided`, and `3:field` for both, and `3:pairs`, `2:pairs+consistent`, and `2:pairs+sign` for 4 nucleons.
+- For helium-4 at `L = 4` the correlators of `2:pairs` and `2:pairs+divided` up to 0.2 MeV^-1 agree with the stored ones to `2e-6` and `3e-6` of `C(0)`. The difference is present at the time zero and is caused by the state of the nucleus, which was computed again on another computer. For the same state the two engines agree to errors of rounding.
+
+**Rows of the damping that are not reproduced.** The rows of `2:pairs+damped` are not reproduced by the present code, and the code of the branch before the merge gives the same values as the present one. The damping is proportional to the growth rate. The recorded rows contain the rate from the Arnoldi vectors (5.96 and 4.73 MeV for 4 and 8 nucleons on 8 sites),
+and the present code uses the estimate from the norm of a random operator (5.09 and 4.11 MeV). For the damping with twice the rate the error at 10 MeV is 7.5 in place of 8.0 percent for 4 nucleons and 24.6 in place of 25.1 percent for 8 nucleons. The recorded rows are kept.
 
 ## After the milestone (not planned in detail)
 
