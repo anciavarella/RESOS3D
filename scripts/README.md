@@ -161,3 +161,10 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
 - `python scripts/measure_separate_scaling.py` measures the dependence of the error of the separate operators on the interaction and the hopping (C0) and appends to `data/explore_separate_scaling.csv` (5 minutes).
 - `python scripts/measure_cubic.py sparse L A --field transition` (or `source`) uses the transition density or the fixed density of the modes of the source in the replacement for the separate operators (C1).
 - `python scripts/plot_truncation.py` draws the figures of `writeup/truncation_note.tex` and does not overwrite an existing file.
+
+## Inelastic scattering of two deuterons (DD_SCATTERING_PLAN.md, 2026-12-29)
+
+The parts of the first script are not written yet, and each of them ends with an error.
+
+- `python scripts/measure_dd_inelastic.py PART A_FM L [S] [options]` with `tune`, `exact`, `window`, `truncate`, `amplitudes`, and `summary` computes the inelastic amplitudes of two deuterons with `S = 2` or 0 from the exact evolution and from all truncations of the weight (`--help` lists the options and the files).
+- `PYTHONPATH=. python reports/dd_inelastic/triton_check.py`, `packet_check.py`, and `free_packet_check.py` in the same folder repeat the checks of the formulas of the plan (less than two minutes in total). Their output is in the files `.txt`.

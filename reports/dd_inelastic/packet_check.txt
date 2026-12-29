@@ -1,0 +1,5 @@
+packet E=0.7: S_11 -0.27954+0.58457j exact -0.27934+0.58479j  S_21 0.68813-0.32643j exact 0.68792-0.32673j  unitarity 1.000000 packet 0.999945
+packet E=0.8: S_11 -0.19878+0.64471j exact -0.19866+0.64449j  S_21 0.64547-0.35918j exact 0.64517-0.35906j  unitarity 1.000000 packet 1.000804
+packet E=0.9: S_11 -0.12766+0.68509j exact -0.12788+0.68500j  S_21 0.60766-0.38131j exact 0.60767-0.38100j  unitarity 1.000000 packet 1.000298
+rank R + 1: factors for each set of n contractions [0, 1, -1, 1, -1, 1, -1]
+rank R + 2: factors for each set of n contractions [0, 0, 1, -2, 3, -4, 5]

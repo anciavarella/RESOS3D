@@ -72,6 +72,7 @@ The following work was not done as a numbered stage. Each item has its own secti
   (section "Speed and memory of the engines on the cubic lattice").
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
+- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). The plan, the interfaces, and the tests are prepared, and the implementation is not started (section "Inelastic scattering of two deuterons").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -184,6 +185,10 @@ rlm3d/
   probe_truncation.py  proposed changes of the truncation of the probe: divided evolution, terms added to the derivative, operators of rank 3 with two nucleons at fixed sites, stationary densities (2026-12-27)
   pair_cubic.py   pair operators for two deuterons on the lattice with a mean field (2026-12-26)
   dd_cubic.py     RESOS estimator for two deuterons on the lattice with the exact evolution (2026-12-26)
+  dd_channels.py  channels of two deuterons with S = 2 and 0, couplings, triton (interface, 2026-12-29)
+  dd_exact.py     exact evolution of four nucleons for these channels (interface, 2026-12-29)
+  dd_truncated.py  names of all truncations and their correlators for two deuterons (interface, 2026-12-29)
+  dd_amplitudes.py  inelastic amplitudes with RESOS and with packets (interface, 2026-12-29)
 tests/            pytest, one file per module or study (test_probe_kernels.py for probe_kernels.py, and the forms of the links and the threads in test_cubic.py)
 scripts/          one script per scan or figure, with the commands in scripts/README.md
 writeup/          notes in LaTeX
@@ -193,6 +198,7 @@ requirements.txt  numpy, scipy, numba, matplotlib, pytest
 PLAN.md           this plan, with a status line per stage, and the results
 SPEED_PLAN.md     plan for the speed and memory of the engines on the cubic lattice (2026-12-27)
 TRUNCATION_PLAN.md  plan for the tests of the proposed truncation methods (2026-12-27)
+DD_SCATTERING_PLAN.md  plan for the inelastic scattering of two deuterons (2026-12-29)
 ```
 
 Data files are named `<quantity>_<channel>_a<a>_l<l_max>_Nr<N_r>_om<omega>_dt<dt>_T<T>_<method>[_del<delta>_k<k_max>].npz`
@@ -3927,6 +3933,20 @@ The time of a step with the field decreases by a factor of 5 to 9. With `lambda`
 
 **Rows of the damping that are not reproduced.** The rows of `2:pairs+damped` are not reproduced by the present code, and the code of the branch before the merge gives the same values as the present one. The damping is proportional to the growth rate. The recorded rows contain the rate from the Arnoldi vectors (5.96 and 4.73 MeV for 4 and 8 nucleons on 8 sites),
 and the present code uses the estimate from the norm of a random operator (5.09 and 4.11 MeV). For the damping with twice the rate the error at 10 MeV is 7.5 in place of 8.0 percent for 4 nucleons and 24.6 in place of 25.1 percent for 8 nucleons. The recorded rows are kept.
+
+## Inelastic scattering of two deuterons (2026-12-29)
+
+Anthony asked for inelastic amplitudes of two deuterons from the operator propagation with every truncation of the weight that was developed, including the separately evolved operators `c(t)`, with RESOS and with packets. The plan is `DD_SCATTERING_PLAN.md`. The branch `dd-inelastic-scattering` contains the interfaces (`rlm3d/dd_channels.py`, `dd_exact.py`, `dd_truncated.py`, and `dd_amplitudes.py`), the tests, and three
+checks of the formulas in `reports/dd_inelastic/`. The work is done in a cloud session.
+
+**Decisions (Anthony).** The breakup for `S = 2` is computed first and the rearrangement into a triton and a proton for `S = 0` second. The packets give `S_fi(E)`, and the probability of the channel is a check. Local pairs and full deuterons are both tested as sources. All stages are carried out, and no result of a diagnostic ends the work.
+
+**Results of the checks.**
+
+- The triton on the lattice has the energy -8.48 MeV for `D/a^6` = 7.0, 17.1, 27.8, and 49.4 MeV at `a` = 4, 3, 2.5, and 2 fm (`L = 5`, with the deuteron at -2.2246 MeV on the infinite lattice). The Hamiltonian agrees with that of `rlm3d/cubic.py` to `1e-8` MeV. The kinetic mass of the triton is 9.2, 5.0, 3.4, and 1.9 times `3m`, which is an artifact of the lattice.
+- The formula for `S_fi(E)` from packets agrees with a known S matrix of two channels within `4e-4`.
+- For two deuterons without an interaction the packets give `S = 1` only after a time of 2.5 to 4 times `r_0/v`, which is 0.5 to 6 MeV^-1 for the cases that were computed, and only in boxes of about 48 fm. For `L = 6` the values are 1.1 to 1.6. The truncations are accurate up to 0.1 to 0.4 MeV^-1. Therefore, the packets are not expected to be accurate with them, and a calibration without an interaction is a part of the plan.
+- With a three-body coupling `rlm3d/separate_sparse.py` drops the terms of rank `R + 2` without a record. The stored results do not contain this coupling. The correction is in the plan.
 
 ## After the milestone (not planned in detail)
 

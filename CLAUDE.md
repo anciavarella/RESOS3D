@@ -307,10 +307,11 @@ Each of these is settled with Anthony before work that depends on it is started,
   has not been tested. The method for the doublet channel is open, and this size is too expensive for scattering in the present code.
 - Deuteron-deuteron scattering (`PLAN.md`, "Four nucleons, exploratory calculations" and the sections after it). The exact reference for `S = 2` exists (`rlm3d/exact4b.py`), and
   its scattering length has a spread of about 1 fm between the fits. No form of the operator propagation that was tested gives the amplitude at low energy with a controlled error at a lower
-  cost than the state of four nucleons, and the same holds for the cubic lattice. The form with one pion exchange, the channel, and the treatment of the inelastic channels are open.
+  cost than the state of four nucleons, and the same holds for the cubic lattice. The form with one pion exchange is open.
+  Inelastic scattering on the cubic lattice was started on 2026-12-29 (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`). Anthony decided that the breakup for `S = 2` is computed first and `dd -> t p` for `S = 0` second, with RESOS and with packets, with local pairs and full deuterons as sources, and with all truncations of the weight. No result of a diagnostic ends this work.
 - Replacement of removed monomials by a mean field (`PLAN.md`, "Replacement of removed monomials by a mean field"). The replacement of `Z_k = 1 - 2 n_k` by its vacuum value reduces the error of the truncation by a factor of 60 to 5000 at `l_max = 0` and of 10 to 400 at `l_max = 1`. Applied to all monomials it is the evolution of the state of `A` nucleons. Whether these rules are admitted as Majorana
   propagation, and which one, is open. The truncation record of Stage 15 is not valid for them.
-- Mean field for separately evolved operators, ended by Anthony on 2026-12-26 (`PLAN.md`, "Note on the separately evolved operators"). The code, the data, and `writeup/separate_note.tex` are kept.
+- Mean field for separately evolved operators, ended by Anthony on 2026-12-26 (`PLAN.md`, "Note on the separately evolved operators") and opened again on 2026-12-29 only for the inelastic scattering of two deuterons (`DD_SCATTERING_PLAN.md`). The code, the data, and `writeup/separate_note.tex` are kept.
   With a cutoff of the weight, with or without a mean field, the correlators are accurate only for times that are shorter than the estimator of
   bound states at low energy requires. The results are in the sections of `PLAN.md` from "Mean field for separately evolved operators and for three nucleons" to
   "Pair operators with a mean field from the other pair".
