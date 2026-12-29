@@ -72,7 +72,7 @@ The following work was not done as a numbered stage. Each item has its own secti
   (section "Speed and memory of the engines on the cubic lattice").
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
-- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). The plan, the interfaces, and the tests are prepared, and the implementation is not started (section "Inelastic scattering of two deuterons").
+- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). The code and the exact reference for `S = 2` are completed, and the runs of the truncations are in progress (section "Inelastic scattering of two deuterons").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -3950,6 +3950,50 @@ checks of the formulas in `reports/dd_inelastic/`. The work is done in a cloud s
 - The formula for `S_fi(E)` from packets agrees with a known S matrix of two channels within `4e-4`.
 - For two deuterons without an interaction the packets give `S = 1` only after a time of 2.5 to 4 times `r_0/v`, which is 0.5 to 6 MeV^-1 for the cases that were computed, and only in boxes of about 48 fm. For `L = 6` the values are 1.1 to 1.6. The truncations are accurate up to 0.1 to 0.4 MeV^-1. Therefore, the packets are not expected to be accurate with them, and a calibration without an interaction is a part of the plan.
 - With a three-body coupling `rlm3d/separate_sparse.py` drops the terms of rank `R + 2` without a record. The stored results do not contain this coupling. The correction is in the plan.
+
+### Choices where the plan gives no rule
+
+- **Three-body coupling.** In the boxes (`a = 3 fm`, `L = 2`), (`a = 2 fm`, `L = 2`), and (`a = 2 fm`, `L = 3`) the triton stays below -8.48 MeV for every repulsive `D`. The `D` of the next larger box is used there.
+- **Interpolation of RESOS.** The degree 0, which uses the nearest shell alone, is added to the degrees 1 to 3. Shells that are closer than 0.3 of the mean spacing to a used shell are not used.
+- **Dispersion of the clusters.** The average over the angles is used. Above its first maximum (3.9, 8.0, 12.4, and 21.0 MeV for two deuterons at `a` = 4, 3, 2.5, and 2 fm) no density of states is defined, and the tables contain no amplitude or the entry `closed`.
+- **Local pairs.** They contain unbound states of a pair, which give an overlap with `dpn` without an interaction. The known part of this overlap without an exchange of nucleons is subtracted. The remaining part is a systematic error of this source.
+- **Engines.** The pairs for `S = 0` use the Trotter circuit (`rlm3d/pair_sparse.py`), and those for `S = 2` are evolved in continuous time. With the source of two deuterons, the sets of positions of the separate operators are reduced with the cube group and the exchange of equal nucleons,
+  and sets with a total weight below `1e-3` of the norm are omitted if there are more than 150 sets. The omitted weight is in the column `omitted`.
+- **Time limits.** Each truncation has a limit between 1 and 15 minutes, and the correlators are stored up to the last complete step. The column `stopped` contains the limit that was reached.
+
+### Diagnostic 1, `S = 2` with the exact correlators
+
+The exact correlators were computed for `a` = 2, 2.5, 3, and 4 fm and `L` = 3 to 6 (`data/explore_dd_inelastic_exact_S2_*`), and both estimators are in `data/explore_dd_inelastic_window.csv`. The breakup begins at 2.22 MeV, so that `|S| = 1` is required at `E = 1 MeV`.
+
+`|S|` from packets with the complete window and without the division by `S_free`. The last column is `|S_free|` for `L = 6`, which is 1 for packets that are localized within the box.
+
+| `a` (fm) | `E` (MeV) | `L = 5` | `L = 6` | `L = 6`, `T = 0.4` | `L = 6`, `T = 1` | `S_free` |
+|---|---|---|---|---|---|---|
+| 4 | 1 | 0.99 | 0.76 | 0.08 | 0.25 | 0.98 |
+| 4 | 3 | 0.51 | 0.45 | 0.05 | 0.20 | 0.63 |
+| 3 | 1 | 0.82 | 0.88 | 0.11 | 0.37 | 1.00 |
+| 3 | 3 | 1.44 | 0.60 | 0.22 | 0.54 | 0.96 |
+| 3 | 5 | 0.54 | 0.69 | 0.16 | 0.52 | 0.97 |
+| 2.5 | 1 | 0.52 | 0.74 | 0.16 | 0.44 | 0.82 |
+| 2.5 | 3 | 1.95 | 0.93 | 0.47 | 0.93 | 1.02 |
+| 2.5 | 5 | 0.57 | 0.60 | 0.39 | | 1.01 |
+| 2 | 1 | 0.17 | 0.49 | 0.15 | 0.33 | 0.64 |
+| 2 | 3 | 0.71 | 0.76 | 0.43 | 0.77 | 1.02 |
+| 2 | 5 | 0.87 | 0.77 | 0.66 | | 0.96 |
+
+`|S|` from RESOS with the degree 0 at `epsilon = 2 MeV`, `L = 6`, and the complete correlator, with the probability of the breakup from the sum over the states `dpn`.
+
+| `a` (fm) | `E = 1` | `E = 3` | `E = 5` | breakup, `E = 3` |
+|---|---|---|---|---|
+| 4 | 2.75 | 1.26 | 0.58 | 0.43 |
+| 3 | 2.87 | 2.39 | 1.20 | 0.60 |
+| 2.5 | 10.4 | 2.99 | 2.12 | 0.77 |
+| 2 | 9.00 | 1.78 | 2.36 | 0.50 |
+
+- **Neither estimator gives an inelasticity with a controlled error in these boxes.** Below the breakup the packets give 0.49 to 0.88 for `L = 6` in place of 1. The value 0.99 at `a = 4 fm` and `L = 5` changes to 0.76 at `L = 6` and is not a converged result. At `a` = 3, 2.5, and 2 fm the values at 1 MeV approach 1 as `L` is increased.
+- With RESOS `|S|` is above 1 in most cases, so that `1 - |S|^2` is negative. The value of `|S|` and that of the sum over `dpn` do not satisfy the unitarity relation. At `E = 3 MeV` and `epsilon = 2 MeV` the breakup changes from 0.43 to 3.7 at `a = 4 fm` between the degrees 0 and 3 of the interpolation.
+- If the correlators are cut at 0.4 MeV^-1, the packets have not completed the scattering and `|S|` is between 0.05 and 0.66 in all cases of the table. The change of RESOS due to the cut is smaller for larger `epsilon`.
+- Therefore, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities of the breakup.
 
 ## After the milestone (not planned in detail)
 
