@@ -22,7 +22,7 @@ where C(t) is the connected correlator <Theta(t) Theta^dag(0)>. The two generato
 They are equal for an eigenstate and differ by <b_i|O_j^dag (H - E) Psi> for an approximate state. With hamiltonian the frequencies are real, C(0) bounds |C(t)|, and the response is positive.
 
 The operators are redundant, since the sum of n_x over the sites is the number of nucleons. The eigenvalues of S below cut times the largest one are removed. The rounding errors are
-below 1e-15 and the smallest physical eigenvalue that was found is 1.3e-12, so that cut = 1e-13 is used. The evolution is performed in the coordinates y = s^(1/2) U^T theta with S = U s U^T.
+at most 2.4e-14 and the smallest physical eigenvalue that was found is 1.3e-12, so that cut = 1e-13 is used. The evolution is performed in the coordinates y = s^(1/2) U^T theta with S = U s U^T.
 
 The states of ExactNucleus are symmetric in the four components, and all vectors are stored by their elements with sorted indices times the square root of the multiplicity (orthonormal basis of the symmetric states). In this basis n_x is
 diagonal, so that all vectors |b_j> are products of the N^2 vectors of P1 with functions of the positions. Only the vectors of P1 are stored, and the others are formed in blocks in double precision.

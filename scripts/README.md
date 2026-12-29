@@ -161,3 +161,13 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
 - `python scripts/measure_separate_scaling.py` measures the dependence of the error of the separate operators on the interaction and the hopping (C0) and appends to `data/explore_separate_scaling.csv` (5 minutes).
 - `python scripts/measure_cubic.py sparse L A --field transition` (or `source`) uses the transition density or the fixed density of the modes of the source in the replacement for the separate operators (C1).
 - `python scripts/plot_truncation.py` draws the figures of `writeup/truncation_note.tex` and does not overwrite an existing file.
+
+## Closures with the metric of the nucleus (CLOSURE_PLAN.md, 2026-12-29)
+
+- `python scripts/measure_projection.py run NX NY NZ A [--sets P1 P2n P2 P3] [--states exact correlated] [--cache DIR]` runs the evolution of the probe that is projected with the metric of the nucleus (`rlm3d/probe_projection.py`) with both generators and appends to `data/explore_closure.csv`.
+  The runs take seconds for 4 and 8 nucleons on 8 sites, 10 minutes for each state of 16 nucleons, and 50 minutes and 4 GB for `P2` with 8 nucleons on 12 sites. The ground states are stored in the folder of `--cache`.
+  - `limit NX NY NZ A --states correlated` gives the error of a complete set of operators, which is that of the state.
+  - `noise NX NY NZ A [--samples N ...] [--seeds N]` uses matrices from sampled positions and appends to `data/explore_closure_noise.csv` (30 minutes and 8 GB for 16 nucleons).
+  - `helium A_FM L --q QX QY QZ [--generators hamiltonian] [--limit]` is the model of helium-4 in the periodic box and appends to `data/explore_closure_helium.csv` (one minute for `P1` and `P2n`, and 8 minutes and 6 GB for each state with `P2`).
+  - `criteria [--eps EPS]` prints the table of the criteria, and `summary` prints the files.
+- `python scripts/plot_closure.py` draws the figures of `writeup/closure_note.tex` and does not overwrite an existing file.

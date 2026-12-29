@@ -25,7 +25,7 @@ from rlm3d.alpha_cubic import averaged_response  # noqa: E402
 
 EPS = 10
 NUCLEONS = (4, 8, 12, 16)
-RULE = "fixed:1e-4"
+RULE = "noise:10"
 
 
 def read(name, **values):
@@ -63,6 +63,7 @@ def noise(path):
         ax.set_ylabel("Error (percent)")
         ax.set_title(f"A={A}", fontsize=16)
     axes[0].legend()
+    fig.subplots_adjust(wspace=0.25)
     aps.save(fig, str(path))
 
 
@@ -80,6 +81,7 @@ def helium(path):
         ax.set_ylabel(r"$S(q,\omega)$")
         ax.set_title(title, fontsize=16)
     axes[0].legend()
+    fig.subplots_adjust(wspace=0.25)
     aps.save(fig, str(path))
 
 

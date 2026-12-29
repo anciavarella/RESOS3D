@@ -3929,10 +3929,48 @@ The time of a step with the field decreases by a factor of 5 to 9. With `lambda`
 **Rows of the damping that are not reproduced.** The rows of `2:pairs+damped` are not reproduced by the present code, and the code of the branch before the merge gives the same values as the present one. The damping is proportional to the growth rate. The recorded rows contain the rate from the Arnoldi vectors (5.96 and 4.73 MeV for 4 and 8 nucleons on 8 sites),
 and the present code uses the estimate from the norm of a random operator (5.09 and 4.11 MeV). For the damping with twice the rate the error at 10 MeV is 7.5 in place of 8.0 percent for 4 nucleons and 24.6 in place of 25.1 percent for 8 nucleons. The recorded rows are kept.
 
-## Closures with the metric of the nucleus (planned on 2026-12-29)
+## Closures with the metric of the nucleus (2026-12-29)
 
-Anthony decided on 2026-12-29 that the projection with the metric of the nucleus is tested as a truncated evolution of the operator. This replaces the decision of 2026-12-27, which set it aside for another project. The directions are in `CLOSURE_PLAN.md`, and the work is done in a cloud session on the branch `metric-projection-closure`.
-The projection is completed first (small boxes, noise of sampled positions, and helium-4 at `L = 4`). Sampled spectators, a generator of the rank 2 that is Hermitian in the metric, and a rank 3 without its own interaction follow only if time remains. No result has been obtained in the package. `CLOSURE_PLAN.md` contains a preliminary check of the equations that was made outside the repository.
+Anthony decided on 2026-12-29 that the projection with the metric of the nucleus is tested as a truncated evolution of the operator. This replaces the decision of 2026-12-27, which set it aside for another project. The directions are in `CLOSURE_PLAN.md`, and the work was done in a cloud session on the branch `metric-projection-closure`. The code is `rlm3d/probe_projection.py` and `rlm3d/projected_alpha.py` (helium-4 with operators of momentum `q`), the tests are
+`tests/test_probe_projection.py` and `tests/test_closure_relations.py`, the scripts are `scripts/measure_projection.py` and `scripts/plot_closure.py`, and the note is `writeup/closure_note.tex`. The data are `data/explore_closure.csv`, `data/explore_closure_noise.csv`, `data/explore_closure_helium.csv`, and `data/explore_closure_helium_*.npz`.
+
+### Part 1. Projection as an evolution of the operator
+
+**Result.** The projection reduces the error in all cases. For the exact state of 8 to 16 nucleons the error at 10 MeV is 1.7 to 7.0 percent for `P1` and 0.7 to 3.5 percent for `P2n`, where the rank 2 with `lambda` has 10.4 to 34.2 percent. For an approximate state the state limits the error and not the set of operators. Criterion 3 of `TRUNCATION_PLAN.md` is not met by any set, and the other criteria are met in the small boxes. The selection of a method is a decision for Anthony.
+
+Errors at 10 MeV in percent, with the generator `hamiltonian` and the last time 1.5 MeV^-1 (`python scripts/measure_projection.py criteria`).
+
+| set | (4, 8) | (4, 12) | (8, 8) | (8, 12) | (12, 8) | (16, 8) | (16, 8), approximate state |
+|---|---|---|---|---|---|---|---|
+| rank 2, `lambda` | 3.5 | 2.0 | 21.5 | 25.9 | 10.4 | 34.2 | 53.8 |
+| `P1` | 0.7 | 0.9 | 7.0 | 5.6 | 4.9 | 1.7 | 7.1 |
+| `P2n` | 0.1 | 0.1 | 3.5 | 2.1 | 2.6 | 0.7 | 6.5 |
+| `P2` | complete | complete | 4.3 | 1.4 | 2.0 | 0.9 | 7.0 |
+| `P3` | - | - | 0.8 | - | - | - | - |
+| all operators | 0 | 0 | 0 | 0 | 0 | 0 | 8.6 |
+
+- **Step 1.** The six recorded values of `P1` are reproduced (0.7, 1.0, 7.0, 5.6, 4.9, and 1.6 percent at infinite time).
+- **Step 2.** `P2` contains all states that are coupled to the probe for (4, 8) and (4, 12), so that these cases are no test of the closure. `P2` is less accurate than `P2n` for (8, 8) and (16, 8).
+- **Step 3.** The generator `commutator` has growing modes for the approximate state (11 to 271 MeV for (4, 8), 23 to 27 MeV for (16, 8), and 19 to 22 MeV for helium-4 with `P2n`), so that `hamiltonian` was used for the steps 4 and 5. For (16, 8) `P2` is not more accurate than `P1` by more than 0.1 percent. The error of the exact evolution of `Theta^dag |Psi>` with the approximate state (part `limit`) is 8.6 percent for (16, 8) and 1.9 percent for (4, 8).
+- **Step 4.** With 1e5 independent positions the mean error for (16, 8) with the approximate state is 1.02, 1.02, and 1.05 times that without noise for `P1`, `P2n`, and `P2` (criterion 6 is met). With 1e4 positions these factors are 0.94, 1.21, and 1.52. The eigenvalues of `S` are kept if they are larger than 10 times their statistical error. The form of `K` that is not symmetric has a smaller error for `P2n` and `P2` with 1e4 positions, and it diverges for some seeds with 1e3 positions.
+- **Step 5.** Helium-4 at `L = 4` for the three momenta at 10 MeV.
+
+  | state | `P1` | `P2n` | `P2` | all operators | rank 2, field | rank 2, `lambda` |
+  |---|---|---|---|---|---|---|
+  | exact | 0.2, 2.8, 9.6 | 0.1, 0.3, 1.0 | 0.0, 0.1, 0.2 | 0 | - | - |
+  | product | 0.4, 3.5, 11.9 | 1.1, 0.8, 1.1 | 1.4, 1.4, 0.9 | 1.4, 1.5, 1.2 | 4.4, 8.4, 9.3 | 8.9, 5.9, 6.8 |
+
+- **Estimates of the error.** The bound from the residual is 13 to 108 percent at 10 MeV in the small boxes with the exact state and is too large to be useful. The change from `P1` to `P2n` is larger than the error of `P2n` for the exact state in all cases (ratio of the error to the change between 0.1 and 0.7). For the approximate state of (16, 8) it is smaller than the error (4.3 and 6.5 percent), since it does not contain the error of the state.
+- **Relation to other methods.** The generator of the rank 1 with the field is the transpose of that of the linearized time-dependent Hartree-Fock equation and contains the frequencies of the random phase approximation. The replacement of the rank 2 with `lambda` is the transpose of the linearized equations for the densities of one and two nucleons with a vanishing cumulant of three nucleons. Both statements were tested with independent matrices on 8 sites.
+
+**Deviations from the plan.**
+
+- The cutoff of `S` is `1e-13` and not `1e-12`, since the smallest physical eigenvalue for (4, 8) with the approximate state is `1.3e-12` of the largest one. The rounding errors are at most `2.4e-14`.
+- The vectors of `P2` are not stored. `n_x` is diagonal in the positions, so that they are formed in double precision from those of `P1`. No single precision was used.
+- The set `all` and the part `limit` were added, since they separate the error of the state from that of the set.
+- (8, 16) was not run. The vectors of `P1` alone require 19 GB. Instead, `P1` and `P2n` were run for 4 nucleons on 16, 18, and 27 sites (0.6 to 0.8 and 0.1 percent).
+
+**Not tested.** More than one momentum in the boxes with more than 4 nucleons, an approximate state for 8 and 12 nucleons, positions from a Markov chain, and a sampler for more than 4 nucleons.
 
 ## After the milestone (not planned in detail)
 
