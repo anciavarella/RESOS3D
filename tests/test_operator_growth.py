@@ -132,5 +132,14 @@ def test_operator_entanglement():
         assert np.allclose(got[:size], want[:size], atol=1e-10) and got[size:].sum() + want[size:].sum() < 1e-10
 
 
+def test_single_precision():
+    box, theta = probe((4, 1, 1), (0.79, 0, 0))
+    X = OperatorGrowth(box, 2, theta)
+    a, b = (traceless(X.coefficients(X.elements(0.2, d), 0.25)) for d in (complex, np.complex64))
+    assert b.dtype == np.complex64 and np.abs(a - b).max() < 1e-5*np.abs(a).max()
+    s, u = (schmidt(X.blocks(sites=(0, 1)), x) for x in (a, b))
+    assert needed(s, 1e-4) == needed(u, 1e-4)
+
+
 def test_needed():
     assert needed([0.5, 0.3, 0.2], 0.25) == 2 and needed([0.5, 0.3, 0.2], 0.0) == 3

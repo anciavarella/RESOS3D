@@ -113,7 +113,7 @@ class OperatorGrowth:
     def __init__(self, box, C, theta, scale=1.0):
         self.C, self.N, self.box, self.theta = C, box.N, box, theta
         self.S = ComponentStrings(box.N)
-        self.rank = sum(self.S.rank.reshape([-1 if i == j else 1 for i in range(C)]) for j in range(C))
+        self.rank = sum(self.S.rank.astype(np.int16).reshape([-1 if i == j else 1 for i in range(C)]) for j in range(C))
         N, sets = box.N, self.S.sets
         self.bits = [np.array([[s >> m & 1 for m in range(N)] for s in x], float) for x in sets]
         self.T = []
@@ -142,10 +142,10 @@ class OperatorGrowth:
             H += np.kron(np.kron(np.eye(int(np.prod(shape[:j]))), self.T[k]), np.eye(int(np.prod(shape[j + 1:]))))
         return *np.linalg.eigh(H), number
 
-    def elements(self, t):
-        """<a|Theta(t)|b> as an array with one index for each component."""
+    def elements(self, t, dtype=complex):
+        """<a|Theta(t)|b> as an array with one index for each component. With complex64 the coefficients are also computed in single precision, which is required for 8 sites and C = 2 (1.7e8 coefficients)."""
         C, S = self.C, self.S
-        out = np.zeros((S.D,)*C, complex)
+        out = np.zeros((S.D,)*C, dtype)
         for n, (E, U, O) in self.sectors.items():
             phase = np.exp(1j*E*t)
             X = U @ (phase[:, None]*O*phase.conj()) @ U.T
@@ -157,9 +157,11 @@ class OperatorGrowth:
 
     def transform(self, X, M):
         """The matrix M applied to every index of X."""
+        if X.dtype == np.complex64:
+            M = M.astype(np.float32)
         for _ in range(self.C):
             X = (M @ X.reshape(len(X), -1)).reshape(X.shape)
-            X = np.moveaxis(X, 0, -1).copy()
+            X = np.ascontiguousarray(np.moveaxis(X, 0, -1))
         return X
 
     def coefficients(self, X, f):

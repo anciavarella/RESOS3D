@@ -62,19 +62,23 @@ def growth(args):
         for t in args.times:
             if all(out.has(head(args, scale, q) | dict(f=f, t=t)) for f in args.f):
                 continue
-            E = X.elements(t)
+            E = X.elements(t, np.complex64 if args.single else complex)
             for f in args.f:
                 row = head(args, scale, q) | dict(f=f, t=t)
                 if out.has(row):
                     continue
                 start = time.time()
                 c = traceless(X.coefficients(E, f))
+                if len(args.f) == 1:
+                    E = None                                                # the memory is required for 8 sites
                 w = np.abs(c)**2
-                w /= w.sum()
-                rank = np.bincount(X.rank.ravel(), weights=w.ravel())
+                w /= w.sum(dtype=float)
+                rank = np.array([w[i].sum(dtype=float) for i in (X.rank == r for r in range(X.rank.max() + 1))])
                 s = schmidt(cut, c)
                 row |= {f"rank_{r}": f"{rank[r]:.5f}" if r < len(rank) else 0 for r in range(1, 5)} | {"rank_5+": f"{rank[5:].sum():.5f}", "mean_rank": f"{rank @ np.arange(len(rank)):.4f}"}
-                w = np.sort(w.ravel())
+                w = w.ravel()
+                w.sort()
+                w = w.astype(float)
                 row |= dict(strings_2=needed(w, 1e-2), strings_4=needed(w, 1e-4), strings_total=w.size, bond_2=needed(s, 1e-2), bond_4=needed(s, 1e-4), entropy=f"{entropy(s):.4f}", bond_max=size, component_2="", component_S="")
                 if not args.no_components:
                     s = schmidt(components, c)
@@ -152,6 +156,7 @@ if __name__ == "__main__":
         else:
             p.add_argument("--times", type=float, nargs="+", default=[0.0, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.3, 0.5, 1.0])
             p.add_argument("--no-components", action="store_true")
+            p.add_argument("--single", action="store_true", help="single precision")
         p.add_argument("--scale", type=float, nargs="+", default=[1.0])
         p.add_argument("--f", type=float, nargs="+", default=[0.25, 0.5] if name == "growth" else None)
     sub.add_parser("summary")
