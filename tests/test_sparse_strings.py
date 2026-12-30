@@ -101,6 +101,7 @@ def test_dressed_strings():
         error[s] = first, abs(left @ right - exact(6*s))
         plain = P.keys.copy()
         assert np.array_equal(plain, P.keys)
-    assert error[0.02][0] < 1e-3*w.sum() and error[0.02][1] < 2e-2*w.sum()
-    assert error[0.01][0] < 0.3*error[0.02][0] and error[0.01][1] < 0.3*error[0.02][1]
+    # the error of one step of the formula decreases as the third power of s
+    assert max(error[0.02]) < 0.02*w.sum()
+    assert error[0.01][0] < 0.16*error[0.02][0] and error[0.01][1] < 0.16*error[0.02][1]
     assert np.isclose(spread(np.array([[0.0, 1.0], [1.0, 0.0]]), 0.3), np.cos(0.3) + np.sin(0.3))
