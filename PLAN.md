@@ -3959,6 +3959,8 @@ checks of the formulas in `reports/dd_inelastic/`. The work is done in a cloud s
 - **Local pairs.** They contain unbound states of a pair, which give an overlap with `dpn` without an interaction. The known part of this overlap without an exchange of nucleons is subtracted. The remaining part is a systematic error of this source.
 - **Engines.** The pairs for `S = 0` use the Trotter circuit (`rlm3d/pair_sparse.py`), and those for `S = 2` are evolved in continuous time. With the source of two deuterons, the sets of positions of the separate operators are reduced with the cube group and the exchange of equal nucleons,
   and sets with a total weight below `1e-3` of the norm are omitted if there are more than 150 sets. The omitted weight is in the column `omitted`.
+- **Replacement of Majorana monomials.** The readout is computed from the relative positions of the nucleons (`RelativeReadout` in `rlm3d/dd_truncated.py`). The table of all final states that was used before required most of the time for `L = 3`. The names `majorana-RULE` are therefore also run for `L = 4`, which is not required by the plan.
+- **Form `+half` for `S = 0`.** With the source of two deuterons the product of the two bras of the separate operators is averaged over the flips of all spins and all isospins, since the sets of positions are reduced with them on both sides.
 - **Time limits.** Each truncation has a limit between 1 and 15 minutes, and the correlators are stored up to the last complete step. The column `stopped` contains the limit that was reached.
 
 ### Diagnostic 1, `S = 2` with the exact correlators

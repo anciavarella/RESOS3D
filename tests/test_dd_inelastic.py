@@ -269,6 +269,23 @@ def test_order_of_the_error_of_deleted_monomials(length, order):
     assert error[2]/error[1] == pytest.approx(2**order, rel=0.15)
 
 
+def test_readout_from_relative_positions():
+    """The readout from the relative positions of the nucleons (RelativeReadout) agrees with that of a list of sinks for the replacement of the monomials, for both channels."""
+    from rlm3d.cubic import trotter_step
+    from rlm3d.prop_dict import compile_step
+    from rlm3d.prop_mean_field import propagate
+    from rlm3d.dd_truncated import RelativeReadout
+    for S, channel in ((2, "dd"), (0, "tp")):
+        p = scattering_params(4.0, 2, S)
+        X = FourNucleons(p, S)
+        states, factors = X.fock_basis().states, compile_step(trotter_step(p, 0.01))
+        final = [channel_state(p, channel, s) for s in shells(p, channel)]
+        sinks = [{tuple(m.tolist()): float(x) for m, x in zip(states, X.fock(f)) if abs(x) > 1e-13} for f in final]
+        source = {tuple(states[n].tolist()): 1.0/(n + 1) for n in (5, 77, 300)}
+        a, b = (propagate(factors, source, p.n_modes, 3, delta=1e-5, k_max=4, replace="merge", sinks=x)[0] for x in (sinks, RelativeReadout(p, S, final)))
+        assert np.abs(a).max() > 1e-4 and np.allclose(a, b, atol=1e-13)
+
+
 def test_early_removal_of_long_monomials():
     """The products that are longer than the cap are not computed, and the monomials are the same."""
     p = lattice_params(4.0, 2)

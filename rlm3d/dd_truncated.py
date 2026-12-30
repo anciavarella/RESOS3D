@@ -35,6 +35,8 @@ from .pair_sparse import SparsePair, pair_product, spin_zero
 from .prop_cubic import CubicPropagation, _reduce
 from .prop_dict import compile_step
 from .prop_mean_field import propagate as propagate_replaced
+from .prop_dict import Readout
+from .prop_rows import _single_key
 from .records import PropagationStopped, TimeBudgetExceeded
 from .separate_sparse import SparseOperators
 
@@ -145,6 +147,52 @@ def _amplitudes(keys, coef, n_rows, order, D, out):
             continue
         a = modes[q[1]] >> 2
         out[q[0], D[modes[q[2]] >> 2, a], D[modes[q[3]] >> 2, a], D[modes[q[4]] >> 2, a]] += q[5]*x
+
+
+@njit(cache=True)
+def _relative(keys, coef, alive, n_rows, order, D, phase, probe, out):
+    """Add the amplitudes of the Majorana monomials with four singly occupied modes to the array of dd_exact.py. phase[b] is the value of the four single operators with the bits b."""
+    modes = np.zeros(4, np.int64)
+    for r in range(n_rows):
+        if not alive[r]:
+            continue
+        u, length = _single_key(keys, r, probe)
+        if u != 4:
+            continue
+        k = b = 0
+        for w in range(probe.shape[1]):
+            for i in range(64):
+                if probe[0, w] >> np.uint64(i) & np.uint64(1):
+                    modes[k] = 32*w + i//2
+                    b |= (i & 1) << k
+                    k += 1
+        q = order[modes[0] & 3, modes[1] & 3, modes[2] & 3, modes[3] & 3]
+        if q[0] < 0:
+            continue
+        x = phase[b]*coef[r]*q[5]
+        if (length - 4) & 2:                    # each doubly occupied mode gives the factor -1
+            x = -x
+        a = modes[q[1]] >> 2
+        out[q[0], D[modes[q[2]] >> 2, a], D[modes[q[3]] >> 2, a], D[modes[q[4]] >> 2, a]] += x
+
+
+class RelativeReadout:
+    """The correlators of a sum of Majorana monomials (Rows of prop_rows.py) with states of the total momentum zero.
+
+    The amplitude of a monomial is added to the element of the array of dd_exact.py for the relative positions of its nucleons. No table of the monomials of all states is required, whose construction needed most of the time for L = 3."""
+    n_nucleons = 4
+
+    def __init__(self, p, S, final):
+        self.order, self.D, self.probe = _order_table(S), differences(p.L), np.zeros((1, (2*p.n_modes + 63)//64), np.uint64)
+        self.out = np.zeros((len(COMPONENTS[S]),) + (p.n_sites,)*3, complex)
+        self.final = np.array([(-_factor(S)*f/np.sqrt(p.n_sites)).ravel() for f in final])
+        value = Readout({(0, 1, 2, 3): 1.0}, p.n_modes)._value
+        self.phase = np.array([value(sum(1 << (2*m + (b >> m & 1)) for m in range(4))) for b in range(16)], complex)
+
+    def read(self, op):
+        self.out[:] = 0
+        _relative(op.keys, op.coef, op.alive, op.n, self.order, self.D, self.phase, self.probe, self.out)
+        return self.final @ self.out.ravel()
 
 
 def _order_table(S):
@@ -434,11 +482,8 @@ def _source_state(p, S, source, x):
 def replaced_correlators(p, S, truncation, source, final, initial, dt, n_steps, delta, every, max_seconds):
     """The correlators for the replacement of the monomials after every rotation, from prop_mean_field.py. The operators are at one place, with the first nucleon at the origin."""
     X = FourNucleons(p, S)
-    basis, factors = X.fock_basis(), compile_step(trotter_step(p, dt))
-    sinks = []
-    for f in final:
-        v = X.fock(f)
-        sinks.append({tuple(int(m) for m in basis.states[i]): float(v[i]) for i in np.nonzero(np.abs(v) > 1e-13)[0]})
+    factors = compile_step(trotter_step(p, dt))
+    sinks = RelativeReadout(p, S, final)
     record = dict(removed=0, weight=0.0, peak=0, jobs=len(initial), omitted=0.0, fallbacks=0)
     clock, start, out, stopped = Clock(max_seconds, len(initial)), time.perf_counter(), [], None
     for x in initial:
