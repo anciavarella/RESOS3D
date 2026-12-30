@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from rlm3d.dd_window import load_exact  # noqa: E402
 
 DATA, FIGURES = ROOT/"data", ROOT/"figures"
-SHOWN = ("majorana:6", "majorana-merge:4", "separate:3:separate", "separate:5:separate", "pair:3:none", "pair:3:both")
+SHOWN = ("majorana-merge:4", "majorana-mean:4", "separate:3:separate", "separate:3:separate+half", "pair:2:second", "pair:3:second")
 
 
 def table(name):
@@ -82,6 +82,7 @@ def amplitudes(path, a, L, S, E="1", degree="0", time="0.2"):
             ax.plot(eps, [float(r[quantity + "_zero"]) for r in use], color="grey", ls="--", label="Zero")
         ax.plot(eps, [float(r[quantity]) for r in use], color=color, marker=marker, ls="none", label=name)
     ax.set_xlabel(r"$\epsilon$")
+    ax.set_yscale("log")
     ax.set_ylabel("Inelastic Probability")
     ax.legend(fontsize=8)
     aps.save(fig, str(path))
