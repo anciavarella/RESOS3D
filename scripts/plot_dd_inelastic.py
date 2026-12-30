@@ -75,11 +75,13 @@ def amplitudes(path, a, L, S, E="1", degree="0", time="0.2"):
             and float(r["delta"]) == 1e-5 and r[quantity] and (r["t_max"] == time or r["t_max"] == "inf" and abs(float(r["t_used"]) - float(time)) < 0.03)]
     fig, ax = plt.subplots(figsize=aps.figsize(1))
     names = [n for n in SHOWN if any(r["truncation"] == n for r in rows)]
-    for n, (color, marker), name in zip(range(len(names)), aps.style_cycle(len(names)), names):
+    styles = dict(zip(SHOWN, aps.style_cycle(len(SHOWN))))          # the colors are those of the figure of the correlators
+    for n, name in enumerate(names):
+        color, marker = styles[name]
         use = sorted((r for r in rows if r["truncation"] == name), key=lambda r: float(r["eps"]))
         eps = [float(r["eps"]) for r in use]
         if n == 0:
-            ax.plot(eps, [float(r[quantity + "_exact"]) for r in use], color="black", label="Exact")
+            ax.plot(eps, [float(r[quantity + "_exact"]) for r in use], color="grey", label="Exact")
             ax.plot(eps, [float(r[quantity + "_zero"]) for r in use], color="grey", ls="--", label="Zero")
         ax.plot(eps, [float(r[quantity]) for r in use], color=color, marker=marker, ls="none", label=name)
     ax.set_xlabel(r"$\epsilon$")
