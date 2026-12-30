@@ -3,7 +3,7 @@
     python scripts/measure_dd_inelastic.py tune A_FM L
     python scripts/measure_dd_inelastic.py exact A_FM L S [--shells N] [--t-max T] [--single]
     python scripts/measure_dd_inelastic.py window A_FM L S
-    python scripts/measure_dd_inelastic.py truncate A_FM L S --source SOURCE [--truncations NAME ...] [--dt DT] [--t-max T] [--delta DELTA] [--seconds S] [--every N]
+    python scripts/measure_dd_inelastic.py truncate A_FM L S --source SOURCE [--truncations NAME ...] [--dt DT] [--t-max T] [--delta DELTA] [--seconds S] [--memory GB] [--every N]
     python scripts/measure_dd_inelastic.py amplitudes A_FM L S
     python scripts/measure_dd_inelastic.py summary
     python scripts/measure_dd_inelastic.py comparison
@@ -17,6 +17,7 @@ summary     prints the smallest epsilon and the largest time for which the inela
 comparison  saves the errors of the correlators and of the inelastic probability of every truncation in one table (data/explore_dd_inelastic_comparison.csv) and does not overwrite an existing file
 """
 import argparse
+import resource
 import sys
 import time
 from pathlib import Path
@@ -430,11 +431,13 @@ if __name__ == "__main__":
             s.add_argument("--delta", type=float, default=1e-5)
             s.add_argument("--every", type=int, default=2, help="number of steps between two stored times")
             s.add_argument("--seconds", type=float, default=1200.0, help="limit for one truncation, after which the correlators are saved up to the last complete step")
+            s.add_argument("--memory", type=float, default=5.0, help="limit of the memory in GB, with the same effect as that of the time")
     args = ap.parse_args()
     if args.part == "truncate":
         for name in args.truncations:
             if name != "circuit":
                 parse(name)
+        resource.setrlimit(resource.RLIMIT_DATA, (int(args.memory*1e9), resource.getrlimit(resource.RLIMIT_DATA)[1]))
         truncate(args.a, args.L, args.S, args.source, args.truncations, args.dt, args.t_max, args.delta, args.seconds, args.every)
         sys.exit()
     if args.part == "tune":

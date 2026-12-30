@@ -17,7 +17,7 @@ separate    local pairs: one job for each product of four c. deuteron: one job f
             of all spins and of all isospins. The sets with the smallest weights are omitted up to OMITTED of the norm of every source. The order of the operators is n(4) p(2) n(3) p(1) from the left for the nucleons of dd_exact.py
 pair        one job for each distance R of the pairs, for D(0)(t) D(R)(t) or P(0)(t) P(R)(t) with one pair at one site. The sum over R with the function cos(P R) gives the shells. For S = 2 the dense form of pair_cubic.py is used, which is continuous in time and has no cutoff, and for S = 0 the sparse form of pair_sparse.py with the Trotter circuit and the cutoff delta
 
-If the time max_seconds is exceeded, the correlators are complete up to the last time that all jobs have reached. If one of the jobs does not complete one stored step, the evolution ends without a correlator.
+If the time max_seconds or the memory is exceeded, the correlators are complete up to the last time that all jobs have reached. If one of the jobs does not complete one stored step, the evolution ends without a correlator.
 """
 import itertools
 import time
@@ -305,7 +305,7 @@ class Evolution:
                     clock.check()
             try:
                 run(emit, clock)
-            except PropagationStopped as stop:
+            except (PropagationStopped, MemoryError) as stop:
                 self.stopped = f"{type(stop).__name__}: {stop}"
                 self.done = min(self.done, self.last)
                 if self.done <= 0:                      # no complete step is possible for the sum of the jobs
