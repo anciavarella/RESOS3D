@@ -3990,6 +3990,7 @@ The exact correlators were computed for `a` = 2, 2.5, 3, and 4 fm and `L` = 3 to
 | 2.5 | 10.4 | 2.99 | 2.12 | 0.77 |
 | 2 | 9.00 | 1.78 | 2.36 | 0.50 |
 
+- For `L = 6` and `a` = 3, 2.5, and 2 fm only 10 of the 20 shells were computed. The packets omit at most 0.2 percent of their norm at 1 MeV and 1 to 16 percent at 3 and 5 MeV, so that the values at 3 and 5 MeV in the column `L = 6` are provisional. They are computed again with all shells.
 - **Neither estimator gives an inelasticity with a controlled error in these boxes.** Below the breakup the packets give 0.49 to 0.88 for `L = 6` in place of 1. The value 0.99 at `a = 4 fm` and `L = 5` changes to 0.76 at `L = 6` and is not a converged result. At `a` = 3, 2.5, and 2 fm the values at 1 MeV approach 1 as `L` is increased.
 - With RESOS `|S|` is above 1 in most cases, so that `1 - |S|^2` is negative. The value of `|S|` and that of the sum over `dpn` do not satisfy the unitarity relation. At `E = 3 MeV` and `epsilon = 2 MeV` the breakup changes from 0.43 to 3.7 at `a = 4 fm` between the degrees 0 and 3 of the interpolation.
 - If the correlators are cut at 0.4 MeV^-1, the packets have not completed the scattering and `|S|` is between 0.05 and 0.66 in all cases of the table. The change of RESOS due to the cut is smaller for larger `epsilon`.

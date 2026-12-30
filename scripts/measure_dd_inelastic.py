@@ -9,7 +9,7 @@
     python scripts/measure_dd_inelastic.py comparison
 
 tune        fits D to the triton and appends to data/explore_dd_inelastic_couplings.csv
-exact       saves the exact correlators of all channels and shells in data/explore_dd_inelastic_exact_S<S>_a<a>_L<L>.npz
+exact       saves the exact correlators of all channels and shells in data/explore_dd_inelastic_exact_S<S>_a<a>_L<L>.npz, or with --shells N in the file with the ending _nN, and the other parts use the file with the largest N
 window      applies both estimators to the exact correlators that are cut at T = 0.2, 0.4, 1 MeV^-1 and at the end, and appends to data/explore_dd_inelastic_window.csv
 truncate    saves the correlators of each truncation in data/explore_dd_inelastic_S<S>_a<a>_L<L>_<truncation>_<source>_dt<dt>_T<T>_del<delta>.npz with : replaced by -, and appends the errors of the correlators to data/explore_dd_inelastic_error.csv
 amplitudes  applies both estimators to all files of truncate and appends to data/explore_dd_inelastic_amplitudes.csv
@@ -47,8 +47,15 @@ def number(x):
     return f"{x:.6g}" if isinstance(x, (float, np.floating)) else x
 
 
-def exact_name(a, L, S):
-    return DATA/f"explore_dd_inelastic_exact_S{S}_a{a:g}_L{L}.npz"
+def exact_name(a, L, S, count=None):
+    """The file of the exact correlators. With count it is the one with this number of shells of each channel, and without it the one with the largest number of shells that exists.
+
+    The files without a number in the name were computed first. For L = 6 most of them contain only 6 or 10 shells, which omit a part of the packets."""
+    name = f"explore_dd_inelastic_exact_S{S}_a{a:g}_L{L}"
+    if count is not None:
+        return DATA/f"{name}_n{count}.npz"
+    more = sorted(DATA.glob(f"{name}_n*.npz"), key=lambda x: int(x.stem.split("_n")[-1]))
+    return more[-1] if more else DATA/f"{name}.npz"
 
 
 def tune(a, L):
@@ -67,7 +74,7 @@ def tune(a, L):
 
 def exact(a, L, S, count, t_max, single):
     """The recursions of the initial states. For L <= 4 the local pairs are also used as initial states."""
-    path = exact_name(a, L, S)
+    path = exact_name(a, L, S, count)
     if path.exists():
         print(path.name, "exists")
         return

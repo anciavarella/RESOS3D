@@ -87,7 +87,7 @@ def resos_rows(p, S, source, times=TIMES, energies=ENERGIES, epsilons=EPSILONS, 
     """Rows with S_fi and the probabilities for all energies, epsilon, last times, and degrees. The time inf is the end of the correlator, and T = 0 is the form zero.
 
     For S = 2, S_11 is that of dd, P_elastic = 1 - |S_11|^2, and P_sum is the sum over the states of dpn, and top and T_top are the state with the largest contribution and |T_fi|^2 (L a)^3 for it.
-    initial_channels are the channels of the initial states, and None are all of them. For S = 0, 1 is dd0 and 2 is tp, and defect is the largest element of |S^dag S - 1|."""
+    initial_channels are the channels of the initial states, and None are all of them. The elements for a channel without final states in the correlators are not given. For S = 0, 1 is dd0 and 2 is tp, and defect is the largest element of |S^dag S - 1|."""
     z = np.array([[E + 1j*e for e in epsilons] for E in energies])
     channels = ("dd",) if S == 2 else ("dd0", "tp")
     starts = channels if initial_channels is None else tuple(initial_channels)
@@ -106,12 +106,13 @@ def resos_rows(p, S, source, times=TIMES, energies=ENERGIES, epsilons=EPSILONS, 
                         w[c] = [interpolation([l[k][3] for k in idx], x, degree)/np.sqrt([l[k][2] for k in idx]) if idx else None for l, idx in ((source.final, f), (source.initial, i))]
                 except ValueError:
                     continue
-                t = np.array([[volume*w[f][0] @ A[n][np.ix_(parts[f][0], parts[i][1])] @ w[i][1] for i in starts] for f in channels])
+                t = np.array([[volume*w[f][0] @ A[n][np.ix_(parts[f][0], parts[i][1])] @ w[i][1] if parts[f][0] else np.nan for i in starts] for f in channels])
                 r = np.sqrt(np.array([rho[c, x] for c in channels]))
                 s = np.eye(len(channels))[:, :len(starts)] - 2j*np.pi*r[:, None]*t*r[None, :len(starts)]      # the first channels are the initial ones
                 for a in range(len(channels)):
                     for b in range(len(starts)):
-                        row[f"S{a + 1}{b + 1}"] = complex(s[a, b])
+                        if parts[channels[a]][0]:
+                            row[f"S{a + 1}{b + 1}"] = complex(s[a, b])
                 if S == 2:
                     f = parts["dpn"][0]
                     row["P_elastic"] = 1 - abs(s[0, 0])**2
@@ -121,7 +122,11 @@ def resos_rows(p, S, source, times=TIMES, energies=ENERGIES, epsilons=EPSILONS, 
                         k = int(np.argmax(np.abs(Tf)**2/((x.real - Ef)**2 + x.imag**2)))
                         row["top"], row["E_top"], row["T_top"] = source.final[f[k]][1], float(Ef[k]), complex(Tf[k]*np.sqrt(volume))
                 else:
-                    row["P_elastic"], row["P_transfer"] = 1 - abs(s[0, 0])**2, abs(s[1, 0])**2
+                    row["P_elastic"] = 1 - abs(s[0, 0])**2
+                    if not parts["tp"][0]:
+                        out.append(row)
+                        continue
+                    row["P_transfer"] = abs(s[1, 0])**2
                     row["defect"] = float(np.abs(s.conj().T @ s - np.eye(len(starts))).max())
                 out.append(row)
     return out
@@ -164,7 +169,7 @@ def packet_rows(p, S, source, times=TIMES, energies=ENERGIES, dt=0.01, t_end=Non
                 out.append(dict(E=E, T="", final="", initial=ci, status="closed"))
                 continue
             for cf in channels:
-                if best[cf] is None:
+                if best[cf] is None or not _select(source, cf)[0]:
                     continue
                 a, b = best[ci], best[cf]
                 full = max(a[1], b[1])
@@ -189,7 +194,8 @@ def packet_rows(p, S, source, times=TIMES, energies=ENERGIES, dt=0.01, t_end=Non
                         if x is not None:
                             q = Packet(x[0].r_0, x[0].width, x[0].k, False)
                             (g, e1), (h, e2) = packet_weights(p, c, x[0], shells(p, c)), packet_weights(p, c, q, shells(p, c))
-                            D = np.exp(-1j*np.outer(t, [y.energy for y in shells(p, c)])) @ (h.conj()*g)
+                            known = np.array([str(y.q) in {z[1] for z in source.final if z[0] == c} for y in shells(p, c)])      # S_free contains the same shells as S
+                            D = np.exp(-1j*np.outer(t, [y.energy for y in shells(p, c)])) @ (h.conj()*g*known)
                             free[c] = packet_s_matrix(t, D[:, None, None], np.ones(1), np.ones(1), e2, e1, E)
                     norm = free[ci] if ci == cf else np.sqrt(free[ci]*free[cf])
                     P = float(channel_probability(C[-1:], gi[sub_i])[0])

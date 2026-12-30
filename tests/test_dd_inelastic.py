@@ -398,3 +398,17 @@ def test_packets_short_correlator():
     C = np.exp(-1j*np.outer(times, [x[3] for x in states]))[:, :, None]*np.eye(len(states))
     rows = [r for r in packet_rows(p, 2, Sampled(times, C, states, states), [0.1, times[-1]], (1.0,), dt=0.02, t_end=times[-1]) if not r["status"]]
     assert [r["window"] for r in rows] == pytest.approx([0.1, 0.14])
+
+
+def test_missing_final_channel():
+    """Correlators without final states of tp (the pair operators with the ending +half) give the same elastic elements as the complete ones and no element for tp."""
+    from rlm3d.dd_channels import scattering_params
+    from rlm3d.dd_window import Sampled, packet_rows, resos_rows, state_list
+    p = scattering_params(4.0, 3, 0)
+    initial, tp, times = state_list(p, "dd0"), state_list(p, "tp"), np.arange(21)*0.02
+    C = np.exp(-1j*np.outer(times, [x[3] for x in initial + tp]))[:, :, None]*np.random.default_rng(1).normal(size=(len(initial + tp), len(initial)))
+    full, part = Sampled(times, C, initial + tp, initial), Sampled(times, C[:, :len(initial)], initial, initial)
+    for x, y in zip(*(resos_rows(p, 0, s, (0.2,), (1.0,), (4.0,), (0, 2), ("dd0",)) for s in (full, part))):
+        assert y["S11"] == pytest.approx(x["S11"]) and "S21" in x and not {"S21", "P_transfer", "defect"} & set(y)
+    a, b = ({r["final"]: r["S"] for r in packet_rows(p, 0, s, (0.4,), (1.0,), 0.02, 0.4, ("dd0",))} for s in (full, part))
+    assert set(a) == {"dd0", "tp"} and set(b) == {"dd0"} and b["dd0"] == pytest.approx(a["dd0"])

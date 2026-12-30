@@ -20,6 +20,7 @@ sys.path[:0] = [str(ROOT), str(ROOT/"scripts"), str(ROOT/".claude/skills/plotsty
 import anthony_style as aps  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 
+from measure_dd_inelastic import exact_name  # noqa: E402
 from rlm3d.dd_window import load_exact  # noqa: E402
 
 DATA, FIGURES = ROOT/"data", ROOT/"figures"
@@ -47,7 +48,7 @@ def packets(path):
 
 
 def correlators(path, a, L, S):
-    ref = load_exact(DATA/f"explore_dd_inelastic_exact_S{S}_a{a:g}_L{L}.npz")[0]
+    ref = load_exact(exact_name(a, L, S))[0]
     fig, ax = plt.subplots(figsize=aps.figsize(1))
     for (color, marker), name in zip(aps.style_cycle(len(SHOWN)), SHOWN):
         found = list(DATA.glob(f"explore_dd_inelastic_S{S}_a{a:g}_L{L}_{name.replace(':', '-')}_deuteron_dt*_del1e-05.npz"))
