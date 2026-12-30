@@ -4,7 +4,7 @@ import pytest
 
 from rlm3d.exact_box import OpenBox
 from rlm3d.operator_growth import OperatorGrowth, schmidt, traceless
-from rlm3d.operator_split import FRAMES, SplitCorrelator, Truncation, frame_hamiltonian
+from rlm3d.operator_split import FRAMES, MovingOperators, SplitCorrelator, Truncation, frame_hamiltonian
 
 
 def build(shape, C, scale=1.0):
@@ -61,3 +61,27 @@ def test_truncation():
     assert 100 <= np.count_nonzero(kept) < 120 and np.abs(kept[kept != 0]).min() >= np.abs(c[kept == 0]).max()
     assert T.keep("bond", 10**6) is None
     assert np.allclose(T.keep("bond", len(T.schmidt)), c)
+
+
+def test_moving_operators():
+    """The transformation can be inverted and conserves the norm, one string remains without the hopping, the rotation agrees with the frame of the hopping, and the optimization does not increase the number of strings."""
+    X = build((3, 1, 1), 2)
+    Y, rng = MovingOperators(X, 0.3), np.random.default_rng(0)
+    E = X.elements(0.1)
+    K = rng.normal(size=(3, 3)) + 1j*rng.normal(size=(3, 3))
+    K = (K + K.conj().T)/5
+    assert np.allclose(Y.unpack(Y.pack(K, 0.2))[0], K)
+    c, plain = Y.coefficients(E, K, 0.04), Y.coefficients(E)
+    back = Y.elements(c, K, 0.04) - Y.elements(plain)
+    assert np.allclose(back, 0, atol=1e-10) and np.isclose(np.linalg.norm(c), np.linalg.norm(plain))
+    assert np.allclose(Y.coefficients(E, 0.1*X.box.h), SplitCorrelator(X, 2, 0.3).coefficients(0.1, X.box.h)[0])
+    # a one-body operator c^dag_0 c_1 + c^dag_1 c_0 of the first component that is evolved with the interaction only
+    table = np.zeros((X.S.D, X.S.D), complex)
+    index = [i for i, x in enumerate(X.S.strings) if x in (((0,), (1,), ()), ((1,), (0,), ()))]
+    table[index, 0] = 1.0
+    start = Y.elements(table)
+    moved = start*np.exp(1j*0.05*Y.difference)
+    assert np.sum(np.abs(Y.coefficients(moved)) > 1e-10) > 2 and np.sum(np.abs(Y.coefficients(moved, None, 0.05)) > 1e-10) == 2
+    zero = np.zeros((3, 3))
+    size = Y.size(E)
+    assert Y.size(E, *Y.optimize(E, [(zero, 0.05)])) < min(size, Y.size(E, None, 0.05)) + 1e-12
