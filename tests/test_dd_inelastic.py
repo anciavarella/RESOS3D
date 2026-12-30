@@ -445,3 +445,10 @@ def test_missing_final_channel():
         assert y["S11"] == pytest.approx(x["S11"]) and "S21" in x and not {"S21", "P_transfer", "defect"} & set(y)
     a, b = ({r["final"]: r["S"] for r in packet_rows(p, 0, s, (0.4,), (1.0,), 0.02, 0.4, ("dd0",))} for s in (full, part))
     assert set(a) == {"dd0", "tp"} and set(b) == {"dd0"} and b["dd0"] == pytest.approx(a["dd0"])
+
+
+def test_accurate_until_requires_all_shorter_times():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+    from measure_dd_inelastic import accurate_until
+    rows = [dict(eps=e, t_used=t, error=x) for e, t, x in (("4", "0.1", 0.1), ("4", "0.2", 0.3), ("4", "0.4", 0.1), ("10", "0.4", 0.1))]
+    assert [accurate_until(r, rows, lambda r: r["error"]) for r in rows] == [True, False, False, True]

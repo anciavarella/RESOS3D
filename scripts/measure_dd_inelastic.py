@@ -323,12 +323,19 @@ def smallest_epsilon(rows, passes):
     return min(found, key=lambda r: (float(r["eps"]), -float(r["t_used"])), default=None)
 
 
+def accurate_until(row, rows, error):
+    """True if the error is below 20 percent for this row and for all rows with the same epsilon and a shorter time."""
+    return all(error(r) < 0.2 for r in rows if r["eps"] == row["eps"] and float(r["t_used"]) <= float(row["t_used"]))
+
+
 def summary():
     """For every truncation the smallest epsilon and the largest time for which the inelastic probability has an error below 20 percent, from the table of the part amplitudes.
 
     The columns eps_min and t_max are this criterion alone. At short times the form zero, which contains no interaction, can also have an error below 20 percent, so that the criterion does not test the truncation. The columns with resolved require in
     addition that the error of the form zero is above 20 percent, and that both conditions hold for all larger values of epsilon at the same time. error_time is the relative change of the exact probability between the time t_resolved and the
-    complete time of the part window, which is only known for the source with two deuterons."""
+    complete time of the part window, which is only known for the source with two deuterons.
+
+    The columns with steady require in addition to those with resolved that the error is below 20 percent at all shorter times in the table with the same epsilon. An error that is small only at the end can be caused by a cancellation."""
     import csv
     with open(DATA/"explore_dd_inelastic_amplitudes.csv", newline="") as fh:
         rows = [r for r in csv.DictReader(fh)]
@@ -338,7 +345,7 @@ def summary():
     for r in rows:
         if r["estimator"] == "resos":
             groups.setdefault((r["S"], float(r["a"]), int(r["L"]), r["truncation"], r["source"], r["delta"], r["degree"]), []).append(r)
-    columns = ("S", "a", "L", "truncation", "source", "delta", "degree", "E", "quantity", "eps_min", "t_max", "error", "error_zero", "eps_resolved", "t_resolved", "error_resolved", "error_time", "largest_time")
+    columns = ("S", "a", "L", "truncation", "source", "delta", "degree", "E", "quantity", "eps_min", "t_max", "error", "error_zero", "eps_resolved", "t_resolved", "error_resolved", "error_time", "eps_steady", "t_steady", "error_steady", "largest_time")
     out = ResultsFile(DATA/"explore_dd_inelastic_summary.csv", columns[:9])
     out.columns = columns
     for key, items in sorted(groups.items()):
@@ -356,6 +363,9 @@ def summary():
                     full = complete.get((key[0], key[1], str(key[2]), key[6], E, best["eps"]))
                     if key[4] == "deuteron" and full is not None and full[quantity]:
                         row["error_time"] = abs(float(best[quantity + "_exact"])/float(full[quantity]) - 1)
+                best = smallest_epsilon(use, lambda r: error(r, "_zero") >= 0.2 and accurate_until(r, use, error))
+                if best is not None:
+                    row |= dict(eps_steady=float(best["eps"]), t_steady=float(best["t_used"]), error_steady=error(best))
                 append(out, columns, row)
                 print(*[row.get(k, "") if not isinstance(row.get(k), float) else f"{row[k]:.3g}" for k in columns], sep="  ")
 
