@@ -4099,8 +4099,8 @@ Number of strings for 8 nucleons on 3x1x1 sites (160,000 strings in total).
 | 3, optimized | 12 | 19 | 2822 | 19,955 | 60,679 |
 
 - A rotation alone reduces the number of strings by 25 to 40 percent, and one layer of phases has a larger effect up to 0.075 MeV^-1. Both together are better than each of them (`data/explore_operator_frames.csv`).
-- The time at which 5000 strings are required is 0.06, 0.10, 0.13, and 0.16 MeV^-1 for zero to three layers (interpolated in the logarithm). Each optimized layer therefore adds 0.03 to 0.04 MeV^-1.
-- The optimized circuit is better than the Trotter formula with the same number of layers in all cases, and it is comparable to that with one more layer or better.
+- The time at which 5000 strings are required is 0.06, 0.10, 0.14, and 0.16 MeV^-1 for zero to three layers (interpolated in the logarithm). Each optimized layer therefore adds about 0.03 to 0.04 MeV^-1.
+- The optimized circuit is better than the Trotter formula with the same number of layers in all cases with more than 12 strings, and it is comparable to that with one more layer or better.
 - The error of the correlator `C(2 t)` with the divided time and 1000 strings does not decrease in all cases with the number of layers for 0.15 MeV^-1 or more. The minimum of the sum of the magnitudes is not the minimum of this error.
 
 **Limits.** The parameters are obtained from the exact `Theta(t)`, and the minimum depends on the start. For two and three layers only chains were computed at this time. The response at 10 MeV requires the correlator up to a few tenths of MeV^-1.
