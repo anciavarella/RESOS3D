@@ -207,9 +207,27 @@ def shell_function(p, shell):
     return np.cos(2*np.pi*c @ members.T/p.L).sum(axis=1)/np.sqrt(2*shell.n*p.n_sites)
 
 
-def _symmetrized(p, y):
-    """The average over the symmetries of the cube."""
-    return sum(y[:, g][:, :, g][:, :, :, g] for g in cube(p.L))/48
+def _symmetrized(p, y, flips=False):
+    """The average over the symmetries of the cube, and with flips for S = 0 also over the flips of all spins and of all isospins."""
+    y = sum(y[:, g][:, :, g][:, :, :, g] for g in cube(p.L))/48
+    return y if not flips else sum(_flipped(p, y, spin, isospin) for spin in (False, True) for isospin in (False, True))/4
+
+
+def _flipped(p, y, spin, isospin):
+    """The state with S = 0 after a flip of all spins and of all isospins. The flips exchange the nucleons of the component p+ p- n+ n- and the other two components, without a sign for the total spin and isospin 0."""
+    D, order = differences(p.L), [0, 1, 2, 3]
+    out = y if spin == isospin else y[[0, 2, 1]]
+    out = [out[0], out[1], out[2]]
+    for n in range(3):
+        o = order
+        if isospin:
+            o = [o[i] for i in (2, 3, 0, 1)]
+        if spin and n == 0:
+            o = [o[i] for i in (1, 0, 3, 2)]
+        x = [0, *np.ogrid[:p.n_sites, :p.n_sites, :p.n_sites]]
+        first = np.broadcast_to(x[o[0]], (p.n_sites,)*3)
+        out[n] = out[n][tuple(D[np.broadcast_to(x[i], first.shape), first] for i in o[1:])]
+    return np.array(out)
 
 
 class Evolution:
@@ -481,7 +499,9 @@ def correlators(p, S, truncation, source, final, initial, dt, n_steps, delta=0.0
                 V, stopped = G.states, stopped or G.stopped
                 record = {k: max(record[k], G.record[k]) if k in ("peak", "omitted") else min(record[k], G.record[k]) if k == "steps" else record[k] + G.record[k] for k in record}
             n = min(len(U), len(V))
-            C = np.array([np.stack([_symmetrized(p, y) for y in v]).reshape(len(final), -1) @ u.reshape(len(initial), -1).T for u, v in zip(U[:n], V[:n])]).reshape(n, len(final), len(initial))
+            # the sets of positions of the separate operators are reduced with the flips on both sides
+            flips = S == 0 and t.engine == "separate" and source == "deuteron"
+            C = np.array([np.stack([_symmetrized(p, y, flips) for y in v]).reshape(len(final), -1) @ u.reshape(len(initial), -1).T for u, v in zip(U[:n], V[:n])]).reshape(n, len(final), len(initial))
         else:
             C = np.array([F @ u.reshape(len(initial), -1).T for u in U]).reshape(len(U), len(final), len(initial))
     if stopped is not None:

@@ -220,6 +220,22 @@ def test_truncations_at_early_times(name, source, S):
     assert np.abs(C[-1] - ref[-1]).max() < (0.5 if name == "majorana:4" else 0.05)*np.abs(ref[0]).max()
 
 
+def test_half_of_the_time_for_spin_zero():
+    """The sets of positions are reduced with the flips of the spins and isospins on both sides, so that the product requires the average over them. The states with S = 0 and T = 0 do not change under the flips."""
+    from rlm3d.dd_truncated import _flipped
+    p = scattering_params(4.0, 2, 0)
+    s = shells(p, "dd0")[:2]
+    final = [channel_state(p, "dd0", x) for x in s] + [channel_state(p, "tp", x) for x in shells(p, "tp")[:2]]
+    for f in final:
+        assert all(np.allclose(_flipped(p, f, a, b), f, atol=1e-12) for a in (False, True) for b in (False, True))
+    y = np.random.default_rng(2).normal(size=final[0].shape)
+    for a, b in ((True, False), (False, True), (True, True)):
+        assert np.allclose(_flipped(p, _flipped(p, y, a, b), a, b), y) and np.vdot(_flipped(p, y, a, b), final[2]) == pytest.approx(np.vdot(y, final[2]))
+    C, _ = correlators(p, 0, "separate:3:separate+half", "deuteron", final, s, 0.005, 2, delta=1e-6)
+    ref = FourNucleons(p, 0).correlators(final, final[:2], 0.005*np.arange(3), dt=0.005)
+    assert np.allclose(C[0], ref[0], atol=1e-10) and np.abs(C[-1] - ref[-1]).max() < 1e-3*np.abs(ref[0]).max()
+
+
 @pytest.mark.parametrize("name", ["separate:3:separate", "separate:3:vacuum", "separate:5:source", "separate:3:separate+half", "majorana-merge:4", "pair:3:both", "pair:3:both+half"])
 def test_error_of_the_truncations(name):
     """The error at 0.03 MeV^-1 for local pairs relative to the circuit. For the pair operators, which are evolved in continuous time, it contains the Trotter error."""
