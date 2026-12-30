@@ -2033,3 +2033,75 @@ a,L,S,truncation,source,dt,T,delta,final,initial,t_end,t10,err_0.05,err_0.1,err_
 4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 1, 1)",0.08,0,,,,,1.19657,1.18814,1.16359,1.1261,0,0,29218,1.58001e-34,240.272,TimeBudgetExceeded: the time of the job was exceeded
 4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 1, 1)",0.08,0,,,,,0.818165,0.815533,0.807961,0.796701,0,0,29218,1.58001e-34,240.272,TimeBudgetExceeded: the time of the job was exceeded
 4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 1, 1)",0.08,0,,,,,0.53848,0.537758,0.536014,0.534414,0,0,29218,1.58001e-34,240.272,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.14,0,,1.20715,,,1.04024,1.03159,0.995461,0.910469,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.14,0,,1.33805,,,1.10806,1.10004,1.06239,0.966681,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.14,0,,0.962737,,,0.831473,0.842496,0.864776,0.862648,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.14,0,,1.35701,,,1.22178,1.21714,1.18057,1.06621,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.14,0,,1.13977,,,1.00369,0.995542,0.962055,0.883847,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.14,0,,1.02793,,,0.733478,0.742334,0.759082,0.757275,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.14,0,,1.33468,,,1.1067,1.09754,1.05741,0.96033,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.14,0,,1.33278,,,1.26114,1.25999,1.22811,1.10818,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.14,0,,1.11409,,,0.989413,0.981801,0.950116,0.875107,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.14,0,,1.24477,,,1.05637,1.04728,1.00955,0.921356,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.14,0,,1.34682,,,1.1112,1.10194,1.06141,0.963449,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:4,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.14,0,,1.37771,,,1.30169,1.30118,1.26801,1.13965,254543376,0.00274431,1028448,0,451.082,TimeBudgetExceeded: 147.73456340700068 seconds were exceeded in step 15
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana:6,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.04,0,,,,,,,,,281977360,0.000686914,3808080,0,453.544,TimeBudgetExceeded: 149.06261925500075 seconds were exceeded in step 4
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:4,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,648.101,TimeBudgetExceeded: 16.053535369999736 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-mean:6,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,439288,1.64415e-05,6112,0,640.551,TimeBudgetExceeded: 23.140936404997774 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:4,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,178608,0.00116088,1024,0,640.769,TimeBudgetExceeded: 26.85229528000127 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-first:6,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
