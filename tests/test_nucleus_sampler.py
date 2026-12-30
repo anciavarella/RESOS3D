@@ -1,4 +1,4 @@
-"""Sampled positions of several nucleons for the projection of the probe (rlm3d/nucleus_sampler.py), against sums over all positions."""
+"""Sampled occupation states of several nucleons for the projection of the probe (rlm3d/nucleus_sampler.py), against sums over all occupation states."""
 import numpy as np
 import pytest
 
@@ -29,7 +29,7 @@ def periodic(box, L):
 
 
 def build(n, seed=0, R=3, shape=(2, 2, 2), wrap=False):
-    """The nucleus in a small box, and a sampled and a stored state with random orbitals and pair functions. The orbitals of one determinant contain a linear dependence at some configurations, so that single determinants vanish."""
+    """The nucleus in a small box, and a sampled and a stored state with random orbitals and a random u. The amplitude of the first term r vanishes for some occupation states."""
     rng = np.random.default_rng(seed)
     box = OpenBox(shape, 2.0, G)
     if wrap:
@@ -37,12 +37,12 @@ def build(n, seed=0, R=3, shape=(2, 2, 2), wrap=False):
     X = ExactNucleus(box, n)
     phi = translations(np.linalg.qr(rng.normal(size=(8, n)))[0], 2) if wrap else np.array([np.linalg.qr(rng.normal(size=(box.N, n)))[0] for _ in range(R)])
     if not wrap:
-        phi[0, 0] = 0                                                   # the first determinant vanishes if a nucleon is at the site 0
+        phi[0, 0] = 0                                                   # the first term vanishes if the site 0 is occupied
     state = NucleusState(box.h, box.V, phi, None if wrap else rng.normal(size=R), pair_kinds(box.x, 2 if wrap else None)[0])
     state.values[:] = rng.normal(size=len(state.values))*0.3
     state.alpha = 0.02
     u = np.array([[np.linalg.det(p[list(s)]) for s in X.sets] for p in phi])
-    psi = np.einsum("r,ra,rb,rc,rd->abcd", state.c, u, u, u, u)*np.exp(X._pairs(state.logF))
+    psi = np.einsum("r,ra,rb,rc,rd->abcd", state.c, u, u, u, u)*np.exp(X._pairs(state.u))
     return X, state, psi
 
 
@@ -66,14 +66,14 @@ def test_cofactors():
 
 
 @pytest.mark.parametrize("n, name", [(1, "P2"), (2, "P2n"), (2, "P2"), (3, "P2n"), (4, "P1")])
-def test_vectors_of_single_configurations(n, name):
-    """Psi, H Psi, b_j, and H b_j agree with those of the stored state for configurations with and without a node."""
+def test_amplitudes_of_single_states(n, name):
+    """The amplitudes of |Psi>, H|Psi>, |b_j>, and H|b_j> agree with those of the stored state, also if <x|Psi> = 0."""
     X, state, psi = build(n)
     space, ops = SymmetricSpace(X), PositionOperators(name, np.abs(X.box.x[:, None] - X.box.x[None]).sum(axis=-1) <= 1)
     assert ops.ops == operators(name, X.box.x)
     V = OperatorVectors(space, psi, ops.ops, energy=0.0)
     norm = np.linalg.norm(space.reduce(psi))
-    J = np.exp(X._pairs(state.logF)).ravel()[space.keep]
+    J = np.exp(X._pairs(state.u)).ravel()[space.keep]
     J = np.broadcast_to(J, space.dim)
     rng = np.random.default_rng(3)
     rows = np.concatenate([rng.choice(space.dim, 12), np.argsort(np.abs(space.reduce(psi)))[:4]])
@@ -102,14 +102,14 @@ def test_vectors_of_single_configurations(n, name):
             assert np.isclose(c[k]*scale, count[R]*norm, atol=1e-11*size) and np.isclose(hc[k]*scale, (H[a] @ count)[0]*norm, atol=1e-11*size)
 
 
-def test_distribution_of_the_positions():
-    """The frequencies of the configurations agree with G, including those at which Psi vanishes."""
-    X, state, psi = build(1, seed=2, R=1)                                # one determinant with a node at the site 0
+def test_distribution_of_the_samples():
+    """The frequencies of the occupation states |x> agree with G, including those with <x|Psi> = 0."""
+    X, state, psi = build(1, seed=2, R=1)                                # <x|Psi> = 0 if the site 0 is occupied
     weights = {}
     for index in np.ndindex(psi.shape):
         x = sites(X, index)
         t = _tables(x, *state._arguments()[:-1])
-        weights[tuple(x)] = _guide(t[0], t[4], t[5], state.alpha)[0]*np.exp(2*sum(state.logF[x[i], x[j]] for i in range(4) for j in range(i)))
+        weights[tuple(x)] = _guide(t[0], t[4], t[5], state.alpha)[0]*np.exp(2*sum(state.u[x[i], x[j]] for i in range(4) for j in range(i)))
     P = np.array([weights[tuple(sites(X, i))] for i in np.ndindex(psi.shape)])
     P /= P.sum()
     rng, x, count = np.random.default_rng(5), np.array([0, 1, 2, 3]), np.zeros(len(P))
@@ -123,8 +123,8 @@ def test_distribution_of_the_positions():
     assert (P[np.abs(psi.ravel()) < 1e-14]).sum() > 0.01
 
 
-def test_matrices_agree_with_the_sum_over_all_positions():
-    """S and K for eight nucleons with nodes, in units of the statistical error, and the error decreases with the number of samples."""
+def test_matrices_agree_with_the_sum_over_all_states():
+    """S and K for eight nucleons, in units of the statistical error, and the error decreases with the number of samples."""
     X, state, psi = build(2)
     near = np.abs(X.box.x[:, None] - X.box.x[None]).sum(axis=-1) <= 1
     ops, V = PositionOperators("P2n", near), OperatorVectors(SymmetricSpace(X), psi, operators("P2n", X.box.x))
@@ -176,7 +176,7 @@ def test_momentum_operators_and_translations():
 
 
 def test_helium_with_the_product_state():
-    """The model of helium-4 with L = 3 and the state of jastrow_state, for which the determinant is one uniform orbital, against MomentumVectors."""
+    """The model of helium-4 with L = 3 and the state of jastrow_state, which has one uniform orbital, against MomentumVectors."""
     p = CubicParams(2.0, 3, 0.0, 0.0)
     X = Alpha(p, (19.676, -26.445))
     E, f, _, _ = jastrow_state(X)
@@ -205,14 +205,14 @@ def test_helium_with_the_product_state():
 
 
 def test_shell_that_is_not_filled():
-    """For eight nucleons the sum of the determinants of the p shell is invariant under the symmetries of the cube, and the energy, the overlap with the exact state, and the parts of the groups agree with those of the stored state."""
+    """For eight nucleons the state with one nucleon of each component in the p shell is invariant under the symmetries of the cube, and the energy, the overlap with the exact state, and the parts of the groups agree with those of the stored state."""
     X = ExactNucleus(OpenBox((2, 2, 2), 2.0, G), 2)
     phi, groups = shell(np.column_stack([np.ones(8), 1 - 2*X.box.x])/np.sqrt(8), 2)
     state = NucleusState(X.box.h, X.box.V, phi, kinds=pair_kinds(X.box.x)[0], groups=groups)
     u = np.array([[np.linalg.det(p[list(s)]) for s in X.sets] for p in phi])
 
     def stored(c):
-        psi = np.einsum("r,ra,rb,rc,rd->abcd", c, u, u, u, u, optimize=True)*np.exp(X._pairs(state.logF))
+        psi = np.einsum("r,ra,rb,rc,rd->abcd", c, u, u, u, u, optimize=True)*np.exp(X._pairs(state.u))
         return psi
     chains = state.chains(5, 4)
     state.optimize(chains, 8, 2000, 16)
@@ -231,15 +231,15 @@ def test_shell_that_is_not_filled():
         assert np.isclose(c[4 + g]/p, part[place]/psi[place]) and np.isclose(hc[4 + g]/p, X.apply(part)[place]/psi[place])
 
 
-def test_optimized_pair_functions():
-    """The linear method gives the energy of the minimization with all positions (correlated_state) for eight nucleons."""
+def test_optimized_correlations():
+    """The linear method gives the energy of the minimization with all occupation states (correlated_state) for eight nucleons."""
     X = ExactNucleus(OpenBox((2, 2, 2), 2.0, G), 2)
     phi = np.linalg.eigh(X.box.h)[1][:, :2]
     E, _, _, _ = X.correlated_state(phi)
     state = NucleusState(X.box.h, X.box.V, phi, kinds=pair_kinds(X.box.x)[0])
     chains = state.chains(4, 4)
     state.optimize(chains, 6, 1500, 16)
-    psi = np.einsum("a,b,c,d->abcd", *(np.array([np.linalg.det(phi[list(s)]) for s in X.sets]),)*4)*np.exp(X._pairs(state.logF))
+    psi = np.einsum("a,b,c,d->abcd", *(np.array([np.linalg.det(phi[list(s)]) for s in X.sets]),)*4)*np.exp(X._pairs(state.u))
     got = np.sum(psi*X.apply(psi))/np.sum(psi**2)
     assert E - 1e-6 < got < E + 0.2
     value, error = state.energy(chains, 3000, 16)

@@ -176,8 +176,8 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
 
 ## Sampler for 4 to 16 nucleons (2026-12-30)
 
-- `python scripts/measure_sampler.py box NX NY NZ A [--set SET] [--samples N ...] [--seeds N] [--cache DIR] [--no-clean]` computes the response with the projection and positions from the sampler of `rlm3d/nucleus_sampler.py`, compares it with the exact response, and appends to `data/explore_sampler.csv`.
-  A seed takes about 10 s for the state and 1e5 configurations. The sum over all positions with the same state (omitted with `--no-clean`) and the exact response take several minutes for 12 and 16 nucleons.
+- `python scripts/measure_sampler.py box NX NY NZ A [--set SET] [--samples N ...] [--seeds N] [--cache DIR] [--no-clean]` computes the response with the projection and occupation states from the sampler of `rlm3d/nucleus_sampler.py`, compares it with the exact response, and appends to `data/explore_sampler.csv`.
+  A seed takes about 10 s for the state and 1e5 samples. The sum over all occupation states with the same state (omitted with `--no-clean`) and the exact response take several minutes for 12 and 16 nucleons.
   - `helium A_FM L --q QX QY QZ` is the same for the model of helium-4 in the periodic box (a minute for each momentum).
-  - `nucleus A_FM L 16 --q QX QY QZ [--field FACTOR]` is the closed shell of 16 nucleons in the periodic box, which has no exact response, and appends to `data/explore_sampler_nucleus.csv` (2 minutes for `P2n` and 1e5 configurations at `L = 4`).
+  - `nucleus A_FM L 16 --q QX QY QZ [--field FACTOR]` is the closed shell of 16 nucleons in the periodic box, which has no exact response, and appends to `data/explore_sampler_nucleus.csv` (2 minutes for `P2n` and 1e5 samples at `L = 4`).
   - `summary` prints the files.

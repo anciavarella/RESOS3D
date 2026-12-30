@@ -1,23 +1,28 @@
-"""Sampled positions of A = 4 n nucleons for the projection of the probe with the metric of the nucleus (rlm3d/probe_projection.py), for states that are too large to be stored.
+"""Sampled occupation states of A = 4 n nucleons for the projection of the probe with the metric of the nucleus (rlm3d/probe_projection.py), for states that are too large to be stored.
 
-The state is a product of pair functions and a sum of determinants with the same n orbitals in each of the four components,
+With n_x = sum_s c^dag_xs c_xs the state is
 
-    Psi(x) = prod_{i < j} F(x_i, x_j) sum_r c_r prod_s det phi_r[x_s].
+    |Psi> = exp(W) sum_r c_r prod_{s,a} d^dag_ras |0>,   d^dag_ras = sum_x phi_ra(x) c^dag_xs,   W = (1/2) sum_{x,y} u(x, y) (n_x n_y - delta_xy n_x),
 
-The sum contains the translations of one determinant for a state with total momentum zero in a periodic box, and the determinants that are related by a symmetry for a shell that is not filled. The nucleons s n, ..., s n + n - 1 have the component s.
+where a = 1, ..., n are the occupied orbitals, which are the same for the four components s. The sum over r contains the translations of the orbitals for a state with total momentum zero in a periodic box, and the terms that are related by a symmetry for a
+shell that is not filled. The samples are occupation states
 
-For O = E_kk' f(n) the vector is (O^dag Psi)(x) = f(n) sum_i delta(k', x_i) Psi(x with x_i -> k), as in probe_projection.py. The matrices are the averages
+    |x> = prod_{s,i} c^dag_{x_si, s} |0>,
 
-    S_ij = < b_i^* b_j / G >,   K_ij = < b_i^* (H b_j) / G >
+which are stored as the array of the occupied sites x_si, with the sites of the component s at s n, ..., s n + n - 1. exp(W) is diagonal in this basis, and the anticommutation relations give the amplitude of the term r as prod_s det phi_ra(x_si).
 
-over positions that are drawn from G. The function Psi^2 cannot be used for G, since b_j does not vanish at the nodes of Psi. Therefore, the positions are drawn with the Metropolis algorithm from
+The operators O and |b_j> = O_j^dag |Psi> are those of probe_projection.py, and b_j(x) = <x|b_j>. The matrices are the averages
 
-    G = Psi^2 + alpha sum_{i,k} Psi(x with x_i -> k)^2,
+    S_ij = < b_i(x)^* b_j(x) / G(x) >,   K_ij = < b_i(x)^* <x|H|b_j> / G(x) >
 
-which bounds |b_j|^2/G. The number alpha is chosen such that both terms have the same weight, and the averages do not depend on it.
+over occupation states that are drawn from G with the Metropolis algorithm. |<x|Psi>|^2 cannot be used for G, since b_j(x) does not vanish for all states with <x|Psi> = 0. Therefore,
 
-H b_j is computed without an approximation from the configurations in which two nucleons are moved. The determinants with one new row are linear in the cofactors, which are also defined if the determinant vanishes, so that no inverse is formed. The cost for
-one configuration is about 6 A^2 N R operations for N sites and R determinants. All amplitudes are divided by the pair functions of the configuration.
+    G(x) = |<x|Psi>|^2 + alpha sum_{s,k,k'} |<x| c^dag_k's c_ks |Psi>|^2
+
+is used, which bounds |b_j(x)|^2/G(x). The number alpha is chosen such that both terms have the same weight, and the averages do not depend on it.
+
+<x|H|b_j> is computed without an approximation from <x| c^dag_l's' c_ls' c^dag_k's c_ks |Psi>, where the first pair is a hopping term of H. The amplitudes are linear in the cofactors of the matrices phi_ra(x_si), which are also defined if the
+determinant vanishes, so that no inverse is formed. The cost for one state |x> is about 6 A^2 N R operations for N sites and R terms. All amplitudes are divided by the eigenvalue of exp(W) for |x>.
 """
 from concurrent.futures import ThreadPoolExecutor
 
@@ -74,8 +79,8 @@ def _cofactors(M, C):
 
 
 @njit(cache=True, nogil=True)
-def _tables(x, phi, flat, c, logF):
-    """The sum of the determinants for x, the determinants, the cofactors, the products of the weights with the determinants of the other components, ln of the ratio of the pair functions and the sum of the determinants for x_i -> k, as arrays (i, k)."""
+def _tables(x, phi, flat, c, u):
+    """The amplitude <x|Psi> without exp(W), its factors for each component and term r, their cofactors, the products of c_r with the factors of the other components, and for the amplitudes <x| c^dag_x_i c_k |Psi> the change of W and the amplitude without exp(W), as arrays (i, k)."""
     R, N, n = phi.shape
     A = 4*n
     det, cof, M = np.empty((4, R)), np.empty((4, R, n, n)), np.empty((n, n))
@@ -98,29 +103,29 @@ def _tables(x, phi, flat, c, logF):
     T = np.dot(weighted, flat)
     total = np.zeros(N)
     for i in range(A):
-        total += logF[x[i]]
+        total += u[x[i]]
     lnQ = np.empty((A, N))
     for i in range(A):
         y = x[i]
-        shift = total[y] - logF[y, y]
+        shift = total[y] - u[y, y]
         for k in range(N):
-            lnQ[i, k] = total[k] - logF[y, k] - shift
+            lnQ[i, k] = total[k] - u[y, k] - shift
     return value, det, cof, W, lnQ, T
 
 
 @njit(cache=True, nogil=True)
 def _guide(value, lnQ, T, alpha):
-    """G divided by the square of the pair functions of the configuration, and its second term without alpha."""
+    """G(x) divided by the square of the eigenvalue of exp(W), and its second term without alpha."""
     B = np.exp(lnQ)*T
     total = np.sum(B*B)
     return value*value + alpha*total, total
 
 
 @njit(cache=True, nogil=True)
-def _walk(rng, x, steps, phi, flat, c, logF, hop, alpha):
-    """Moves of one nucleon to a neighboring or to a random site. Both proposals are symmetric. Return the number of accepted moves."""
-    A, N, slots = len(x), len(logF), hop.shape[1]
-    value, _, _, _, lnQ, T = _tables(x, phi, flat, c, logF)
+def _walk(rng, x, steps, phi, flat, c, u, hop, alpha):
+    """Moves of one occupied mode of |x> to a neighboring or to a random site. Both proposals are symmetric. Return the number of accepted moves."""
+    A, N, slots = len(x), len(u), hop.shape[1]
+    value, _, _, _, lnQ, T = _tables(x, phi, flat, c, u)
     g, accepted = _guide(value, lnQ, T, alpha)[0], 0
     for _ in range(steps):
         i, old = rng.integers(0, A), 0
@@ -130,7 +135,7 @@ def _walk(rng, x, steps, phi, flat, c, logF, hop, alpha):
             continue
         x[i] = y
         ratio = np.exp(2*lnQ[i, y])
-        v, _, _, _, l, t = _tables(x, phi, flat, c, logF)
+        v, _, _, _, l, t = _tables(x, phi, flat, c, u)
         new = _guide(v, l, t, alpha)[0]
         if rng.random()*g < ratio*new:
             g, lnQ, accepted = new, l, accepted + 1
@@ -140,13 +145,13 @@ def _walk(rng, x, steps, phi, flat, c, logF, hop, alpha):
 
 
 @njit(cache=True, nogil=True)
-def _energy(x, phi, flat, c, logF, hop, amp, diagonal, V, kinds, n_kinds, groups, alpha):
-    """Psi, H Psi, D_k Psi, and H D_k Psi divided by sqrt(G), and the second term of G divided by G. D_k is the number of pairs with the kind k, followed by the parts of Psi from each group of determinants if groups has more than one row.
+def _energy(x, phi, flat, c, u, hop, amp, diagonal, V, kinds, n_kinds, groups, alpha):
+    """The amplitudes of |x> in |Psi>, H|Psi>, D_k|Psi>, and H D_k|Psi> divided by sqrt(G), and the second term of G divided by G. D_k is the operator of the number of pairs with the kind k. If groups has more than one row, it is followed by the parts of |Psi> from each group of terms r.
 
-    groups[g, r] is the coefficient of the determinant r in the part g.
+    groups[g, r] is the coefficient of the term r in the part g.
     """
     A = len(x)
-    value, _, _, _, lnQ, T = _tables(x, phi, flat, c, logF)
+    value, _, _, _, lnQ, T = _tables(x, phi, flat, c, u)
     g, second = _guide(value, lnQ, T, alpha)
     n_groups = len(groups) if len(groups) > 1 else 0
     count, energy = np.zeros(n_kinds + n_groups), 0.0
@@ -157,7 +162,7 @@ def _energy(x, phi, flat, c, logF, hop, amp, diagonal, V, kinds, n_kinds, groups
             count[kinds[x[i], x[j]]] += 1
     h, hc, pc = energy*value, energy*value*count, value*count
     for m in range(n_groups):
-        part, _, _, _, _, t = _tables(x, phi, flat, groups[m], logF)
+        part, _, _, _, _, t = _tables(x, phi, flat, groups[m], u)
         pc[n_kinds + m] = part
         total = energy*part
         for i in range(A):
@@ -182,11 +187,11 @@ def _energy(x, phi, flat, c, logF, hop, amp, diagonal, V, kinds, n_kinds, groups
 
 
 @njit(cache=True, nogil=True)
-def _vectors(x, phi, flat, c, logF, hop, amp, diagonal, V, near, alpha, b, hb):
-    """The elements at x of the vectors of E_kk' in b[0, k', k] and of E_kk' n_y with y = near[e, k'] in b[1 + e, k', k], and of H applied to them in hb, divided by sqrt(G). Return Psi and H Psi divided by sqrt(G)."""
+def _vectors(x, phi, flat, c, u, hop, amp, diagonal, V, near, alpha, b, hb):
+    """The amplitudes <x|O^dag|Psi> for E_kk' in b[0, k', k] and of E_kk' n_y with y = near[e, k'] in b[1 + e, k', k], and <x|H O^dag|Psi> in hb, divided by sqrt(G). Return <x|Psi> and <x|H|Psi> divided by sqrt(G)."""
     R, N, n = phi.shape
     A, slots, E = len(x), hop.shape[1], len(near)
-    value, det, cof, W, lnQ, T = _tables(x, phi, flat, c, logF)
+    value, det, cof, W, lnQ, T = _tables(x, phi, flat, c, u)
     root = np.sqrt(_guide(value, lnQ, T, alpha)[0])
     number, Q = np.zeros(N), np.exp(lnQ)
     b[:], hb[:] = 0, 0
@@ -207,7 +212,7 @@ def _vectors(x, phi, flat, c, logF, hop, amp, diagonal, V, near, alpha, b, hb):
         add(b, number, x[i], Q[i]*T[i]/root)
     h = energy*value
     hb += energy*b
-    # Z[i, r, k] is the determinant r of the component of the nucleon i with x_i -> k
+    # Z[i, r, k] is the factor of the term r and of the component of i in <x| c^dag_x_i c_k |Psi>
     Z = np.zeros((A, R, N))
     for i in range(A):
         s, m = i//n, i % n
@@ -243,7 +248,7 @@ def _vectors(x, phi, flat, c, logF, hop, amp, diagonal, V, near, alpha, b, hb):
             i, q = hops[t]
             old, y = x[i], hop[x[i], q]
             h += amp[old, q]*Q[i, y]*T[i, y]
-            change = logF[y] - logF[old]
+            change = u[y] - u[old]
             factor = np.exp(change)*(amp[old, q]*Q[i, y]/root)
             number[old] -= 1
             number[y] += 1
@@ -268,28 +273,28 @@ def _project(b, column, phase, out):
 
 
 @njit(cache=True, nogil=True)
-def _measure(rng, x, samples, between, phi, flat, c, logF, hop, amp, diagonal, V, near, alpha, column, phase, size):
-    """The vectors for samples configurations with between moves before each of them."""
-    N, E = len(logF), len(near)
+def _measure(rng, x, samples, between, phi, flat, c, u, hop, amp, diagonal, V, near, alpha, column, phase, size):
+    """The amplitudes for samples states |x> with between moves before each of them."""
+    N, E = len(u), len(near)
     b, hb = np.empty((1 + E, N, N)), np.empty((1 + E, N, N))
     B, H = np.zeros((samples, size), phase.dtype), np.zeros((samples, size), phase.dtype)
     p, h, accepted = np.empty(samples), np.empty(samples), 0
     for s in range(samples):
-        accepted += _walk(rng, x, between, phi, flat, c, logF, hop, alpha)
-        p[s], h[s] = _vectors(x, phi, flat, c, logF, hop, amp, diagonal, V, near, alpha, b, hb)
+        accepted += _walk(rng, x, between, phi, flat, c, u, hop, alpha)
+        p[s], h[s] = _vectors(x, phi, flat, c, u, hop, amp, diagonal, V, near, alpha, b, hb)
         _project(b, column, phase, B[s])
         _project(hb, column, phase, H[s])
     return B, H, p, h, accepted
 
 
 @njit(cache=True, nogil=True)
-def _measure_energy(rng, x, samples, between, phi, flat, c, logF, hop, amp, diagonal, V, kinds, n_kinds, groups, alpha):
+def _measure_energy(rng, x, samples, between, phi, flat, c, u, hop, amp, diagonal, V, kinds, n_kinds, groups, alpha):
     p, h, second = np.empty(samples), np.empty(samples), np.empty(samples)
     size = n_kinds + (len(groups) if len(groups) > 1 else 0)
     C, D, accepted = np.empty((samples, size)), np.empty((samples, size)), 0
     for s in range(samples):
-        accepted += _walk(rng, x, between, phi, flat, c, logF, hop, alpha)
-        p[s], h[s], C[s], D[s], second[s] = _energy(x, phi, flat, c, logF, hop, amp, diagonal, V, kinds, n_kinds, groups, alpha)
+        accepted += _walk(rng, x, between, phi, flat, c, u, hop, alpha)
+        p[s], h[s], C[s], D[s], second[s] = _energy(x, phi, flat, c, u, hop, amp, diagonal, V, kinds, n_kinds, groups, alpha)
     return p, h, C, D, second, accepted
 
 
@@ -297,7 +302,7 @@ class NucleusState:
     """The state of the module for the one-body Hamiltonian h and the interaction V (both N x N and real), the orbitals phi[r, x, i], and the coefficients c."""
 
     def __init__(self, h, V, phi, c=None, kinds=None, groups=None):
-        """kinds[x, y] is the number of the value of F for each pair of sites, and F = 1 at the start. groups[r] is the group of each determinant, and the weights of the groups are changed by optimize."""
+        """kinds[x, y] is the number of the value of u for each pair of sites, and u = 0 at the start. groups[r] is the group of each term r, and the weights of the groups are changed by optimize."""
         phi = np.asarray(phi, float)
         phi = np.ascontiguousarray(phi if phi.ndim == 3 else phi[None])
         self.h, self.V, self.phi = h, np.ascontiguousarray(V, dtype=float), phi
@@ -319,7 +324,7 @@ class NucleusState:
         self.alpha = 1/(self.A*self.N)
 
     @property
-    def logF(self):
+    def u(self):
         return self.values[self.kinds]
 
     @property
@@ -328,14 +333,14 @@ class NucleusState:
 
     @property
     def parts(self):
-        """The coefficients of the determinants of each group with the weight 1."""
+        """The coefficients of the terms r of each group with the weight 1."""
         return np.where(self.groups == np.arange(len(self.weights))[:, None], self.base, 0.0)
 
     def _arguments(self):
-        return self.phi, self.flat, self.c, self.logF, self.hop
+        return self.phi, self.flat, self.c, self.u, self.hop
 
     def chains(self, seed, count=4, thermal=400):
-        """Generators and positions of independent chains after thermal moves for each nucleon. The start is a set of different sites that is drawn from the density of the orbitals."""
+        """Generators and states |x> of independent chains after thermal moves for each nucleon. The occupied sites at the start are different in each component and are drawn from the density of the orbitals."""
         out, rho = [], (self.phi[0]**2).sum(axis=1)
         for s in np.random.SeedSequence(seed).spawn(count):
             rng = np.random.default_rng(s)
@@ -346,7 +351,7 @@ class NucleusState:
         return out
 
     def sample_energy(self, chains, samples, between):
-        """The arrays of _energy for samples configurations of each chain, as a list over the chains, and the rate of accepted moves."""
+        """The arrays of _energy for samples states |x> of each chain, as a list over the chains, and the rate of accepted moves."""
         run = lambda c: _measure_energy(c[0], c[1], samples, between, *self._arguments(), self.amp, self.diagonal, self.V, self.kinds, len(self.values), self.parts, self.alpha)
         with ThreadPoolExecutor(len(chains)) as pool:
             out = list(pool.map(run, chains))
@@ -367,10 +372,10 @@ class NucleusState:
         return float(E), float(np.sqrt(np.sum((a[:, 0] - E*a[:, 1])**2)*len(a)/(len(a) - 1))/a[:, 1].sum())
 
     def optimize(self, chains, iterations=8, samples=2000, between=20, shift=1.0, largest=0.5, report=None):
-        """Minimize the energy with respect to ln F and the weights of the groups of determinants with the linear method and return the energies of the iterations with their errors.
+        """Minimize the energy with respect to u and the weights of the groups of terms r with the linear method and return the energies of the iterations with their errors.
 
-        H is diagonalized in the space of Psi and of (D_k - <D_k>) Psi with the matrices from the samples. shift in MeV is added to the diagonal elements of the second set, times their norm, and is divided by 4 in every iteration. The changes of ln F and of the weights are at
-        most largest. ln F is zero for the last kind, since the number of all pairs is fixed, and the weight of the first group is not changed.
+        H is diagonalized in the space of |Psi> and of (D_k - <D_k>)|Psi> with the matrices from the samples. shift in MeV is added to the diagonal elements of the second set, times their norm, and is divided by 4 in every iteration. The changes of u and of the weights are at
+        most largest. u is zero for the last kind, since the number of all pairs is fixed, and the weight of the first group is not changed.
         """
         history = []
         for it in range(iterations):
@@ -466,9 +471,9 @@ class MomentumOperators:
 
 
 def sample_matrices(state, ops, chains, samples, between, parts=5, batch=250):
-    """The sums of the products of the vectors over the configurations, as a list of dictionaries over the chains and over parts sections of each chain with samples configurations, and the rate of accepted moves.
+    """The sums of the products of the amplitudes over the samples, as a list of dictionaries over the chains and over parts sections of each chain with samples states |x>, and the rate of accepted moves.
 
-    S and K are the sums of b_i^* b_j and b_i^* H b_j, o and a those of b_i^* Psi and b_i^* H Psi, h that of (H b_i)^* Psi, Z that of Psi^2, and d that of Psi H Psi.
+    S and K are the sums of b_i^* b_j and b_i^* H b_j, o and a those of b_i^* <x|Psi> and b_i^* <x|H|Psi>, h that of <x|H|b_i>^* <x|Psi>, Z that of |<x|Psi>|^2, and d that of <x|Psi> <x|H|Psi>.
     """
     size, phase = len(ops.ops), ops.phase
     each = -(-samples//parts)
@@ -531,7 +536,7 @@ def translations(phi, L):
 
 
 def shell(orbitals, n):
-    """Determinants for n = 2, 3, or 4 nucleons of each component in one orbital s and three orbitals p, given as an array (x, 4), and the group of each determinant, for NucleusState.
+    """Occupied orbitals of the terms r for n = 2, 3, or 4 nucleons of each component in one orbital s and three orbitals p, given as an array (x, 4), and the group of each term, for NucleusState.
 
     For n = 2 the orbital p has the direction v, and for n = 3 the two orbitals p are orthogonal to v. The directions v are the three axes (group 0) and the six diagonals of the faces (group 1), so that the sum is invariant under the symmetries of the
     cube. With the weights 1 and 2 of the groups the state of the p shell for n = 2 has the angular momentum zero for orbitals p with this symmetry in the continuum.

@@ -73,6 +73,7 @@ The following work was not done as a numbered stage. Each item has its own secti
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
 - Closures with the metric of the nucleus (`CLOSURE_PLAN.md`, 2026-12-29). Planned for a cloud session on the branch `metric-projection-closure` (section "Closures with the metric of the nucleus").
+- Sampler for 4 to 16 nucleons (2026-12-30). Completed on the branch `metric-projection-closure`. The error of the approximate state limits the response.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -179,7 +180,7 @@ rlm3d/
   probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
   probe_kernels.py  Numba kernels for the rank 2 of probe_cubic.py that use the range of V (2026-12-27), and for the rank 3 of probe_rank3.py (2026-12-29)
   sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
-  nucleus_sampler.py  sampled positions of 4 to 16 nucleons for the projection with the metric of the nucleus (2026-12-30)
+  nucleus_sampler.py  sampled occupation states of 4 to 16 nucleons for the projection with the metric of the nucleus (2026-12-30)
   exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
   probe_contraction.py  contractions of operators of any rank with the densities of one and two nucleons, for small boxes (2026-12-27)
   probe_rank3.py       evolution of the probe with all operators of rank 3 and the replacement of the terms of rank 4 (2026-12-28)
@@ -4001,6 +4002,51 @@ The functions are `rank_two_vectors` and `hermitian_part` in `rlm3d/probe_projec
 - Whether a sampler of an approximate state for more than 4 nucleons is built, which the projection requires for a large nucleus.
 - Whether the state is improved. For (16, 8) the product of pair functions gives 6.5 percent with `P2n` and 8.6 percent for a complete set, where the exact state gives 0.7 percent with `P2n`.
 - Whether criterion 3 is kept in its present form. It compares two errors, and it is not met since the error for the exact state is small.
+
+## Sampler for 4 to 16 nucleons (2026-12-30)
+
+Anthony asked for the sampler that the projection with the metric of the nucleus requires for a large nucleus. The code is `rlm3d/nucleus_sampler.py`, the tests are `tests/test_nucleus_sampler.py`, and the runs are made with `scripts/measure_sampler.py` (`data/explore_sampler.csv`, `data/explore_sampler_nucleus.csv`, and `data/explore_sampler_nucleus_*.npz`).
+
+**State.** The state is `|Psi> = exp(W) sum_r c_r prod_{s,a} d^dag_ras |0>` with `W = (1/2) sum_{x,y} u(x, y) (n_x n_y - delta_xy n_x)`, `d^dag_ras = sum_x phi_ra(x) c^dag_xs`, and `n_x = sum_s c^dag_xs c_xs`. The function `u` has one value for each distance. The sum over `r` contains the translations of the orbitals for total momentum zero in a periodic box, and the
+directions of the orbitals of a p shell that is not filled for 8 and 12 nucleons. `u` and the weights of the groups of terms are obtained from the samples with the linear method.
+
+**Samples.** The samples are occupation states `|x> = prod c^dag_xs |0>`. They are drawn with the Metropolis algorithm from `|<x|Psi>|^2 + alpha sum_{s,k,k'} |<x|c^dag_k's c_ks|Psi>|^2`, since `<x|O^dag|Psi>` does not vanish for all states with `<x|Psi> = 0`. `<x|H O^dag|Psi>` is computed without an approximation for each of them. These amplitudes agree with those of the
+stored states for 4 to 16 nucleons on 8 sites, including states with `<x|Psi> = 0`, and the sampled matrices agree with the sums over all occupation states within their statistical errors.
+
+**Comparison with the exact response** for `P2n` and 1e5 samples at 10 MeV, in percent (means of 3 or 4 seeds). The error without noise is that of the sum over all occupation states with the same `|Psi>`. The overlap is that of `|Psi>` with the exact ground state.
+
+| case | error | error without noise | noise | overlap |
+|---|---|---|---|---|
+| (4, 8) | 1.7 | 1.6 | 0.3 | 0.998 |
+| (4, 12) | 2.6 | 2.2 | 1.0 | 0.999 |
+| (8, 8) | 9.1 | 9.1 | 0.8 | 0.987 |
+| (12, 8) | 6.1 | 6.0 | 0.4 | 0.988 |
+| (16, 8) | 6.7 | 6.5 (recorded in Part 1) | - | - |
+| helium-4, `L = 4`, three momenta | 1.3, 0.9, 1.1 | 1.2, 0.9, 1.0 | 0.3, 0.3, 0.3 | 0.999 |
+
+- The noise is at most 1.0 percent on average with 1e5 samples, which take 2 to 10 s with 4 cores. With 1e4 samples it is 1.5 to 14 percent and is not sufficient.
+- For 8 and 12 nucleons the sum over the directions of the p orbitals increases the overlap with the exact state from 0.56 for one term to 0.987. The remaining error of the state limits the response, as for 16 nucleons.
+- For (8, 8) `P1` has an error of 18.0 percent with this state, where it has 7.0 percent with the exact state.
+
+**16 nucleons in the periodic box** with `a = 2 fm`, `g = (20, -15.654) MeV`, `q = (0, 1, 1)` in units of `2 pi/(L a)`, and `P2n`. There is no exact response. The orbitals are those of Hartree-Fock with the interaction multiplied by the factor `field`. The energies are in MeV, and the spread and the change from `P1` to `P2n` are in percent at 10 MeV.
+
+| `L` | `field` | samples | seed | energy | strength/`A` | elastic peak (strength/`A`) | recoil energy | spread | change |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | 1.0 | 100,000 | 0 | -182.6 +- 0.2 | 3.71 | -1.0 (3.33) | 1.6 | 0.2 | 9.7 |
+| 4 | 0.6 | 100,000 | 0 | -186.2 +- 0.1 | 3.66 | -0.6 (3.35) | 1.6 | 0.3 | 7.2 |
+| 4 | 0.6 | 100,000 | 1 | -186.2 +- 0.1 | 3.66 | -0.6 (3.33) | 1.6 | 0.3 | 7.0 |
+| 5 | 0.7 | 40,000 | 0 | -184.3 +- 0.2 | 6.35 | -0.7 (6.07) | 1.0 | 0.4 | 5.9 |
+| 5 | 0.6 | 40,000 | 0 | -172.5 +- 0.9 | 6.71 | -6.9 (5.72) | 1.0 | 1.6 | 36.7 |
+
+- The largest part of the strength is the elastic peak, i.e. the motion of the nucleus as a whole. Its frequency has to be the recoil energy `q^2/(2 A m)` for the exact state. The energies of the projection are upper bounds for the momentum `q`, so that a lower frequency shows that the energy of `|Psi>` is too high by at least the difference, up to the statistical
+  errors and the dispersion of the lattice. This is a test of the state that does not require an exact reference. It gives at least 2.2 MeV for the best state at `L = 4`.
+- At `L = 4` the factor 0.6 decreases the energy by about 4 MeV. It is the best one of 0.4, 0.6, 0.8, 1.0, and 1.2 from short runs that were not recorded (-162.3, -186.8, -186.1, -182.9, and -178.9 MeV).
+- At `L = 5` the energy depends strongly on the factor. The state with 0.6 cannot be used, since its elastic peak is 7.9 MeV below the recoil energy. For 0.8 and 1.0 Hartree-Fock has another solution with a smaller radius, for which short runs give -139.4 MeV. Therefore, the orbitals have to be optimized before larger boxes are used.
+- The spread between the chains is the statistical error only. It does not contain the error of the state, which is not known for these cases and is expected to be the largest one.
+
+**Limits.** The periodic nucleus is implemented for 16 nucleons only. The orbitals are not optimized beyond the factor `field`. For (16, 8) the error without noise was not computed again with the state of the sampler.
+
+**Decision for Anthony.** Whether the state is improved next, for example with an optimization of the orbitals from the samples or with terms `n_x n_y n_z` in `W`. The statistical error does not limit the response at these sizes.
 
 ## After the milestone (not planned in detail)
 

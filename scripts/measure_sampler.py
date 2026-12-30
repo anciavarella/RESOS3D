@@ -1,23 +1,23 @@
-"""Response from the projection with the metric of the nucleus and positions of the sampler of rlm3d/nucleus_sampler.py.
+"""Response from the projection with the metric of the nucleus and occupation states from the sampler of rlm3d/nucleus_sampler.py.
 
     python scripts/measure_sampler.py box NX NY NZ A [--set SET] [--samples N ...] [--seeds N] [--cache DIR]
     python scripts/measure_sampler.py helium A_FM L --q QX QY QZ [--set SET] [--samples N ...] [--seeds N]
     python scripts/measure_sampler.py nucleus A_FM L A --q QX QY QZ [--set SET] [--samples N ...] [--g G_0 G_1]
     python scripts/measure_sampler.py summary
 
-The parts box and helium have an exact response and append to data/explore_sampler.csv. The state is the product of pair functions and determinants from the sampler alone, and no information of the exact state is used. In the box the orbitals are the four
-lowest ones of the one-body Hamiltonian. For 4 and 16 nucleons one determinant is used, and for 8 and 12 nucleons on 2x2x2 sites the sums of shell. A row is one seed, i.e. one optimization and one set of positions.
+The parts box and helium have an exact response and append to data/explore_sampler.csv. The state |Psi> is that of the sampler, and no information of the exact state is used. In the box the orbitals are the four
+lowest ones of the one-body Hamiltonian. For 4 and 16 nucleons one term r is used, and for 8 and 12 nucleons on 2x2x2 sites the sums of shell. A row is one seed, i.e. one optimization and one set of samples.
 
 error       error of the response at infinite time from the sampled matrices, in units of the largest exact value
-clean       the same error for the matrices from the sum over all positions with the same state
+clean       the same error for the matrices from the sum over all occupation states with the same state
 noise       largest difference of the two responses in the same units
 kept        number of eigenvalues of S that are larger than 10 times their statistical error, and total number of operators
 
 The part nucleus is the periodic box without an exact response and appends to data/explore_sampler_nucleus.csv. The orbitals are those of Hartree-Fock with the interaction multiplied by the factor --field, and the state is the sum over all translations. The frequencies and weights of the response of P1 and of the set are
 saved in data/explore_sampler_nucleus_*.npz.
 
-spread      largest standard deviation of the response from the chains, divided by the square root of their number, in units of its largest value. The chains are independent, but the pair functions and the threshold of S are not varied
-change      largest difference of the response from that of P1 for the same positions, in the same units. It is no bound of the error
+spread      largest standard deviation of the response from the chains, divided by the square root of their number, in units of its largest value. The chains are independent, but u and the threshold of S are not varied
+change      largest difference of the response from that of P1 for the same samples, in the same units. It is no bound of the error
 strength    C(0)/A
 lowest      lowest frequency in MeV and its strength divided by A, which are those of the elastic peak
 recoil      kinetic energy q^2/(2 A m) of the nucleus with the momentum q in MeV. The energies of the projection are upper bounds for this momentum. Therefore, recoil - lowest is a lower bound of the energy of the state above that of the ground state, up to the statistical errors
@@ -70,7 +70,7 @@ def matrices(state, ops, chains, samples, args):
 
 
 def compare(out, base, state, ops, theta, exact, clean, args):
-    """Rows for all numbers of samples and seeds. exact is the pair of frequencies and weights, and clean(state) returns those of the matrices from all positions and the overlap with the exact state."""
+    """Rows for all numbers of samples and seeds. exact is the pair of frequencies and weights, and clean(state) returns those of the matrices from all occupation states and the overlap with the exact state."""
     for seed in range(args.seeds):
         if all(out.has(base | dict(samples=n, seed=seed, eps=AVERAGES[-1])) for n in args.samples):
             continue
@@ -108,7 +108,7 @@ def box(args):
     theta, u, space = ops.theta(case.right), np.array([[np.linalg.det(p[list(s)]) for s in X.sets] for p in phi]), SymmetricSpace(X)
 
     def clean(state):
-        psi = np.einsum("r,ra,rb,rc,rd->abcd", state.c, u, u, u, u, optimize=True)*np.exp(X._pairs(state.logF))
+        psi = np.einsum("r,ra,rb,rc,rd->abcd", state.c, u, u, u, u, optimize=True)*np.exp(X._pairs(state.u))
         psi /= np.linalg.norm(psi)
         S, K = generators(OperatorVectors(space, psi, ops.ops).matrices())
         return ProjectedProbe(S, K["hamiltonian"]).response(theta), float(abs(np.sum(psi*case.psi)))
@@ -126,7 +126,7 @@ def helium(args):
     ops = MomentumOperators(args.set, args.L, args.q)
 
     def clean(state):
-        F = np.exp(state.logF)
+        F = np.exp(state.u)
         psi = np.einsum("i,j,k,ij,ik,jk->ijk", F[0], F[0], F[0], F, F, F, optimize=True)
         psi /= np.linalg.norm(psi)
         m = MomentumVectors(X, psi, args.q, args.set).matrices(commutator=False)
@@ -180,7 +180,7 @@ def nucleus(args):
             found[name] = P, P.response(theta), each
         P, x, each = found[args.set]
         file = NUCLEUS.with_name(f"{NUCLEUS.stem}_a{args.a:g}_L{args.L}_A{args.A}_q{''.join(map(str, args.q))}_f{args.field:g}_{args.set}_n{samples}_s{args.seed}.npz")
-        save_new(file, energies=x[0], weights=x[1], energies_P1=found["P1"][1][0], weights_P1=found["P1"][1][1], logF=state.values, orbitals=phi)
+        save_new(file, energies=x[0], weights=x[1], energies_P1=found["P1"][1][0], weights_P1=found["P1"][1][1], u=state.values, orbitals=phi)
         for eps in AVERAGES:
             now, first = spectral(*x, eps), spectral(*found["P1"][1], eps)
             spread = np.std([spectral(*y, eps) for y in each], axis=0, ddof=1)/np.sqrt(CHAINS)
@@ -234,9 +234,9 @@ if __name__ == "__main__":
         p.add_argument("--seeds", type=int, default=3)
         p.add_argument("--between", type=int, default=20)
         p.add_argument("--iterations", type=int, default=8)
-        p.add_argument("--optimize", type=int, default=3000, help="configurations of each chain in one iteration of the optimization")
+        p.add_argument("--optimize", type=int, default=3000, help="samples of each chain in one iteration of the optimization")
     for name in ("box", "helium"):
-        sub.choices[name].add_argument("--no-clean", action="store_true", help="omit the sum over all positions, which takes 10 minutes for 16 nucleons")
+        sub.choices[name].add_argument("--no-clean", action="store_true", help="omit the sum over all occupation states, which takes 10 minutes for 16 nucleons")
     sub.add_parser("summary")
     args = ap.parse_args()
     dict(box=box, helium=helium, nucleus=nucleus, summary=summary)[args.part](args)
