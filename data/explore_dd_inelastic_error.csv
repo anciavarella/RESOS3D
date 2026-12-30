@@ -2051,3 +2051,321 @@ a,L,S,truncation,source,dt,T,delta,final,initial,t_end,t10,err_0.05,err_0.1,err_
 4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
 4,3,2,majorana-first:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
 4,3,2,majorana-first:6,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,443776,1.69794e-05,6112,0,645.101,TimeBudgetExceeded: 21.728927823001868 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:4,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,190896,0.00116098,1216,0,653.852,TimeBudgetExceeded: 11.50838673799808 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,3,2,majorana-rotated:6,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,451384,1.64416e-05,6112,0,646.878,TimeBudgetExceeded: 15.674573255000723 seconds were exceeded in step 0
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 0)",0.24,0.14,,0.0250436,0.212471,,0.221254,0.216361,0.152696,0.0336744,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 0)",0.24,0.12,,0.0566988,0.299422,,0.308488,0.317429,0.319258,0.0653094,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 0)",0.24,0.08,,0.140495,0.617306,,28.0656,2.17894,0.369274,0.0802188,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 0)",0.24,0.18,,0.00991765,0.134343,,0.0718368,0.0585508,0.0278297,0.00724336,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 0)",0.24,0.12,,0.0319811,0.294095,,0.230056,0.187918,0.0839596,0.0203119,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 0)",0.24,0.08,,0.403631,0.187392,,0.728317,0.392572,0.101752,0.0296347,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 1)",0.24,0.12,,0.0566988,0.299422,,0.308488,0.317429,0.319257,0.0653093,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 1)",0.24,0.08,,0.315738,0.439139,,0.914093,1.36498,0.407893,0.0557987,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 1)",0.24,0.12,,0.0482411,0.538505,,0.413524,0.356451,0.177176,0.0443355,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 1)",0.24,0.12,,0.0339271,0.407574,,0.246386,0.196026,0.0868912,0.0215111,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 1)",0.24,0.14,,0.0181374,0.24176,,0.0847485,0.0696636,0.0359603,0.0108458,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 1)",0.24,0.1,,0.0403738,2.64815,,0.170745,0.129622,0.0571654,0.0159019,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 1, 1)",0.24,0.08,,0.140495,0.617306,,28.0656,2.17894,0.369274,0.0802188,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 1, 1)",0.24,0.12,,0.0482411,0.538505,,0.413524,0.356451,0.177176,0.0443356,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 1, 1)",0.24,0.12,,0.061755,0.26417,,0.219453,0.207463,0.149337,0.0556039,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 1, 1)",0.24,0.1,,0.071316,1.2535,,0.251741,0.198658,0.0959557,0.0304549,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 1, 1)",0.24,0.12,,0.0315238,0.449761,,0.16126,0.130791,0.0639695,0.017949,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:3:separate+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 1, 1)",0.24,0.12,,0.0370301,0.347007,,0.102207,0.0826686,0.0413233,0.0144262,0,0,6208,1.58001e-34,240.125,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 0)",0.08,0.08,,,,,0.000383559,0.000368765,0.000324539,0.00025492,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 0)",0.08,0.08,,,,,8.99977e-05,8.43239e-05,7.39264e-05,6.83052e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 0)",0.08,0.08,,,,,0.000513041,0.0004997,0.000455827,0.000376037,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 0)",0.08,0.08,,,,,6.6387e-05,6.37256e-05,5.58903e-05,4.3782e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 0)",0.08,0.08,,,,,0.000138259,0.000130448,0.000108933,7.97153e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 0)",0.08,0.08,,,,,0.000221777,0.000212867,0.000187777,0.000150865,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 1)",0.08,0.08,,,,,9.00051e-05,8.43324e-05,7.39366e-05,6.83142e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 1)",0.08,0.08,,,,,0.000489088,0.000461656,0.000387169,0.000287229,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 1)",0.08,0.08,,,,,0.000197494,0.000185008,0.000150333,0.000103512,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 1)",0.08,0.08,,,,,8.60588e-05,8.32587e-05,7.5481e-05,6.38986e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 1)",0.08,0.08,,,,,9.35007e-05,8.85599e-05,7.46361e-05,5.47823e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 1)",0.08,0.08,,,,,0.00010388,9.68419e-05,7.76137e-05,5.1964e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 1, 1)",0.08,0.08,,,,,0.000513039,0.000499698,0.000455825,0.000376034,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 1, 1)",0.08,0.08,,,,,0.000197438,0.000184953,0.00015028,0.000103467,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 1, 1)",0.08,0.08,,,,,0.000328292,0.000317607,0.000284903,0.00023041,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 1, 1)",0.08,0.08,,,,,0.000295905,0.00028961,0.0002684,0.000227947,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 1, 1)",0.08,0.08,,,,,6.27513e-05,5.79108e-05,4.49435e-05,2.84501e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:separate+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 1, 1)",0.08,0.08,,,,,6.07636e-05,5.79988e-05,5.0054e-05,3.83168e-05,0,0,27259,1.58001e-34,240.162,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 0)",0.08,0.08,,,,,0.000377976,0.000363491,0.000320138,0.000251756,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 0)",0.08,0.08,,,,,6.1965e-05,5.65704e-05,4.94786e-05,5.21905e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 0)",0.08,0.08,,,,,0.000557003,0.00054028,0.000487465,0.000396501,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 0)",0.08,0.08,,,,,6.71359e-05,6.44083e-05,5.63946e-05,4.40559e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 0)",0.08,0.08,,,,,0.000134846,0.000127198,0.000106132,7.75406e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 0)",0.08,0.08,,,,,0.000263296,0.000251265,0.000217744,0.000169929,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 1)",0.08,0.08,,,,,6.19685e-05,5.65761e-05,4.94884e-05,5.21997e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 1)",0.08,0.08,,,,,0.000463399,0.000438033,0.00036893,0.000275587,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 1)",0.08,0.08,,,,,0.000175683,0.000164671,0.000134156,9.32162e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 1)",0.08,0.08,,,,,7.9944e-05,7.73137e-05,7.0141e-05,5.96982e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 1)",0.08,0.08,,,,,9.09447e-05,8.61989e-05,7.27966e-05,5.3609e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 1)",0.08,0.08,,,,,9.14949e-05,8.54827e-05,6.89927e-05,4.68244e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 1, 1)",0.08,0.08,,,,,0.000557002,0.000540279,0.000487464,0.000396499,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 1, 1)",0.08,0.08,,,,,0.000175627,0.000164617,0.000134104,9.3172e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 1, 1)",0.08,0.08,,,,,0.000345339,0.000333837,0.0002987,0.000240398,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 1, 1)",0.08,0.08,,,,,0.000303432,0.000296761,0.000274435,0.00023231,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 1, 1)",0.08,0.08,,,,,6.02712e-05,5.58055e-05,4.3816e-05,2.8487e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,2,0,separate:5:transition+half,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 1, 1)",0.08,0.08,,,,,5.83526e-05,5.57322e-05,4.81977e-05,3.70475e-05,0,0,29218,1.58001e-34,240.206,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,majorana-merge:4,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,381174,0.00215438,2528,0,638.834,TimeBudgetExceeded: 28.027512767002918 seconds were exceeded in step 0
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0,,1.64105,0.879858,1.00233,1.37565,1.34356,1.18338,0.933637,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0,,1.79745,0.716303,1.0033,1.20648,1.19838,1.11337,0.911685,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0,,1.6517,1.39891,1.31965,1.02375,1.08605,1.49533,1.3834,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0,,1.9935,1.61007,1.05532,1.15544,1.15304,1.05558,0.869801,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0,,1.56049,1.00722,1.00006,1.67565,1.54173,1.25362,0.952155,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0,,1.10889,1.84949,0.89073,1.14266,1.04051,2.40374,1.81638,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0,,1.78576,0.633527,0.78907,1.21688,1.20473,1.10872,0.906802,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0,,1.99999,1.56834,1.10391,1.07918,1.10483,1.03383,0.855374,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0,,1.54805,0.968405,0.924427,1.77023,1.61502,1.25376,0.949245,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0,,1.67337,0.83035,1.12995,1.43479,1.34047,1.1701,0.927726,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0,,1.78939,0.669693,0.958719,1.25012,1.21371,1.11324,0.90951,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:vacuum,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0,,2.04138,1.42904,1.12172,1.06058,1.06786,1.00267,0.841916,96,4.54619e-10,108,0,0.663794,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.06,,0.164392,0.425028,0.868352,0.51336,0.378607,0.173719,0.0698468,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.08,,0.10727,0.456319,1.0771,0.906583,0.537913,0.181878,0.0543997,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.02,,0.220608,0.383805,1.47869,1.72558,1.55684,0.501313,0.125095,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.04,,0.258665,0.726206,0.950111,0.855637,0.597916,0.264058,0.105497,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.06,,0.190522,0.453107,0.875884,0.732739,0.464479,0.205902,0.0821836,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.02,,0.504918,0.478665,1.35816,2.65337,4.56142,1.40974,0.657533,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.08,,0.141579,0.631389,0.951096,0.838174,0.567571,0.21919,0.0680651,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.04,,0.288607,0.714867,1.01937,0.838615,0.592103,0.275261,0.118121,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.06,,0.20398,0.502143,0.69278,0.874811,0.487665,0.214706,0.0870215,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.06,,0.160928,0.548279,1.11036,0.698705,0.532417,0.210851,0.0737827,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.08,,0.13606,0.60872,1.11672,0.974988,0.619014,0.223577,0.0670273,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:separate,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.04,,0.277396,0.677921,0.933111,0.682439,0.489276,0.252727,0.112905,96,4.54085e-10,108,0,0.851984,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.06,,0.178731,0.468353,0.9158,0.534865,0.400328,0.183851,0.0744946,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.1,,0.0976213,0.324764,0.761709,0.689843,0.395609,0.137029,0.0450839,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.02,,0.276119,0.0955173,0.816434,1.38391,0.945578,0.223282,0.176884,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.04,,0.278691,0.810743,1.00073,0.92375,0.676174,0.310494,0.119448,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.06,,0.203978,0.451426,0.905418,0.633107,0.46874,0.207696,0.0848998,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.02,,0.566492,0.784907,0.69358,1.37098,1.62154,0.766536,0.746628,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.08,,0.108957,0.374895,0.905984,0.55343,0.363381,0.144158,0.0492324,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.04,,0.334991,0.996063,1.12747,1.02509,0.816319,0.389678,0.147812,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.06,,0.214485,0.497689,0.937304,0.70158,0.519396,0.223573,0.0895812,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.06,,0.153169,0.385192,0.852074,0.536228,0.383528,0.163562,0.0638059,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.08,,0.101995,0.331197,0.793702,0.57027,0.359171,0.134903,0.0459449,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:source,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.04,,0.331099,1.0242,1.21249,1.22047,0.888275,0.404926,0.14813,96,4.54085e-10,108,0,0.875647,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.06,,0.178731,0.468353,0.9158,0.538895,0.401883,0.183897,0.0744945,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.1,,0.0976213,0.324764,0.761709,0.700432,0.396823,0.137066,0.045084,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.02,,0.276119,0.0955173,0.816434,1.3973,0.951085,0.223122,0.176884,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.04,,0.278691,0.810743,1.00073,0.915318,0.674908,0.310501,0.119448,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.06,,0.203978,0.451426,0.905418,0.64328,0.47162,0.207732,0.0848998,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.02,,0.566492,0.784907,0.69358,1.45442,1.65654,0.767887,0.746628,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.08,,0.108957,0.374895,0.905984,0.541526,0.364092,0.144155,0.0492324,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.04,,0.334991,0.996063,1.12747,1.01707,0.811159,0.389697,0.147812,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.06,,0.214485,0.497689,0.937304,0.71401,0.52313,0.223622,0.0895813,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.06,,0.153169,0.385192,0.852074,0.554392,0.388252,0.163616,0.063806,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.08,,0.101995,0.331197,0.793702,0.581547,0.354845,0.134844,0.0459449,96,4.54085e-10,108,0,0.952429,
+4,3,2,separate:1:transition,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.04,,0.331099,1.0242,1.21249,1.14423,0.902483,0.404774,0.14813,96,4.54085e-10,108,0,0.952429,
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,majorana-merge:6,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0,0,,,,,,,,,785227,1.68486e-05,7643,0,647.486,TimeBudgetExceeded: 17.592266732997814 seconds were exceeded in step 0
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.44,0.2,,0.0124978,0.0908559,0.632996,0.189986,0.127203,0.0373977,0.00786105,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.44,0.28,,0.0110465,0.0612687,0.455965,0.112987,0.0768204,0.0222644,0.00555246,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.44,0.2,,0.0133593,0.0962799,0.449645,0.229708,0.189891,0.0843682,0.0223349,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.44,0.12,,0.0356294,0.239962,0.825228,0.250984,0.17635,0.0621237,0.0171061,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.44,0.24,,0.00165895,0.0409426,0.457789,0.232684,0.15239,0.0345845,0.00370633,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.44,0.16,,0.0292572,0.228583,1.18453,1.18062,1.15842,0.936054,0.21745,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.44,0.26,,0.000942999,0.0256168,0.239284,0.0739451,0.051816,0.015017,0.00196126,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.44,0.16,,0.0165921,0.162387,0.719644,0.300683,0.210503,0.0625172,0.0108936,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.44,0.28,,0.00081684,0.00931326,0.389503,0.20531,0.124062,0.0217818,0.00150775,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.44,0.42,,0.000355722,0.00165911,0.0381053,0.00511929,0.00291184,0.000708534,0.000142879,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.44,0.4,,0.000554916,0.00567838,0.0976629,0.0266901,0.0181938,0.00478769,0.000602098,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:vacuum,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.44,0.24,,0.0025285,0.043633,0.460661,0.125989,0.0764768,0.0202314,0.00273488,0,0,236304,0,150.37,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.3,0.28,,0.000726502,0.0145293,,0.0148663,0.0111624,0.0041531,0.000685765,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.3,0.26,,0.00114998,0.0182299,,0.0238868,0.0184954,0.00758059,0.00148737,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.3,0.2,,0.00404899,0.0815536,,0.114187,0.100795,0.061484,0.0188005,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.3,0.22,,0.00434913,0.0490874,,0.0517673,0.0398334,0.0160895,0.00338881,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.3,0.28,,0.00154533,0.0201637,,0.0263024,0.0202787,0.00788809,0.00151678,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.3,0.18,,0.00974036,0.110775,,0.267394,0.251105,0.193588,0.0716555,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.3,0.28,,0.000493629,0.0144641,,0.0148878,0.0115377,0.004763,0.000940262,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.3,0.22,,0.00634152,0.0644795,,0.0526353,0.0410433,0.0173049,0.00395401,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.3,0.3,,0.000911447,0.00446889,,0.0137612,0.010173,0.00338674,0.000468534,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.3,0.3,,0.000380012,0.00183878,,0.00216563,0.00169194,0.00072284,0.000176291,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.3,0.3,,0.000564474,0.00379304,,0.00505031,0.00391552,0.00164699,0.000393793,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:separate,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.3,0.28,,0.00189043,0.0212714,,0.0207788,0.0154573,0.00585183,0.00140113,0,0,228415,0,151.192,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.32,0.14,,0.02149,0.257286,,0.249066,0.194961,0.0829251,0.0188931,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.32,0.2,,0.00526035,0.0822776,,0.0872191,0.0681029,0.0285882,0.00597962,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.32,0.1,,0.0710709,0.431721,,0.550727,0.499009,0.33094,0.121498,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.32,0.18,,0.0132504,0.137438,,0.125877,0.09857,0.0420704,0.00978891,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.32,0.14,,0.0238048,0.262591,,0.294917,0.232637,0.097634,0.0216057,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.32,0.12,,0.0395494,0.347591,,0.599645,0.579769,0.49111,0.201759,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.32,0.26,,0.00129492,0.0295452,,0.0346755,0.0265993,0.0105744,0.00201015,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.32,0.14,,0.0201612,0.214545,,0.203169,0.158833,0.0670571,0.015305,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.32,0.14,,0.0236094,0.256699,,0.28497,0.224086,0.0929814,0.0207031,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.32,0.16,,0.012803,0.151173,,0.146399,0.115011,0.0491457,0.0111636,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.32,0.26,,0.000875484,0.025326,,0.0327974,0.0250978,0.00981806,0.00176333,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:source,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.32,0.16,,0.0148862,0.152666,,0.1525,0.114718,0.0449968,0.0107104,0,0,227269,0,152.975,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.32,0.3,,0.00160716,0.0209402,,0.0209776,0.0155601,0.00637909,0.00124574,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.32,0.26,,0.001344,0.0291151,,0.0327261,0.0254261,0.0104502,0.0020615,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.32,0.2,,0.00396631,0.0960134,,0.174319,0.152828,0.0894405,0.0242775,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.32,0.22,,0.00409788,0.049381,,0.0666562,0.05017,0.0186832,0.00346721,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.32,0.28,,0.00121251,0.0174379,,0.0323391,0.0243933,0.00869695,0.00137957,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.32,0.2,,0.00544001,0.0793036,,0.282601,0.263565,0.195695,0.0609231,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.32,0.32,,0.00050962,0.0140932,,0.0168014,0.0128707,0.00507813,0.000943047,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.32,0.22,,0.00613116,0.0598796,,0.0639506,0.047983,0.0177286,0.00350577,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.32,0.3,,0.000816926,0.00546231,,0.0212974,0.0154834,0.00480733,0.000582442,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.32,0.32,,0.000362913,0.0013308,,0.00144552,0.00115949,0.000540044,0.000158042,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.32,0.32,,0.00052227,0.0033778,,0.00534307,0.00405858,0.00158262,0.000350245,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:3:transition,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.32,0.3,,0.00190078,0.0204196,,0.0232988,0.016813,0.00610924,0.00138658,0,0,235838,0,152.472,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.1,0.1,,0.00189943,,,0.000528354,0.000493258,0.000395463,0.000262285,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.1,0.1,,0.000377447,,,1.40103e-05,1.58329e-05,2.09163e-05,2.52363e-05,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.1,0.1,,0.00231998,,,0.000641378,0.000606777,0.000510918,0.000386237,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.1,0.1,,0.00510317,,,0.00121506,0.00114379,0.000948189,0.000687853,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.1,0.1,,0.000950857,,,0.000302143,0.000284344,0.000235174,0.000169593,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.1,0.1,,0.00970763,,,0.00737987,0.00717495,0.00648292,0.00512456,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.1,0.1,,0.000317143,,,9.75152e-05,9.19862e-05,7.64424e-05,5.47687e-05,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.1,0.1,,0.0022629,,,0.00100209,0.000963435,0.000850475,0.000682423,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.1,0.1,,0.00106918,,,0.000341985,0.000322518,0.000268565,0.000195804,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.1,0.1,,0.000386682,,,9.871e-05,9.31607e-05,7.8154e-05,5.88626e-05,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.1,0.1,,0.00049404,,,0.000182126,0.000172495,0.000144966,0.000105263,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:vacuum,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.1,0.1,,0.00166955,,,0.000933983,0.000900959,0.00080256,0.000649169,0,0,511771,0,158.519,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.1,0.1,,0.00140984,,,0.000405115,0.000378619,0.000304757,0.000204335,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.1,0.1,,0.000355544,,,0.000127087,0.000120394,0.000101242,7.37398e-05,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.1,0.1,,0.00136334,,,0.000371437,0.000353783,0.000309037,0.000264375,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.1,0.1,,0.00179708,,,0.000840245,0.000808598,0.000716008,0.000575347,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.1,0.1,,0.00110977,,,0.000316166,0.000296598,0.000242874,0.000172191,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.1,0.1,,0.00655642,,,0.00654917,0.00639833,0.00586636,0.00475066,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.1,0.1,,0.000345639,,,0.000101566,9.57236e-05,7.93338e-05,5.65642e-05,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.1,0.1,,0.00171275,,,0.000944527,0.000911405,0.000812801,0.000660251,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.1,0.1,,0.00106432,,,0.000341705,0.00032228,0.000268433,0.00019578,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.1,0.1,,0.000386622,,,9.85504e-05,9.3006e-05,7.80177e-05,5.87635e-05,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.1,0.1,,0.000496777,,,0.000182455,0.000172794,0.000145187,0.000105389,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:separate,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.1,0.1,,0.00166857,,,0.000933944,0.000900927,0.000802543,0.000649166,0,0,387563,0,153.466,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.1,0.1,,0.00169372,,,0.000474286,0.000442848,0.0003553,0.000236329,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.1,0.1,,0.000208016,,,5.10171e-05,5.11019e-05,4.99636e-05,4.45975e-05,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.1,0.1,,0.00150521,,,0.000348258,0.000328984,0.000281813,0.000241893,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.1,0.1,,0.00191013,,,0.000845545,0.000811849,0.000714918,0.000573707,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.1,0.1,,0.00107542,,,0.000312906,0.000293733,0.000241026,0.00017149,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.1,0.1,,0.00846014,,,0.00707038,0.00688601,0.00625471,0.00498802,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.1,0.1,,0.000333289,,,9.98945e-05,9.41961e-05,7.81901e-05,5.59004e-05,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.1,0.1,,0.00173499,,,0.000947577,0.000914147,0.000814738,0.000661486,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.1,0.1,,0.00105869,,,0.000340882,0.000321534,0.000267889,0.000195489,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.1,0.1,,0.000385876,,,9.83548e-05,9.2822e-05,7.78677e-05,5.86655e-05,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.1,0.1,,0.000497662,,,0.000182618,0.000172944,0.000145301,0.000105457,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:source,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.1,0.1,,0.00166735,,,0.000933919,0.000900911,0.000802546,0.000649181,0,0,506697,0,163.737,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.14,,0.0405409,0.202007,0.850338,0.625493,0.328586,0.0865001,0.0213448,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.14,,0.0386475,0.177804,0.499555,0.408776,0.237092,0.0765995,0.0197771,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.12,,0.0457116,0.279974,0.489165,0.505392,0.570834,0.294717,0.081814,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.1,,0.0844075,0.409285,0.86354,0.676006,0.394978,0.12462,0.0352573,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.22,,0.00457796,0.0591285,0.360243,0.562188,0.241572,0.03858,0.00520542,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.12,,0.0597405,0.389268,0.76105,0.792522,2.05214,1.21691,0.278741,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.28,,0.00258444,0.0323311,0.13835,0.146401,0.0578982,0.0136213,0.00245104,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.16,,0.0257078,0.155033,0.535852,0.55547,0.269575,0.0608348,0.0129458,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.28,,0.000701734,0.0188618,0.355715,1.10397,0.42328,0.0365055,0.0021751,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.54,,0.000159354,0.00206484,0.0495096,0.0669835,0.0192057,0.00209062,0.000219397,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.46,,0.000176455,0.00624383,0.0711576,0.15822,0.0547778,0.00608033,0.000533677,0,0,729,0,1.02936,
+4,3,2,pair:2:none,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.24,,0.00398238,0.0485159,0.342459,0.603147,0.222562,0.0244803,0.00332962,0,0,729,0,1.02936,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.24,,0.00921893,0.0583328,0.376695,0.253022,0.127736,0.029288,0.00570896,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.24,,0.00778261,0.0491516,0.257811,0.2589,0.116073,0.0274196,0.00507616,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.18,,0.0193199,0.126319,0.32098,0.399526,0.374377,0.157329,0.0376805,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.12,,0.0436938,0.232001,0.611762,0.656849,0.287511,0.0652132,0.0175387,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.26,,0.00287746,0.037793,0.250318,0.394274,0.162711,0.0254238,0.00327299,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.12,,0.0458405,0.269532,0.578576,0.402306,1.33082,0.88778,0.200772,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.32,,0.00189001,0.0245635,0.0987515,0.133421,0.0529653,0.0101163,0.00185605,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.16,,0.0247856,0.140144,0.467525,0.445735,0.225573,0.0524379,0.0118792,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.28,,0.000614704,0.0151309,0.299461,0.87535,0.340477,0.0299789,0.00177387,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.52,,0.000168596,0.00255368,0.0629706,0.0632915,0.0231873,0.0030903,0.000276759,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.5,,0.000143344,0.00482975,0.0505381,0.0932591,0.0323418,0.00418968,0.000405804,0,0,729,0,2.13654,
+4,3,2,pair:2:second,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.24,,0.00389391,0.0460663,0.320184,0.495973,0.183689,0.0220198,0.00312919,0,0,729,0,2.13654,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.16,,0.026281,0.139423,0.395744,0.704419,0.290352,0.0612762,0.0143461,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.16,,0.0258956,0.126785,0.195219,0.371615,0.160418,0.0477078,0.0133201,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.56,,0.017251,0.0701908,0.0527005,0.345062,0.203792,0.0605709,0.0220763,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.14,,0.034783,0.189224,0.58386,1.035,0.408468,0.0748898,0.0170344,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.32,,0.0017484,0.0169404,0.155964,0.295513,0.108196,0.0144135,0.00166032,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.16,,0.046227,0.154431,0.395946,0.36449,0.756528,0.551904,0.128728,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.44,,0.00129107,0.0165313,0.0701474,0.117955,0.0501775,0.00781678,0.00125976,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.16,,0.0242181,0.129712,0.460908,0.537703,0.249668,0.0477268,0.0111361,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.3,,0.000546172,0.0115117,0.243788,0.603449,0.249154,0.0234206,0.00137703,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.42,,0.000176068,0.00313926,0.0785054,0.097454,0.03583,0.00423521,0.000335692,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.62,,0.000115038,0.00339616,0.034984,0.0607158,0.0193306,0.0023966,0.000282129,0,0,729,0,3.11913,
+4,3,2,pair:2:both,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.24,,0.00384442,0.0445976,0.316497,0.444341,0.159895,0.0208298,0.0030039,0,0,729,0,3.11913,
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.08,0.08,,,,,0.000246846,0.000233019,0.000194765,0.000142458,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.08,0.08,,,,,8.49881e-05,8.1386e-05,7.09746e-05,5.53406e-05,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.08,0.08,,,,,0.000243394,0.000246142,0.000253644,0.000259907,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,dpn,"(0, 0, 1)",0.08,0.08,,,,,0.000675264,0.0006548,0.000594287,0.000498842,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.08,0.08,,,,,0.000205541,0.000196608,0.000171942,0.00013775,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.08,0.08,,,,,0.005097,0.00493754,0.00444306,0.00359338,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.08,0.08,,,,,6.32116e-05,6.03657e-05,5.2275e-05,4.05127e-05,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,dpn,"(0, 1, 1)",0.08,0.08,,,,,0.000791212,0.000768051,0.00069887,0.000588839,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",0.08,0.08,,,,,0.000234166,0.00022453,0.000197574,0.00015917,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",0.08,0.08,,,,,6.30601e-05,6.1134e-05,5.57074e-05,4.7731e-05,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",0.08,0.08,,,,,0.000122345,0.000116833,0.00010104,7.77159e-05,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,separate:5:transition,local,0.01,1,1e-05,dpn,"(1, 1, 1)",0.08,0.08,,,,,0.000777275,0.000754423,0.000686149,0.000576765,0,0,510383,0,153.178,TimeBudgetExceeded: the time of the job was exceeded
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.18,,0.0147554,0.11196,0.657445,0.354124,0.201958,0.0506876,0.00968371,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.18,,0.0153909,0.126499,0.517906,0.628888,0.284866,0.0593285,0.011071,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.18,,0.00634358,0.129585,0.839164,1.33772,1.09756,0.287808,0.0411137,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.16,,0.0165701,0.149985,0.738798,0.77792,0.358603,0.0704568,0.0122176,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.28,,0.000362382,0.0208648,0.239509,0.497595,0.198422,0.0213776,0.00184825,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.14,,0.0107016,0.237862,0.817693,2.64845,4.10501,1.12602,0.166888,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.32,,0.000315869,0.0101143,0.204281,0.273711,0.104654,0.0109879,0.000826565,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.22,,0.00436353,0.0546046,0.445471,0.549007,0.245631,0.0370242,0.00450387,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.32,,2.66141e-05,0.00509234,0.240922,1.39389,0.435034,0.0249393,0.000892594,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.48,,6.56584e-06,0.00135583,0.00999423,0.320072,0.0786646,0.00326343,0.000122699,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.38,,8.97096e-06,0.00173076,0.112649,0.318158,0.0968709,0.00709564,0.000287264,0,0,531441,0,26.4689,
+4,3,2,pair:3:none,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.3,,0.000197571,0.00861959,0.27706,0.661594,0.224877,0.0171345,0.000927697,0,0,531441,0,26.4689,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.36,,0.000807256,0.014416,0.17918,0.295208,0.112736,0.00903977,0.000795517,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.38,,0.000319286,0.00737636,0.109382,0.25439,0.0880614,0.00887887,0.000669125,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.24,,0.00255564,0.0477495,0.22971,0.229321,0.242388,0.0751818,0.012807,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.24,,0.002051,0.0435563,0.464232,0.560645,0.221428,0.0281783,0.0028758,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.42,,0.000431207,0.0108312,0.0808927,0.387433,0.111702,0.00969547,0.00090289,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.16,,0.0123105,0.183492,0.719419,2.02975,3.19708,0.925244,0.132409,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.36,,0.000137105,0.00557026,0.123,0.193217,0.0715457,0.00675137,0.000439417,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.26,,0.00106754,0.0305499,0.371908,0.497123,0.21058,0.0265061,0.00237831,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.34,,1.77489e-05,0.00365524,0.1922,0.805781,0.279947,0.0184945,0.000666489,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.48,,8.71257e-06,0.000948044,0.02754,0.233628,0.0581351,0.00184218,5.90772e-05,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.64,,7.66022e-06,0.00093179,0.0670497,0.137822,0.0397637,0.00299523,0.000133531,0,0,531441,0,41.9471,
+4,3,2,pair:3:second,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.34,,0.000174924,0.00596749,0.209756,0.508755,0.162301,0.0118317,0.000597764,0,0,531441,0,41.9471,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",1,0.22,,0.011623,0.0687547,0.257505,0.368582,0.152734,0.0280623,0.00641622,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",1,0.2,,0.0129575,0.0942645,0.506325,0.58635,0.240062,0.0497011,0.00871866,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",1,0.18,,0.00887229,0.132435,0.635871,1.0786,0.830911,0.24088,0.0396149,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,dpn,"(0, 0, 1)",1,0.2,,0.0124677,0.0960633,0.694932,0.933286,0.383489,0.0545537,0.00816428,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",1,0.38,,0.000769921,0.0176823,0.11455,0.286847,0.103765,0.0130282,0.00144121,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",1,0.14,,0.0197936,0.256284,0.81826,2.33864,3.66605,1.13045,0.179996,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",1,0.36,,0.000274029,0.00931609,0.11957,0.197085,0.0722875,0.00764564,0.000688412,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,dpn,"(0, 1, 1)",1,0.24,,0.00125993,0.0359471,0.386585,0.51401,0.23012,0.0293626,0.00273976,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 0, 0)","(1, 1, 1)",1,0.34,,3.42608e-05,0.00445452,0.187933,0.710699,0.252367,0.0178125,0.000707965,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 0, 1)","(1, 1, 1)",1,0.5,,1.30103e-05,0.00108239,0.0128542,0.153611,0.0371583,0.00148805,6.62863e-05,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,"dd (0, 1, 1)","(1, 1, 1)",1,0.68,,1.01363e-05,0.0011214,0.0571919,0.107609,0.025693,0.00196452,0.000118611,0,0,531441,0,77.5642,
+4,3,2,pair:3:both,local,0.01,1,1e-05,dpn,"(1, 1, 1)",1,0.32,,0.000174665,0.00622811,0.212342,0.504455,0.162427,0.0122534,0.000633752,0,0,531441,0,77.5642,
