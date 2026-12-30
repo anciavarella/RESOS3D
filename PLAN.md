@@ -72,7 +72,7 @@ The following work was not done as a numbered stage. Each item has its own secti
   (section "Speed and memory of the engines on the cubic lattice").
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
-- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). The code and the exact reference for `S = 2` are completed, and the runs of the truncations are in progress (section "Inelastic scattering of two deuterons").
+- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). The code, the exact references for `S = 2` and `S = 0`, and both diagnostics are completed, and the runs of the truncations are in progress (section "Inelastic scattering of two deuterons").
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -3961,7 +3961,11 @@ checks of the formulas in `reports/dd_inelastic/`. The work is done in a cloud s
   and sets with a total weight below `1e-3` of the norm are omitted if there are more than 150 sets. The omitted weight is in the column `omitted`.
 - **Replacement of Majorana monomials.** The readout is computed from the relative positions of the nucleons (`RelativeReadout` in `rlm3d/dd_truncated.py`). The table of all final states that was used before required most of the time for `L = 3`. The names `majorana-RULE` are therefore also run for `L = 4`, which is not required by the plan.
 - **Form `+half` for `S = 0`.** With the source of two deuterons the product of the two bras of the separate operators is averaged over the flips of all spins and all isospins, since the sets of positions are reduced with them on both sides.
-- **Time limits.** Each truncation has a limit between 1 and 15 minutes, and the correlators are stored up to the last complete step. The column `stopped` contains the limit that was reached.
+- **Time limits.** Each truncation has a limit between 1 and 15 minutes, and the correlators are stored up to the last complete step. The column `stopped` contains the limit that was reached. The pair operators for `S = 2` and `L = 4` were first run with 150 seconds, in which `pair:3` completes no stored step.
+  They are run with 900 seconds, which is the limit of the separate operators, and `pair:3:second` at `a = 4 fm` with 2 hours, since one step requires about 8 seconds for each of the 9 initial states. This exception has to be considered in the comparison of the costs.
+- **Memory limit.** Each run is limited to 5 GB (`--memory`), with the same effect as the limit of the time.
+- **Form `+half`.** It is not available for the Majorana propagation, and for the pair operators only the final states of two deuterons are available.
+- **Shells for `S = 0`, `L = 6`.** The exact correlators contain 14 of the 20 shells of each channel (files with the ending `_n14`). The omitted part of the norm of the packets is at most 2 percent at 1 MeV and 4 percent at 3 MeV.
 
 ### Diagnostic 1, `S = 2` with the exact correlators
 
@@ -3997,6 +4001,38 @@ The exact correlators were computed for `a` = 2, 2.5, 3, and 4 fm and `L` = 3 to
 - With RESOS `|S|` is above 1 in most cases, so that `1 - |S|^2` is negative. The value of `|S|` and that of the sum over `dpn` do not satisfy the unitarity relation. At `E = 3 MeV` and `epsilon = 2 MeV` the breakup changes from 0.43 to 3.7 at `a = 4 fm` between the degrees 0 and 3 of the interpolation.
 - If the correlators are cut at 0.4 MeV^-1, the packets have not completed the scattering and `|S|` is between 0.05 and 0.67 in all cases of the table. The change of RESOS due to the cut is smaller for larger `epsilon`.
 - Therefore, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities of the breakup.
+
+### Diagnostic 2, `S = 0` with the exact correlators
+
+The exact correlators were computed for the same values of `a` and `L` (`data/explore_dd_inelastic_exact_S0_*`). Below the breakup at 2.22 MeV the channels `dd` and `tp` are the only open channels, so that `|S_dd,i|^2 + |S_tp,i|^2 = 1` is required for `i = dd` and `i = tp`.
+
+`|S|^2` from packets at `E = 1 MeV` with the complete window and without the division by `S_free`. The last column is the smallest and the largest `|S_free|` of the three elements.
+
+| `a` (fm) | `L` | `dd -> dd` | `dd -> tp` | `tp -> tp` | sum for `dd` | sum for `tp` | `S_free` |
+|---|---|---|---|---|---|---|---|
+| 4 | 5 | 0.48 | 0.06 | 0.45 | 0.54 | 0.52 | |
+| 4 | 6 | 0.15 | 0.25 | 1.29 | 0.40 | 1.54 | 0.98, 1.01 |
+| 3 | 5 | 0.42 | 0.49 | 0.66 | 0.91 | 1.14 | |
+| 3 | 6 | 0.45 | 0.09 | 0.47 | 0.55 | 0.56 | 1.00, 1.20 |
+| 2.5 | 5 | 0.13 | 0.27 | 0.65 | 0.39 | 0.92 | |
+| 2.5 | 6 | 0.48 | 0.11 | 0.41 | 0.59 | 0.51 | 0.82, 1.00 |
+| 2 | 5 | 0.04 | 0.05 | 0.01 | 0.09 | 0.06 | |
+| 2 | 6 | 0.05 | 0.35 | 0.48 | 0.41 | 0.84 | 0.45, 0.94 |
+
+RESOS with the degree 0 at `E = 1 MeV`, `epsilon = 2 MeV`, and `L = 6`.
+
+| `a` (fm) | `S_dd,dd` | `S_dd,tp` | `S_tp,dd` | `S_tp,tp` |
+|---|---|---|---|---|
+| 4 | 5.07 | 2.27 | 2.29 | 4.03 |
+| 3 | 3.90 | 1.57 | 1.55 | 2.94 |
+| 2.5 | 6.30 | 1.52 | 1.33 | 3.34 |
+| 2 | 8.47 | 0.12 | 2.07 | 3.57 |
+
+- **Neither estimator satisfies the unitarity below the breakup.** With the packets the sums for `L = 6` are 0.40 to 0.59 for `dd` and 0.51 to 1.54 for `tp`. With RESOS every element of the table except one is above 1.
+- **The probability of `dd -> tp` is not converged in `L`.** Between `L = 5` and `L = 6` it changes from 0.06 to 0.25 at `a = 4 fm`, from 0.49 to 0.09 at 3 fm, from 0.27 to 0.11 at 2.5 fm, and from 0.05 to 0.35 at 2 fm. The sums 0.91 and 1.14 at `a = 3 fm` and `L = 5` are not a converged result, since they decrease to 0.55 and 0.56 for `L = 6`.
+- Without an interaction the packets for `L = 6` give 0.82 to 1.20 at `a` = 4, 3, and 2.5 fm. Therefore, the violation of the unitarity at these values of `a` is caused mostly by the interaction in the box and not by the packets. At `a = 2 fm` the packets are not accurate (0.45 to 0.94).
+- **Symmetry.** The packets give the same `|S|` for `dd -> tp` and `tp -> dd` within 0.001. This tests the correlators and not the estimator. With RESOS and the degree 0 the two elements at `E = 1 MeV` agree within 2 percent at `a` = 4 and 3 fm and within 15 percent at 2.5 fm, and they differ by a factor of 17 at 2 fm. For the other energies and degrees they differ by factors of up to 34.
+- As for `S = 2`, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities of the rearrangement.
 
 ## After the milestone (not planned in detail)
 

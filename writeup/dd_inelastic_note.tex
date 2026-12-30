@@ -106,7 +106,28 @@ Table~\ref{tab:exact} shows the elastic element of the S matrix for $S=2$. Below
 With RESOS $|S|$ is above $1$ in most cases, so that $1-|S|^2$ is negative and does not agree with the sum over the states of $dpn$. At $a=4$ fm and $E=3$ MeV the probability of the breakup from Eq.~\eqref{eq:breakup} changes from $0.43$ to $3.7$ between the degrees $0$ and $3$ of the interpolation. Therefore, neither estimator determines the probability of the breakup with a controlled error in boxes with $L\leq6$. In the following, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities.
 
 \subsection{Rearrangement, $S=0$}
-\aitodo{Diagnostic 2 is added after the exact runs for $L=6$.}
+\begin{table}
+\centering
+\begin{tabular}{cc|ccc|cc|cccc}
+& & \multicolumn{3}{c|}{Packets, $|S_{fi}|^2$} & \multicolumn{2}{c|}{Sum over $f$} & \multicolumn{4}{c}{RESOS, $|S_{fi}|$} \\
+$a$ (fm) & $L$ & $dd\to dd$ & $dd\to tp$ & $tp\to tp$ & $i=dd$ & $i=tp$ & $dd\to dd$ & $tp\to dd$ & $dd\to tp$ & $tp\to tp$ \\
+\hline
+$4$ & $5$ & $0.48$ & $0.06$ & $0.45$ & $0.54$ & $0.52$ & & & & \\
+$4$ & $6$ & $0.15$ & $0.25$ & $1.29$ & $0.40$ & $1.54$ & $5.07$ & $2.27$ & $2.29$ & $4.03$ \\
+$3$ & $5$ & $0.42$ & $0.49$ & $0.66$ & $0.91$ & $1.14$ & & & & \\
+$3$ & $6$ & $0.45$ & $0.09$ & $0.47$ & $0.55$ & $0.56$ & $3.90$ & $1.57$ & $1.55$ & $2.94$ \\
+$2.5$ & $5$ & $0.13$ & $0.27$ & $0.65$ & $0.39$ & $0.92$ & & & & \\
+$2.5$ & $6$ & $0.48$ & $0.11$ & $0.41$ & $0.59$ & $0.51$ & $6.30$ & $1.52$ & $1.33$ & $3.34$ \\
+$2$ & $5$ & $0.04$ & $0.05$ & $0.01$ & $0.09$ & $0.06$ & & & & \\
+$2$ & $6$ & $0.05$ & $0.35$ & $0.48$ & $0.41$ & $0.84$ & $8.47$ & $0.12$ & $2.07$ & $3.57$ \\
+\end{tabular}
+\caption{The S matrix for $S=0$ at $E=1$ MeV from exact correlators ({\tt data/explore\_dd\_inelastic\_window.csv}). The columns of the packets were computed with the complete window. The columns of RESOS were computed for $L=6$ and $\epsilon=2$ MeV with the degree $0$ of the interpolation. Unitarity requires that both sums over $f$ are $1$.}
+\label{tab:exact0}
+\end{table}
+
+For $S=0$ the channels $dd$ and $tp$ are the only open channels below the breakup, and unitarity requires $|S_{dd,i}|^2+|S_{tp,i}|^2=1$. Table~\ref{tab:exact0} shows the S matrix at $E=1$ MeV. For $L=6$ the packets give sums of $0.40$ to $0.59$ for two deuterons in the initial state and $0.51$ to $1.54$ for $tp$. The probability of $dd\to tp$ is not converged in $L$. At $a=3$ fm it changes from $0.49$ to $0.09$ between $L=5$ and $L=6$, and the sums change from $0.91$ and $1.14$ to $0.55$ and $0.56$. Without an interaction the same packets give $|S_{free}|$ between $0.82$ and $1.20$ for $L=6$ at $a=4$, $3$, and $2.5$ fm. Therefore, the violation of unitarity at these lattice spacings is not caused by the packets alone. At $a=2$ fm $|S_{free}|$ is between $0.45$ and $0.94$, and the packets are not accurate.
+
+With RESOS all elements of the table except one are above $1$. Time reversal requires that the elements for $dd\to tp$ and $tp\to dd$ have the same magnitude. With the packets they agree within $0.001$, which tests the correlators. With RESOS they agree within $2\%$ at $a=4$ and $3$ fm and within $15\%$ at $2.5$ fm, and they differ by a factor of $17$ at $2$ fm. As for $S=2$, neither estimator determines the probability of the inelastic process with a controlled error in these boxes.
 
 \section{Truncations}
 \label{sec:truncations}
