@@ -10,7 +10,15 @@ one evolved operator gives both factors for t_1 = t_2. The layers of LayeredEvol
 The mode of the component i at the site x has the number m = i N + x. A string is the product of one factor for each mode in the order of the modes and is stored in 2 bits for each mode (0 for 1, 1 for n - f, 2 for c, 3 for c^dag) of one integer, which is possible for up to 32
 modes. The factors are normalized with rho_f (operator_growth.py). A Trotter step consists of gates for the links of the hopping and for the pairs n_m n_m' of the interaction, which act on two modes. A gate is a 16 x 16 matrix for the two factors after the string is brought to an order
 in which they are adjacent.
+
+Dressed strings. With D(tau) = exp(i tau V_n), where V_n is the interaction, and with the rotation R(s) = exp(i H_1 s) of the hopping, a Trotter step in the order interaction, hopping, interaction gives
+
+    Theta(t) = D(s/2) R(s) [D(s/2) Theta(t - s) D^dag(s/2)] R^dag(s) D^dag(s/2) + O(s^3).
+
+The bracket is truncated to a sum of strings, and the outer factors are applied exactly in the correlator. The last time s of the evolution is therefore not truncated after the hopping. This is the expansion in the strings of the operators D R c_x R^dag D^dag. For an occupation state |x>, D gives a phase, and R changes every c_x to
+sum_y [exp(-i h s)]_xy c_y, so that a string becomes a sum of strings. The sum of the magnitudes of its terms is at most spread^(number of c and c^dag plus 2 times the number of n - f) times that of the string, with the function spread below.
 """
+from copy import copy
 from itertools import combinations
 
 import numpy as np
@@ -35,7 +43,8 @@ def gate(generator, f):
     odd = lambda i: i >= 2
     S = [np.kron(o[i], np.eye(2)) @ np.kron(z if odd(j) else np.eye(2), o[j]) for i in range(4) for j in range(4)]
     p = np.kron([1 - f, f], [1 - f, f])
-    return np.array([[np.sum(p*np.einsum("ab,ab->b", s.conj(), U @ r @ U.conj().T)) for r in S] for s in S])
+    G = np.array([[np.sum(p*np.einsum("ab,ab->b", s.conj(), U @ r @ U.conj().T)) for r in S] for s in S])
+    return np.where(np.abs(G) > 1e-14, G, 0)                                # rounding errors would add strings
 
 
 @njit(cache=True)
@@ -175,9 +184,9 @@ class SparseProbe:
                 v = box.V[m % N, k % N]
                 if v != 0 and not (m % N == k % N and m//N == k//N):
                     pairs.append((m, k, gate(lambda a, b, v=v: v*dt*(a.T @ a @ b.T @ b), f)))
-        clean = lambda G: np.where(np.abs(G) > 1e-14, G, 0)
+        self.couplings = [(m, k, box.V[m % N, k % N]) for m, k, _ in pairs]
         self.links, self.pairs = len(half), len(pairs)
-        self.gates = [(a, b, clean(G)) for a, b, G in half + pairs + half[::-1]]
+        self.gates = [(a, b, G) for a, b, G in half + pairs + half[::-1]]
         self.largest = len(self.keys)
 
     def keep(self, count):
@@ -192,6 +201,16 @@ class SparseProbe:
             if len(self.keys) > self.inner*self.size:
                 self.keep(self.inner*self.size//2)
         self.keep(self.size)
+
+    def dressed(self, s):
+        """The bracket for the dressed strings, as a SparseProbe with at most size strings. The operator itself is not changed."""
+        out = copy(self)
+        for a, b, v in self.couplings:
+            out.keys, out.values, _ = _apply(out.keys, out.values, a, b, gate(lambda x, y, v=v: v*s/2*(x.T @ x @ y.T @ y), self.f), self.small)
+            if len(out.keys) > self.inner*self.size:
+                out.keep(self.inner*self.size//2)
+        out.keep(self.size)
+        return out
 
     @property
     def lost(self):
@@ -263,6 +282,17 @@ class NucleusCircuit:
         left = _act(P.keys, P.values, self.states, self.psi, self.tables, self.N, one, True)
         return self.connected(left), self.connected(_act(P.keys, P.values.conj(), self.states, self.psi, self.tables, self.N, one, False))
 
+    def dressed_factors(self, P, s):
+        """The factors for the operator D(s/2) R(s) O R^dag(s) D^dag(s/2), where O is the operator of the SparseProbe P. Here D and R are applied to the state of all occupation states."""
+        if s == 0:
+            return self.factors(P)
+        o = local_factors(P.f)
+        one = np.array([o[1][0, 0], o[1][1, 1], o[2][0, 1], o[3][1, 0]])
+        D, U = np.exp(0.5j*s*self.potential), expm(1j*s*self.T)
+        left = _act(P.keys, P.values, self.states, self.turn(U, D*self.psi), self.tables, self.N, one, True)
+        right = _act(P.keys, P.values, self.states, self.turn(U.conj(), D.conj()*self.psi), self.tables, self.N, one, False)
+        return self.connected(D.conj()*self.turn(U.conj(), left)), self.connected((D*self.turn(U, right)).conj())
+
     def evolve(self, v, s, steps):
         """exp(-i (H - E) s) v from the symmetric Trotter formula with the given number of steps, in which the hopping is applied exactly."""
         if s == 0:
@@ -291,3 +321,8 @@ class NucleusCircuit:
             v = w/beta[-1]
         e, u = np.linalg.eigh(np.diag(alpha) + np.diag(beta[:len(alpha) - 1], 1) + np.diag(beta[:len(alpha) - 1], -1))
         return e - self.energy, norm*u[0]**2
+
+
+def spread(h, s):
+    """The largest sum of the magnitudes of the elements in a row of exp(-i h s)."""
+    return float(np.abs(expm(-1j*s*h)).sum(axis=1).max())

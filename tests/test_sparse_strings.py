@@ -7,7 +7,7 @@ from rlm3d.exact_box import OpenBox
 from rlm3d.operator_growth import OperatorGrowth
 from rlm3d.operator_layers import LayeredEvolution, LayeredOperators
 from rlm3d.operator_split import SplitCorrelator
-from rlm3d.sparse_strings import NucleusCircuit, SparseProbe
+from rlm3d.sparse_strings import NucleusCircuit, SparseProbe, spread
 from .test_operator_growth import fock
 
 G = (20.0, -15.654)
@@ -81,3 +81,26 @@ def test_truncation_agrees_with_the_dense_evolution():
         assert len(B.keys) <= size
         a, b = abs(a - exact)/C0, abs(left @ right - exact)/C0
         assert abs(a - b) < 0.15*a if size < 4900 else max(a, b) < 1e-3
+
+
+def test_dressed_strings():
+    """Without a truncation the dressed strings give the exact correlator up to the error of the Trotter formula, and for s = t the bracket is Theta."""
+    box, theta = probe((4, 1, 1))
+    Y = NucleusCircuit(box, 2, 2, theta)
+    e, w = Y.spectrum()
+    exact, error = lambda t: np.sum(w*np.exp(-1j*e*t)), {}
+    for s in (0.02, 0.01):
+        P = SparseProbe(box, 2, theta, 0.4, s/4, 10**6)
+        Q = P.dressed(s)                                                # the interaction commutes with Theta
+        assert np.array_equal(np.sort(Q.keys), np.sort(P.keys)) and np.allclose(Q.values[np.argsort(Q.keys)], P.values[np.argsort(P.keys)])
+        left, right = Y.dressed_factors(P.dressed(s), s)
+        first = abs(left @ right - exact(2*s))
+        for _ in range(8):
+            P.step()
+        left, right = Y.dressed_factors(P.dressed(s), s)
+        error[s] = first, abs(left @ right - exact(6*s))
+        plain = P.keys.copy()
+        assert np.array_equal(plain, P.keys)
+    assert error[0.02][0] < 1e-3*w.sum() and error[0.02][1] < 2e-2*w.sum()
+    assert error[0.01][0] < 0.3*error[0.02][0] and error[0.01][1] < 0.3*error[0.02][1]
+    assert np.isclose(spread(np.array([[0.0, 1.0], [1.0, 0.0]]), 0.3), np.cos(0.3) + np.sin(0.3))

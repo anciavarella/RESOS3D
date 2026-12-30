@@ -4153,6 +4153,37 @@ where a circuit with Trotter steps evolves a state for the time `s` and the stri
 
 **Conclusion.** The strings decrease the number of Trotter steps by a factor of 1.3 to 4 and increase the number of measurements by a factor of 1e3 or more. With independent measurements this is not an advantage over the circuit alone.
 
+### Dressed strings as a classical method
+
+Anthony decided that the dressed strings and the propagation are studied as a classical method, without a quantum computer. The last factors then have to be applied classically to the state of the nucleus. A product of the phases `exp(i tau n_m n_m')` is diagonal in the occupation states, so that a dressed string still maps an occupation state to one other state. A rotation
+of all modes and several layers do not have this property. Three forms were tested in evolutions with accumulated truncation errors and the divided time.
+
+- **Phases alone.** With `D(eta t)` for `eta` from 0.25 to 1 there is no consistent decrease of the error in chains with 3 and 4 sites and for 3x2x1 sites.
+- **Strings with the same `c^dag` and `c`.** `Theta = sum_{J,K} c^dag_J c_K F_JK(n)` requires 116 and 422 pairs `(J, K)` for 99 percent of the norm at 0.1 and 0.2 MeV^-1 for 8 nucleons on 3 sites, where 23,604 and 59,138 strings are required. However, the functions `F_JK` are not compact. As tensor trains with an omitted weight of 1 percent in total they require about 1 number for
+  each string that they replace at 0.05 MeV^-1 for `C = 4`, 4 to 6 for `C = 2`, and 3 to 8 at 0.1 and 0.2 MeV^-1, without an improvement for larger boxes. This form is not pursued.
+- **Phases outside of a rotation.** `Theta(t) = D(s/2) R(s) [D(s/2) Theta(t - s) D^dag(s/2)] R^dag(s) D^dag(s/2)` is the Trotter formula in the order interaction, hopping, interaction, and only the bracket is truncated (`dressed` in `rlm3d/sparse_strings.py`, `scripts/measure_dressed_strings.py`, `data/explore_dressed_strings.csv`). The rotation acts on the strings. It increases the sum of
+  the magnitudes by the factor `cost`, which grows with the rank of the strings and with `s`.
+
+Errors of the response at 10 MeV in percent for the last form, with `cost` for `s = 0.02` in the last column.
+
+| box, `C`, `A` | strings | `s = 0` | 0.02 | 0.03 | 0.04 | 0.06 MeV^-1 | cost |
+|---|---|---|---|---|---|---|---|
+| 3x2x1, 2, 6 | 1000 | 7.0 | 7.3 | 7.4 | 8.7 | 12.3 | 6 |
+|  | 10,000 | 7.3 | 4.8 | 4.0 | 5.3 | 13.6 | 18 |
+| 2x2x2, 2, 8 | 1000 | 32.9 | 17.3 | 18.3 | 20.9 | 35.5 | 4 |
+|  | 10,000 | 29.8 | 19.7 | 19.0 | 22.2 | 32.7 | 12 |
+| 1x2x2, 4, 4 | 1000 | 35.6 | 31.7 | 30.0 | 29.4 | 34.9 | 2 |
+|  | 10,000 | 35.0 | 26.0 | 27.5 | 29.8 | 31.7 | 4 |
+| 1x2x2, 4, 8 | 1000 | 78.0 | 57.4 | 68.0 | 55.4 | 119.2 | 3 |
+|  | 10,000 | 30.9 | 22.1 | 27.4 | 33.2 | 88.0 | 6 |
+| 2x2x2, 4, 4 | 1000 | 13.7 | 19.3 | 21.1 | 20.6 | 15.3 | 3 |
+
+- The dressing for 0.02 MeV^-1 decreases the error in 7 of 9 cases, by a factor of 1.1 to 1.9. A longer dressing is limited by the error of the Trotter formula and by the cost.
+- The errors for nucleons remain at 19 to 57 percent. Therefore, the dressed strings with a truncation by the magnitude are not an accurate classical method for nucleons at 10 MeV with 10,000 strings.
+- Without a dressing, ten times more strings decrease the error by more than 10 percent of its value in only one of four cases. The fixed set `P2n` with 320 operators and the metric of the exact state has 0.1 to 3.5 percent on 8 sites ("Closures with the metric of the nucleus"). The treatment of the removed strings is therefore more important than the dressing and the number of strings.
+
+**Not tested.** The evaluation with sampled occupation states, 8 nucleons on `2x2x2` sites, and dressed strings for which the removed strings are projected onto the kept ones with the metric of the nucleus.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic
