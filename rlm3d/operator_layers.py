@@ -87,3 +87,51 @@ class LayeredOperators(MovingOperators):
             if best is None or fit.fun < best.fun:
                 best = fit
         return *self.unpack_layers(best.x, layers), float(best.fun)
+
+
+class LayeredEvolution:
+    """Evolution of Theta(t) = Q Theta' Q^dag with at most size strings in Theta', without the use of the exact Theta(t).
+
+    A step consists of one symmetric Trotter step of Theta(t), a change of the layers Q, and the truncation of Theta' to the strings with the largest magnitudes. The layers are determined from the truncated Theta(t) alone,
+
+    none        Q = 1, which is the propagation of the strings of c_x with a truncation,
+    fixed       Q is the Trotter formula with the given number of layers for the time min(t, layers*reach), and is not optimized,
+    optimized   the parameters of Q are changed by at most steps iterations from those of the previous step, and at the first steps also from the Trotter formula, such that the sum of the magnitudes in Theta' is as small as possible.
+
+    The Trotter step and the change of Q are applied without a further truncation. Without these truncations the norm is conserved, so that the lost weight is known without a reference.
+    """
+
+    def __init__(self, Y, dt, size, layers=0, kind="none", steps=15, reach=0.03):
+        self.Y, self.dt, self.size, self.layers, self.kind, self.steps, self.reach = Y, dt, size, layers, kind, steps, reach
+        h = Y.X.box.h.astype(complex)
+        self.half = rotation(Y.X, h*dt/2, 1.0).conj().T                     # exp(i H_1 dt/2) O exp(-i H_1 dt/2)
+        self.K, self.tau = ([], []) if kind == "none" else Y.trotter(0.0, layers)
+        self.t = 0.0
+        self.c = Y.coefficients(Y.X.elements(0.0))
+        self.norm = np.sum(np.abs(self.c)**2)
+
+    def operator(self):
+        """The elements of the truncated Theta(t)."""
+        return self.Y.undo(self.c, self.K, self.tau) if self.K else self.Y.elements(self.c)
+
+    @property
+    def lost(self):
+        return float(1 - np.sum(np.abs(self.c)**2)/self.norm)
+
+    def step(self):
+        Y, X = self.Y, self.Y.X
+        E = X.transform(self.operator(), self.half)*np.exp(1j*self.dt*Y.difference)
+        E = X.transform(E, self.half)
+        self.t += self.dt
+        if self.kind == "fixed":
+            self.K, self.tau = Y.trotter(min(self.t, self.layers*self.reach), self.layers)
+        elif self.kind == "optimized":
+            starts = [(self.K, self.tau)]
+            if self.t < self.layers*self.reach + self.dt/2:
+                starts.append(Y.trotter(self.t, self.layers))
+            self.K, self.tau, _ = Y.optimize_layers(E, starts, self.steps)
+        c = Y.layer_coefficients(E, self.K, self.tau) if self.K else Y.coefficients(E)
+        if self.size < c.size:
+            least = np.partition(np.abs(c).ravel(), c.size - self.size)[c.size - self.size]
+            c = np.where(np.abs(c) >= least*(1 - 1e-10), c, 0)
+        self.c = c

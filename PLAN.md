@@ -4100,10 +4100,28 @@ Number of strings for 8 nucleons on 3x1x1 sites (160,000 strings in total).
 
 - A rotation alone reduces the number of strings by 25 to 40 percent, and one layer of phases has a larger effect up to 0.075 MeV^-1. Both together are better than each of them (`data/explore_operator_frames.csv`).
 - The time at which 5000 strings are required is 0.06, 0.10, 0.14, and 0.16 MeV^-1 for zero to three layers (interpolated in the logarithm). Each optimized layer therefore adds about 0.03 to 0.04 MeV^-1.
-- The optimized circuit is better than the Trotter formula with the same number of layers in all cases with more than 12 strings, and it is comparable to that with one more layer or better.
+- The optimized circuit is better than the Trotter formula with the same number of layers in all cases with more than 12 strings, and it is comparable to that with one more layer or better for 3x1x1 sites.
 - The error of the correlator `C(2 t)` with the divided time and 1000 strings does not decrease in all cases with the number of layers for 0.15 MeV^-1 or more. The minimum of the sum of the magnitudes is not the minimum of this error.
 
-**Limits.** The parameters are obtained from the exact `Theta(t)`, and the minimum depends on the start. For two and three layers only chains were computed at this time. The response at 10 MeV requires the correlator up to a few tenths of MeV^-1.
+- For 6 neutrons on 3x2x1 sites and 0.2 MeV^-1 the numbers of strings are 474,139 without layers, 433,058 for three Trotter layers, and 7173 for three optimized layers, and the bond dimensions are 960, 1107, and 29.
+
+**Evolution with moving operators.** In `LayeredEvolution` each step consists of a Trotter step of the truncated operator (`dt = 0.01 MeV^-1`), a change of the layers from their previous values, and a truncation to a fixed number of strings. The exact `Theta(t)` is not used. The form `fixed` uses Trotter layers of up to 0.03 MeV^-1 each that are not
+optimized, i.e. the first steps are applied as a circuit and the later ones to the strings. The last time is 0.3 MeV^-1, and 0.6 MeV^-1 for the divided time. The table gives the error of the response at 10 MeV in percent, direct / divided (`data/explore_operator_evolution.csv`). The error of the Trotter step without a truncation is 0.6 / 0.4 percent (4x1x1).
+
+| box, `C`, `A` | strings | none | fixed, 1 | fixed, 2 | fixed, 3 | optimized, 1 | optimized, 2 | optimized, 3 |
+|---|---|---|---|---|---|---|---|---|
+| 4x1x1, 2, 4 | 100 | 29.1 / 29.7 | 27.1 / 15.3 | 23.3 / 5.4 | 12.9 / 5.1 | 26.6 / 10.9 | 22.4 / 6.8 | 10.4 / 4.3 |
+|  | 1000 | 16.7 / 10.3 | 11.9 / 3.9 | 5.8 / 2.7 | 4.0 / 1.5 | 8.6 / 6.4 | 3.2 / 3.4 | 2.4 / 2.2 |
+| 3x1x1, 4, 8 | 100 | 40.2 / 23.6 | 16.4 / 16.1 | 15.0 / 18.3 | 9.0 / 8.2 | 23.4 / 10.6 | 16.1 / 4.8 | 8.9 / 4.7 |
+|  | 1000 | 23.1 / 12.7 | 21.9 / 11.1 | 11.2 / 3.0 | 3.2 / 5.8 | 17.3 / 4.7 | 12.5 / 4.5 | 5.8 / 3.6 |
+|  | 10,000 | 14.7 / 8.7 | 11.9 / 5.3 | 9.8 / 3.9 | 9.4 / 5.7 | 6.4 / 5.6 | 6.8 / 3.2 | 3.9 / 2.6 |
+| 3x2x1, 2, 6 | 1000 | 6.4 / 6.7 | 7.4 / 4.7 | 4.3 / 3.1 | 4.0 / 1.8 | - | - | - |
+
+- With three layers and the divided time the error is 1.5 to 8.2 percent, where it is 6.7 to 29.7 percent without layers. The errors of the steps do not prevent the gain.
+- The optimized layers are more accurate than the fixed ones in 9 of 15 cases for the divided time, and the difference is smaller than for the exact `Theta(t)`. They were better in 7 of 9 cases for nucleons and in 2 of 6 for neutrons.
+- The errors do not decrease in all cases with the number of strings or of layers, so that a single small value is not evidence for the accuracy. The lost weight is 2 to 60 percent and is not an estimate of the error of the response.
+
+**Limits.** The minimum of the sum of the magnitudes depends on the start. The change of the layers and the Trotter step are applied to all strings of the box, and the cost of these operations for a sparse set of strings was not measured. The correlators use the exact ground state. The boxes have at most 6 sites, and the largest one for nucleons in the evolution has 3 sites. The response at 10 MeV requires the correlator up to a few tenths of MeV^-1.
 
 ## After the milestone (not planned in detail)
 

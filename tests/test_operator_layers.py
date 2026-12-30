@@ -4,7 +4,7 @@ import pytest
 
 from rlm3d.exact_box import OpenBox
 from rlm3d.operator_growth import OperatorGrowth
-from rlm3d.operator_layers import LayeredOperators
+from rlm3d.operator_layers import LayeredEvolution, LayeredOperators
 
 
 def build(C):
@@ -48,3 +48,26 @@ def test_optimization_does_not_increase_the_size():
     K, tau, size = Y.optimize_layers(E, [start], 20)
     assert size < Y.value(E, Y.pack_layers(*start), 1)[0]
     assert np.isclose(size, Y.value(E, Y.pack_layers(K, tau), 1)[0])
+
+
+def test_evolution():
+    """Without a truncation all forms give Theta(t) up to the error of the Trotter formula, and with a truncation the lost weight does not decrease and the number of strings is limited."""
+    X = build(2)
+    Y, want = LayeredOperators(X, 0.4), X.elements(0.04)
+    want = want - Y.elements(Y.coefficients(want))                      # the part proportional to 1
+    error = {}
+    for dt in (0.01, 0.005):
+        for kind, layers in (("none", 0), ("fixed", 2), ("optimized", 1)):
+            P = LayeredEvolution(Y, dt, 10**9, layers, kind, steps=3)
+            for _ in range(round(0.04/dt)):
+                P.step()
+            error[kind, dt] = np.linalg.norm(P.operator() + want - X.elements(0.04))
+            assert P.lost < 1e-10
+    assert np.isclose(error["none", 0.01], error["fixed", 0.01]) and np.isclose(error["none", 0.01], error["optimized", 0.01])
+    assert abs(np.log2(error["none", 0.01]/error["none", 0.005]) - 2) < 0.1
+    P, lost = LayeredEvolution(Y, 0.01, 30, 1, "optimized", steps=5), [0.0]
+    for _ in range(8):
+        P.step()
+        lost.append(P.lost)
+        assert np.count_nonzero(P.c) < 45
+    assert np.all(np.diff(lost) > -1e-12) and lost[-1] > 0
