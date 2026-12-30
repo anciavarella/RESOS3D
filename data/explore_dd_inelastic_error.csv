@@ -2456,3 +2456,15 @@ a,L,S,truncation,source,dt,T,delta,final,initial,t_end,t10,err_0.05,err_0.1,err_
 4,3,2,majorana-mean:4,deuteron,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.08,0.06,,,,,0.0563849,0.0546667,0.0495612,0.0414474,383256712,0.019953,133296,0,450.544,TimeBudgetExceeded: 110.88816308999958 seconds were exceeded in step 27
 4,3,2,majorana-mean:4,deuteron,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.08,0.08,,,,,0.0500241,0.0485429,0.0441294,0.0370756,383256712,0.019953,133296,0,450.544,TimeBudgetExceeded: 110.88816308999958 seconds were exceeded in step 27
 4,3,2,majorana-mean:4,deuteron,0.01,1,1e-05,dpn,"(0, 1, 1)",0.08,0.02,,,,,0.125807,0.121839,0.110101,0.0915997,383256712,0.019953,133296,0,450.544,TimeBudgetExceeded: 110.88816308999958 seconds were exceeded in step 27
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 0)",0.02,0,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 0)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 0)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,dpn,"(0, 0, 0)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 0, 0)","(0, 0, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 0, 1)","(0, 0, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 1, 1)","(0, 0, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,dpn,"(0, 0, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 0, 0)","(0, 1, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 0, 1)","(0, 1, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,"dd (0, 1, 1)","(0, 1, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
+4,3,2,majorana-mean:6,deuteron,0.01,1,1e-05,dpn,"(0, 1, 1)",0.02,0.02,,,,,,,,,402508566,0.00141441,316262,0,450.26,TimeBudgetExceeded: 111.86423311899853 seconds were exceeded in step 12
