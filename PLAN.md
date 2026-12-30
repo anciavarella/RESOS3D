@@ -182,6 +182,9 @@ rlm3d/
   sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
   nucleus_sampler.py  sampled occupation states of 4 to 16 nucleons for the projection with the metric of the nucleus (2026-12-30)
   exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
+  operator_growth.py  exact expansion of the evolved probe in strings and its operator entanglement (2026-12-30)
+  operator_split.py   division of the time between the two operators, one-body frames, and moving operators (2026-12-30)
+  operator_layers.py  strings of operators that are transformed by several layers (2026-12-30)
   probe_contraction.py  contractions of operators of any rank with the densities of one and two nucleons, for small boxes (2026-12-27)
   probe_rank3.py       evolution of the probe with all operators of rank 3 and the replacement of the terms of rank 4 (2026-12-28)
   probe_truncation.py  proposed changes of the truncation of the probe: divided evolution, terms added to the derivative, operators of rank 3 with two nucleons at fixed sites, stationary densities (2026-12-27)
@@ -4047,6 +4050,60 @@ stored states for 4 to 16 nucleons on 8 sites, including states with `<x|Psi> = 
 **Limits.** The periodic nucleus is implemented for 16 nucleons only. The orbitals are not optimized beyond the factor `field`. For (16, 8) the error without noise was not computed again with the state of the sampler.
 
 **Decision** (Anthony, 2026-12-30). The state is not improved further, since the project applies techniques of quantum information science to nuclear dynamics and does not refine traditional methods. An optimization of the orbitals from the samples and terms `n_x n_y n_z` in `W` were proposed and are not pursued.
+
+## Growth of the evolved probe in the space of operators (exploratory, 2026-12-30)
+
+Anthony asked for measurements of the evolved density probe `Theta(t)` with quantities of quantum information science, followed by tests of the division of the time, of moving operators, and of several layers. The code is `rlm3d/operator_growth.py`, `rlm3d/operator_split.py`, and `rlm3d/operator_layers.py`, with a test file for each of them. The scripts are
+`scripts/measure_operator_growth.py`, `measure_operator_split.py`, `measure_operator_frames.py`, and `measure_operator_layers.py`, and the data are `data/explore_operator_*.csv`. The boxes have walls, `a = 2 fm`, and `g = (20, -15.654) MeV`. `C` is the number of components, 4 for nucleons and 2 for neutrons.
+
+**Method.** `Theta(t)` is computed exactly for all numbers of nucleons and expanded in the strings of `{1, c, c^dag, n - f}`, which are orthonormal for `Tr(rho_f A^dag B)`, where `rho_f` is the product state with the filling `f = A/(C N)`. The number of strings and the number of terms of the Schmidt decomposition at a cut into two halves of the sites (bond dimension) are those
+for an omitted weight of 1 percent. All truncations are the best ones for the exact `Theta(t)`. In an evolution the errors of the steps are added, so that these results are not the accuracy of a method.
+
+**Growth** for `f = 0.25`.
+
+| box, `C` | strings at 0.05, 0.1, 0.2 MeV^-1 | bond dimension at 0.05, 0.1, 0.2 MeV^-1 |
+|---|---|---|
+| 4x1x1, 2 | 86, 818, 2652 | 6, 15, 47 |
+| 6x1x1, 2 | 174, 3096, 109,960 | 6, 14, 54 |
+| 3x2x1, 2 | 305, 28,611, 372,561 | 10, 51, 523 |
+| 4x1x1, 4 | 4491, 408,151, 4,071,035 | 10, 80, 539 |
+| 2x2x1 (`1x2x2`), 4 | 20,738, 2,453,887, 9,437,182 | 20, 565, 4402 |
+
+- In a chain the bond dimension depends weakly on the length, and the number of strings does not. For 3x2x1 sites the bond dimension is 10 times that of the chain with the same number of sites.
+- Without the interaction the bond dimension is at most 18 for `1x2x2` and `C = 4`. A quarter of the interaction gives 1270 at 0.2 MeV^-1. Therefore, the growth is caused by the interaction.
+
+**Division of the time.** For an eigenstate `|Psi>` of `H`, `C(t) = <Psi|Theta(t/2) Theta^dag(-t/2)|Psi>`, and one operator at `t/2` gives both factors since `H` is real. Errors of the response at 10 MeV in percent for the same number of terms in each operator.
+
+| box, `C`, `A` | terms | direct | divided |
+|---|---|---|---|
+| 6x1x1, 2, 4 | bond 32, 100 | 3.2, 0.7 | 1.0, 0.2 |
+| 3x2x1, 2, 6 | bond 32, 100 | 7.9, 5.1 | 2.0, 1.1 |
+| 3x1x1, 4, 8 | bond 32, 100 | 10.1, 5.2 | 4.3, 2.3 |
+| 1x2x2, 4, 8 | bond 32, 100, 1000 | 18.4, 14.0, 20.0 | 19.7, 14.4, 18.2 |
+
+- The division reduces the error in the three smaller spaces. For 8 nucleons on `1x2x2` sites it does not up to 1000 terms.
+- The identity requires an eigenstate. If `|Psi>` is the ground state for 0.9 times the interaction (overlap 0.998 to 0.999), the errors without a truncation are 11.2, 10.0, and 6.7 percent for the direct form and 15.2, 17.1, and 15.5 percent for the divided form (6x1x1 with 4 neutrons, and `1x2x2` with 4 and 8 nucleons).
+- The removal of the hopping, or of the hopping and the mean field, from `Theta(t)` increases the error for the bond dimension in most cases and has no consistent effect for strings. For `1x2x2` the mean field was not completed, and 4 nucleons were not computed.
+
+**Moving operators.** The strings are those of `Q c_x Q^dag`, where `Q` consists of layers with a rotation of the operators and with the phases `exp(i tau V_n)` of the interaction, followed by a last rotation. The parameters minimize the sum of the magnitudes of the coefficients for the exact `Theta(t)`. The reference is the symmetric Trotter formula with the same number of layers.
+Number of strings for 8 nucleons on 3x1x1 sites (160,000 strings in total).
+
+| layers | 0.05 | 0.1 | 0.15 | 0.2 | 0.3 MeV^-1 |
+|---|---|---|---|---|---|
+| none | 1964 | 23,604 | 46,022 | 59,138 | 72,192 |
+| 1, Trotter | 2417 | 54,971 | 95,869 | 112,352 | 127,422 |
+| 1, optimized | 12 | 5035 | 25,391 | 47,198 | 70,185 |
+| 2, Trotter | 12 | 28,075 | 82,499 | 102,728 | 121,727 |
+| 2, optimized | 12 | 559 | 12,024 | 34,182 | 70,145 |
+| 3, Trotter | 12 | 205 | 51,872 | 94,853 | 112,697 |
+| 3, optimized | 12 | 19 | 2822 | 19,955 | 60,679 |
+
+- A rotation alone reduces the number of strings by 25 to 40 percent, and one layer of phases has a larger effect up to 0.075 MeV^-1. Both together are better than each of them (`data/explore_operator_frames.csv`).
+- The time at which 5000 strings are required is 0.06, 0.10, 0.13, and 0.16 MeV^-1 for zero to three layers (interpolated in the logarithm). Each optimized layer therefore adds 0.03 to 0.04 MeV^-1.
+- The optimized circuit is better than the Trotter formula with the same number of layers in all cases, and it is comparable to that with one more layer or better.
+- The error of the correlator `C(2 t)` with the divided time and 1000 strings does not decrease in all cases with the number of layers for 0.15 MeV^-1 or more. The minimum of the sum of the magnitudes is not the minimum of this error.
+
+**Limits.** The parameters are obtained from the exact `Theta(t)`, and the minimum depends on the start. For two and three layers only chains were computed at this time. The response at 10 MeV requires the correlator up to a few tenths of MeV^-1.
 
 ## After the milestone (not planned in detail)
 

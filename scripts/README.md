@@ -181,3 +181,11 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
   - `helium A_FM L --q QX QY QZ` is the same for the model of helium-4 in the periodic box (a minute for each momentum).
   - `nucleus A_FM L 16 --q QX QY QZ [--field FACTOR]` is the closed shell of 16 nucleons in the periodic box, which has no exact response, and appends to `data/explore_sampler_nucleus.csv` (2 minutes for `P2n` and 1e5 samples at `L = 4`).
   - `summary` prints the files.
+
+## Growth of the evolved probe in the space of operators (2026-12-30)
+
+- `python scripts/measure_operator_growth.py growth NX NY NZ C [--scale S ...] [--f F ...] [--times T ...] [--no-components] [--single]` computes the number of strings and the operator entanglement and appends to `data/explore_operator_growth.csv` (seconds for up to 7e5 strings, a minute for each time for 2.4e7 strings). `--single` is required for 8 sites and `C = 2`.
+  - `truncate NX NY NZ C A` gives the error of the response for the largest strings, the lowest ranks, and the largest terms at a cut and appends to `data/explore_operator_truncation.csv` (5 minutes for 2.4e7 strings). `summary` prints this file.
+- `python scripts/measure_operator_split.py run NX NY NZ C A [--frames FRAME ...] [--forms FORM ...]` gives the same errors for the divided time and for one-body frames and appends to `data/explore_operator_split.csv` (10 minutes for each frame and form for 2.4e7 strings). `state NX NY NZ C A` uses a state that is not an eigenstate, and `summary` prints the file.
+- `python scripts/measure_operator_frames.py NX NY NZ C A` compares a rotation and the phases of the interaction (`data/explore_operator_frames.csv`, a minute for up to 1.6e5 strings).
+- `python scripts/measure_operator_layers.py NX NY NZ C A [--layers L ...] [--times T ...]` optimizes several layers (`data/explore_operator_layers.csv`, 5 minutes for up to 1.6e5 strings).
