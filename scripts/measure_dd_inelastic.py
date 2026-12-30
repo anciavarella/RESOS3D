@@ -285,6 +285,8 @@ def amplitudes(a, L, S):
             both.append(Sampled(times, C, final, initial, same))
         cuts = [t for t in (0.1, 0.2, 0.4) if t < times[-1] - 1e-9] + [np.inf]
         rows = [resos_rows(p, S, x, cuts, energies, degrees=(0, 2), initial_channels=(channel,)) for x in both]
+        # both estimators are computed before the first row is written, since a file with rows in the table is not computed again
+        packets = [packet_rows(p, S, x, [t for t in cuts if np.isfinite(t)] + [times[-1]], energies, dt=times[1], t_end=times[-1], initial_channels=(channel,)) for x in both]
         zero = {(r["E"], r["eps"], r["degree"]): r for r in rows[1] if r["T"] == 0}
         for r, x in zip(*rows):
             if r["T"] == 0:
@@ -294,8 +296,7 @@ def amplitudes(a, L, S):
                 if k in r:
                     row |= {k: r[k], k + "_exact": x[k], k + "_zero": zero[r["E"], r["eps"], r["degree"]][k]}
             append(out, AMPLITUDE_COLUMNS, common | row)
-        rows = [packet_rows(p, S, x, [t for t in cuts if np.isfinite(t)] + [times[-1]], energies, dt=times[1], t_end=times[-1], initial_channels=(channel,)) for x in both]
-        for r, x in zip(*rows):
+        for r, x in zip(*packets):
             if r["status"]:
                 continue
             append(out, AMPLITUDE_COLUMNS, common | dict(estimator="packet", E=r["E"], t_max=r["T"], packet=f"{r['final']}<-{r['initial']}", t_used=r["window"], S_packet=r["S"], S_packet_exact=x["S"], S_free=r["S_free"],
