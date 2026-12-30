@@ -185,6 +185,7 @@ rlm3d/
   operator_growth.py  exact expansion of the evolved probe in strings and its operator entanglement (2026-12-30)
   operator_split.py   division of the time between the two operators, one-body frames, and moving operators (2026-12-30)
   operator_layers.py  strings of operators that are transformed by several layers (2026-12-30)
+  sparse_strings.py   sparse evolution of the probe in strings, and correlators with a circuit (2026-12-30)
   probe_contraction.py  contractions of operators of any rank with the densities of one and two nucleons, for small boxes (2026-12-27)
   probe_rank3.py       evolution of the probe with all operators of rank 3 and the replacement of the terms of rank 4 (2026-12-28)
   probe_truncation.py  proposed changes of the truncation of the probe: divided evolution, terms added to the derivative, operators of rank 3 with two nucleons at fixed sites, stationary densities (2026-12-27)
@@ -4121,7 +4122,36 @@ optimized, i.e. the first steps are applied as a circuit and the later ones to t
 - The optimized layers are more accurate than the fixed ones in 9 of 15 cases for the divided time, and the difference is smaller than for the exact `Theta(t)`. They were better in 7 of 9 cases for nucleons and in 2 of 6 for neutrons.
 - The errors do not decrease in all cases with the number of strings or of layers, so that a single small value is not evidence for the accuracy. The lost weight is 2 to 60 percent and is not an estimate of the error of the response.
 
-**Limits.** The minimum of the sum of the magnitudes depends on the start. The change of the layers and the Trotter step are applied to all strings of the box, and the cost of these operations for a sparse set of strings was not measured. The correlators use the exact ground state. The boxes have at most 6 sites, and the largest one for nucleons in the evolution has 3 sites. The response at 10 MeV requires the correlator up to a few tenths of MeV^-1.
+**Limits.** The minimum of the sum of the magnitudes depends on the start. The change of the layers and the Trotter step are applied to all strings of the box, and the cost of these operations for a sparse set of strings was not measured. The correlators use the exact ground state. The boxes have at most 6 sites, and the largest one for nucleons in the evolution has 3 sites. The response at 10 MeV requires the correlator up to a few tenths of MeV^-1. The growth on `2x2x2` sites was computed only up to 0.02 MeV^-1, the chain with 8 sites was not computed, and the evolution with optimized layers on 3x2x1 sites was stopped without a result, since these runs required too much time.
+
+### Sparse strings with a circuit
+
+The code is `rlm3d/sparse_strings.py`, the tests are `tests/test_sparse_strings.py`, and the runs are made with `scripts/measure_hybrid.py` (`data/explore_hybrid.csv`). Only the kept strings are stored, with 2 bits for each of up to 32 modes.
+
+**Form of the correlator.** The evolutions with `H` for different times commute. Therefore, fixed layers do not have to be applied to the strings, and for an eigenstate
+
+    C(t_1 + s + t_2) = <Psi|Theta(t_1) exp(-i (H - E) s) Theta^dag(-t_2)|Psi>,
+
+where a circuit with Trotter steps evolves a state for the time `s` and the strings are evolved for `t_1 = t_2`. The gain of about 0.03 MeV^-1 for each fixed layer that is described above is the time of this layer.
+
+**Reference without strings.** The same circuit gives the correlator up to `t = S`, and the later part is set to zero. This reference was not included in the previous comparisons of the layers. The table gives the error of the response at 10 MeV in percent for Trotter steps of 0.02 MeV^-1, without strings / with 10,000 strings, for the correlator up to 0.6 MeV^-1.
+
+| box, `C`, `A` | `S = 0` | 0.08 (4 steps) | 0.16 (8) | 0.24 (12) | 0.32 (16) | 0.4 (20) | 0.6 (30, no strings required) |
+|---|---|---|---|---|---|---|---|
+| 3x2x1, 2, 6 | 87.8 / 7.3 | 32.0 / 2.2 | 12.5 / 1.9 | 5.9 / 1.5 | 3.2 / 1.7 | 2.1 / 1.9 | 1.9 |
+| 1x2x2, 4, 8 | 85.9 / 30.9 | 23.2 / 20.2 | 11.1 / 11.2 | 9.4 / 6.5 | 6.6 / 4.6 | 5.6 / 4.4 | 4.3 |
+| 2x2x2, 2, 8 | 81.1 / 29.8 | 21.3 / 8.1 | 14.4 / 6.5 | 9.4 / 3.9 | 4.7 / 3.6 | 3.2 / 3.6 | 3.8 |
+| 2x2x2, 4, 4 | 84.4 / 14.8 | 27.8 / 6.8 | 15.7 / 6.7 | 9.7 / 4.5 | 5.3 / 4.8 | 4.0 / 4.9 | 5.0 |
+| 2x2x2, 4, 8 | 81.9 / 35.9 | 25.5 / 6.9 | 14.9 / 9.6 | 10.1 / 7.9 | 6.8 / 7.8 | 6.9 / 7.8 | 7.8 |
+
+- The strings reduce the error for short circuits, and the reduction is small for 8 nucleons on `1x2x2` sites. An error of 5 percent requires 4, 16, 12, and 12 steps with strings and 16, 30, 16, and 20 steps without strings in the first four cases. For 8 nucleons on `2x2x2` sites the error of the Trotter formula is larger than 5 percent.
+- The error at large `S` is that of the Trotter formula. For `1x2x2` it decreases from 4.3 to 1.1 percent for steps of 0.01 MeV^-1.
+- 10,000 strings are not consistently more accurate than 1000. The strings lose 28 to 55 percent of the weight for `S = 0.08` to 0.24 on the cube.
+- **Number of gates.** On `2x2x2` sites and for `C = 4` a Trotter step has 240 gates `exp(i tau n_m n_m')` and 112 rotations of two modes, and for `C = 2` it has 56 and 56. The gates that a mapping to qubits adds are not contained.
+- **Number of measurements.** The sum of the magnitudes of the strings determines the statistical error if the terms are measured independently. For an error of 0.05 `C(0)` at one time, the bound is 2e5 to 3e7 measurements for the circuit alone, 1e9 to 5e10 with 1000 strings, and 5e11 to 4e14 with 10,000 strings. A simultaneous measurement of
+  commuting terms was not considered and would decrease these numbers.
+
+**Conclusion.** The strings decrease the number of Trotter steps by a factor of 1.3 to 4 and increase the number of measurements by a factor of 1e3 or more. With independent measurements this is not an advantage over the circuit alone.
 
 ## After the milestone (not planned in detail)
 
