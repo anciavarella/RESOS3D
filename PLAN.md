@@ -4046,7 +4046,7 @@ stored states for 4 to 16 nucleons on 8 sites, including states with `<x|Psi> = 
 
 **Limits.** The periodic nucleus is implemented for 16 nucleons only. The orbitals are not optimized beyond the factor `field`. For (16, 8) the error without noise was not computed again with the state of the sampler.
 
-**Decision for Anthony.** Whether the state is improved next, for example with an optimization of the orbitals from the samples or with terms `n_x n_y n_z` in `W`. The statistical error does not limit the response at these sizes.
+**Decision** (Anthony, 2026-12-30). The state is not improved further, since the project applies techniques of quantum information science to nuclear dynamics and does not refine traditional methods. An optimization of the orbitals from the samples and terms `n_x n_y n_z` in `W` were proposed and are not pursued.
 
 ## After the milestone (not planned in detail)
 
