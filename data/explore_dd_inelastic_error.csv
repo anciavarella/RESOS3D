@@ -3836,3 +3836,21 @@ a,L,S,truncation,source,dt,T,delta,final,initial,t_end,t10,err_0.05,err_0.1,err_
 4,3,0,pair:2:both,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 1, 1)",1,0,,0.866683,1.35385,1.52792,4.34072,1.47684,0.554854,0.377319,0,0,729,0,12.0006,
 4,3,0,pair:2:both,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 1, 1)",1,0,,0.62298,1.17752,1.75875,0.729178,0.521734,0.356917,0.252017,0,0,729,0,12.0006,
 4,3,0,pair:2:both,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 1, 1)",1,0,,0.530182,1.13657,1.81792,0.7074,0.473617,0.298027,0.206229,0,0,729,0,12.0006,
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 0)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 0)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 0)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 0)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 0)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 0)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 0, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 0, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 0, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 0, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 0, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 0, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 0, 0)","(0, 1, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 0, 1)","(0, 1, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"dd0 (0, 1, 1)","(0, 1, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 0, 0)","(0, 1, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 0, 1)","(0, 1, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
+4,3,0,separate:5:transition,deuteron,0.01,1,1e-05,"tp (0, 1, 1)","(0, 1, 1)",0.04,0.04,,,,,,,,,0,0,76810,0.000960624,900.744,TimeBudgetExceeded: the time of the job was exceeded
