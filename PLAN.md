@@ -4182,7 +4182,7 @@ Errors of the response at 10 MeV in percent for the last form, with `cost` for `
 - The errors for nucleons remain at 19 to 57 percent. Therefore, the dressed strings with a truncation by the magnitude are not an accurate classical method for nucleons at 10 MeV with 10,000 strings.
 - Without a dressing, ten times more strings decrease the error by more than 10 percent of its value in only one of four cases. The fixed set `P2n` with 320 operators and the metric of the exact state has 0.1 to 3.5 percent on 8 sites ("Closures with the metric of the nucleus"). The treatment of the removed strings is therefore more important than the dressing and the number of strings.
 
-**Not tested.** The evaluation with sampled occupation states, 8 nucleons on `2x2x2` sites, and dressed strings for which the removed strings are projected onto the kept ones with the metric of the nucleus.
+**Not tested.** The evaluation with sampled occupation states, 8 nucleons on `2x2x2` sites, and dressed strings for which the removed strings are projected onto the kept ones with the metric of the nucleus. The last item was proposed, and Anthony decided on 2026-12-30 that it is not pursued now.
 
 ## After the milestone (not planned in detail)
 
