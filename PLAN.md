@@ -179,6 +179,7 @@ rlm3d/
   probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
   probe_kernels.py  Numba kernels for the rank 2 of probe_cubic.py that use the range of V (2026-12-27), and for the rank 3 of probe_rank3.py (2026-12-29)
   sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
+  nucleus_sampler.py  sampled positions of 4 to 16 nucleons for the projection with the metric of the nucleus (2026-12-30)
   exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
   probe_contraction.py  contractions of operators of any rank with the densities of one and two nucleons, for small boxes (2026-12-27)
   probe_rank3.py       evolution of the probe with all operators of rank 3 and the replacement of the terms of rank 4 (2026-12-28)

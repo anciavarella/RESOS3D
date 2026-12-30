@@ -173,3 +173,11 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
     (Part 3, 4 and 8 nucleons on 8 sites), and `rank3 NX NY NZ A [--forms 3:field 3:pairs]` is the rank 3 without its own interaction (Part 4).
   - `criteria [--eps EPS]` prints the table of the criteria, and `summary` prints the files.
 - `python scripts/plot_closure.py` draws the figures of `writeup/closure_note.tex` and does not overwrite an existing file.
+
+## Sampler for 4 to 16 nucleons (2026-12-30)
+
+- `python scripts/measure_sampler.py box NX NY NZ A [--set SET] [--samples N ...] [--seeds N] [--cache DIR] [--no-clean]` computes the response with the projection and positions from the sampler of `rlm3d/nucleus_sampler.py`, compares it with the exact response, and appends to `data/explore_sampler.csv`.
+  A seed takes about 10 s for the state and 1e5 configurations. The sum over all positions with the same state (omitted with `--no-clean`) and the exact response take several minutes for 12 and 16 nucleons.
+  - `helium A_FM L --q QX QY QZ` is the same for the model of helium-4 in the periodic box (a minute for each momentum).
+  - `nucleus A_FM L 16 --q QX QY QZ [--field FACTOR]` is the closed shell of 16 nucleons in the periodic box, which has no exact response, and appends to `data/explore_sampler_nucleus.csv` (2 minutes for `P2n` and 1e5 configurations at `L = 4`).
+  - `summary` prints the files.
