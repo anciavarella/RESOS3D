@@ -1,0 +1,135 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{placeins}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\graphicspath{{../figures/}}
+\setlength{\tabcolsep}{6pt}
+
+\begin{document}
+
+\begin{document}
+
+\title{Inelastic Scattering of Two Deuterons from Truncated Operator Propagation}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+\aitodo{The abstract is written after all truncations are completed.}
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+Real-time Estimators for Scattering Observables (RESOS)~\cite{Burbano:2025pef,Briceno:2026hbx,Burbano:2026hom} obtain scattering amplitudes from the Fourier transform of real time correlators at a finite width $\epsilon$. The correlators of several nucleons can be computed from operators that are evolved in the Heisenberg picture. The cost of this evolution is reduced by a truncation of the weight of the operators, where the weight is the number of fermion operators in a product.
+In earlier work in this repository, truncations were developed for Majorana monomials, for separately evolved operators, and for separately evolved pairs of operators. They were applied to elastic scattering at low energy, which requires longer times than those at which the truncations are accurate.
+
+Inelastic scattering occurs at a higher energy, and a larger $\epsilon$ and a shorter time may be sufficient. In this work, the breakup of a deuteron in the scattering of two deuterons with total spin $S=2$ and the rearrangement into a triton and a proton or a helium-3 nucleus and a neutron with $S=0$ are studied on a cubic lattice in leading-order pionless effective field theory. The amplitudes are extracted with RESOS and with wave packets. All correlators are computed exactly in the same boxes, so that the error of each truncation is separated from the error of the estimator.
+The Hamiltonian, the states, and the estimators are defined in Section~\ref{sec:method}. The estimators are tested with exact correlators in Section~\ref{sec:exact}. The truncations are defined in Section~\ref{sec:truncations} and compared with the exact results in Section~\ref{sec:results}. Every number in this note is contained in the files {\tt data/explore\_dd\_inelastic\_*} that are named in the text.
+
+\section{Channels and Estimators}
+\label{sec:method}
+\subsection{Hamiltonian and channels}
+The nucleons are on a periodic cubic lattice with $L^3$ sites and the spacing $a$. The Hamiltonian contains the hopping between neighboring sites, the contact interactions in the channels $^3S_1$ and $^1S_0$, and a three-body contact interaction with the coupling $D$. The coupling in $^3S_1$ is fitted to the energy $-2.2246$ MeV of the deuteron on the infinite lattice, and that in $^1S_0$ to the scattering length $-23.7$ fm. The coupling $D$ is fitted to the energy $-8.48$ MeV of the triton in the box of the calculation.
+In the boxes with $a=3$ fm and $L=2$, $a=2$ fm and $L=2$, and $a=2$ fm and $L=3$ the triton is below this energy for every repulsive $D$, and the coupling of the next larger box is used. The couplings are in {\tt data/explore\_dd\_inelastic\_couplings.csv}. The kinetic mass of the triton is $9.0$, $5.1$, $3.6$, and $2.4$ times $3m$ at $a=4$, $3$, $2.5$, and $2$ fm for $L=6$, which is an artifact of the lattice. The measured dispersion of every cluster is used below.
+
+The channels are two deuterons ($dd$), a deuteron, a proton, and a neutron ($dpn$) for $S=2$, and a triton and a proton combined with a helium-3 nucleus and a neutron to isospin $0$ ($tp$) for $S=0$. The states contain the exact wavefunctions of the clusters in the box. The two clusters have the momenta $\vec{q}$ and $-\vec{q}$, and the states are summed over the $n$ momenta of a shell that is related by the symmetries of the cube. The states of different channels are not orthogonal, and their overlap is included. Energies are given relative to that of two deuterons at rest, so that the breakup begins at $2.22$ MeV on the infinite lattice.
+
+\subsection{RESOS}
+The correlator of the states $i$ and $f$ is $C_{fi}(t)=\bra{f}e^{-i\hat{H}'t}\ket{i}$, where $\hat{H}'$ is the Hamiltonian with the energy of two deuterons subtracted. With $z=E+i\epsilon$, the amplitude is
+\begin{equation}
+T_{fi}(z) = (z-E_f)(z-E_i)\,G_{fi}(z) - (z-E_f)\braket{f|i} \ \ \ , \ \ \ G_{fi}(z) = -i\int_0^\infty dt\ e^{izt}\,C_{fi}(t) \ \ \ ,
+\label{eq:amplitude}
+\end{equation}
+where $E_i$ and $E_f$ are the energies of the clusters. The disconnected part of the correlator is integrated exactly, and only the connected part is set to zero after the last time $T$. A result in which the connected part is set to zero at all times is given with every amplitude and is denoted as zero. It contains no interaction between the clusters after $t=0$. The amplitude is interpolated in $E_f$ and $E_i$ from the shells of the box to the energy $E$ with polynomials of degree $0$ to $3$, where the degree $0$ uses the nearest shell. The S matrix is
+\begin{equation}
+S_{fi}(E) = \delta_{fi} - 2\pi i\sqrt{\rho_f\,\rho_i}\ \frac{(La)^3}{\sqrt{n_f n_i}}\,T_{fi} \ \ \ , \ \ \ \rho_c(E) = \frac{q^2}{2\pi^2\left|dE_c/dq\right|} \ \ \ .
+\label{eq:smatrix}
+\end{equation}
+The probability of the breakup is obtained from the sum over the exact states of $dpn$,
+\begin{equation}
+P(E) = 4\pi^2\rho_i\,\frac{(La)^3}{n_i}\sum_{f\in dpn}\left|T_{fi}\right|^2\delta_\epsilon(E-E_f) \ \ \ , \ \ \ \delta_\epsilon(x) = \frac{\epsilon/\pi}{x^2+\epsilon^2} \ \ \ ,
+\label{eq:breakup}
+\end{equation}
+and from $1-|S_{ii}|^2$. The probability of the rearrangement is $|S_{fi}|^2$ with $f=tp$. The energy of two clusters is averaged over the angles of $\vec{q}$. It has a maximum at $3.9$, $8.0$, $12.4$, and $21.0$ MeV for two deuterons at $a=4$, $3$, $2.5$, and $2$ fm, and no amplitude is defined above this energy.
+
+\subsection{Wave packets}
+The S matrix can also be obtained from the correlator of an incoming and an outgoing wave packet~\cite{Tannor:1993},
+\begin{equation}
+S_{fi}(E) = \frac{1}{2\pi\,\eta_f(E)^*\,\eta_i(E)}\int dt\ e^{iEt}\bra{\Phi_f}e^{-i\hat{H}'t}\ket{\Phi_i} \ \ \ ,
+\label{eq:packet}
+\end{equation}
+where $\eta_c(E)$ is the amplitude of the packet $\Phi_c$ at the energy $E$. The packets are Gaussian functions of the distance between the clusters with an average momentum, and their correlators are sums over those of the shells. No additional evolution is required. The packets were selected for every box without an interaction, such that the result $S_{free}$ is close to $1$, and the same packets are used for all truncations.
+
+\section{Estimators with Exact Correlators}
+\label{sec:exact}
+The exact correlators were computed with a Lanczos recursion in the space of four nucleons with the total momentum zero. The recursion was compared with an independent representation of the Hamiltonian and with the stored correlators of earlier work.
+
+\subsection{Breakup, $S=2$}
+\begin{table}
+\centering
+\begin{tabular}{cc|ccccc|cc}
+& & \multicolumn{5}{c|}{Packets, $|S|$} & \multicolumn{2}{c}{RESOS} \\
+$a$ (fm) & $E$ (MeV) & $L=5$ & $L=6$ & $T=0.4$ & $T=1$ & $|S_{free}|$ & $|S|$ & $P$ \\
+\hline
+$4$ & $1$ & $0.99$ & $0.76$ & $0.08$ & $0.25$ & $0.98$ & $2.75$ & $0.27$ \\
+$4$ & $3$ & $0.51$ & $0.45$ & $0.05$ & $0.20$ & $0.63$ & $1.26$ & $0.43$ \\
+$3$ & $1$ & $0.82$ & $0.88$ & $0.11$ & $0.37$ & $1.00$ & $2.87$ & $0.30$ \\
+$3$ & $3$ & $1.44$ & $0.60$ & $0.22$ & $0.54$ & $0.96$ & $2.39$ & $0.60$ \\
+$3$ & $5$ & $0.54$ & $0.69$ & $0.16$ & $0.52$ & $0.97$ & $1.20$ & $0.49$ \\
+$2.5$ & $1$ & $0.52$ & $0.74$ & $0.16$ & $0.44$ & $0.82$ & $10.4$ & $1.06$ \\
+$2.5$ & $3$ & $1.95$ & $0.93$ & $0.47$ & $0.93$ & $1.02$ & $2.99$ & $0.77$ \\
+$2.5$ & $5$ & $0.57$ & $0.60$ & $0.39$ & & $1.01$ & $2.12$ & $0.75$ \\
+$2$ & $1$ & $0.17$ & $0.49$ & $0.15$ & $0.33$ & $0.64$ & $9.00$ & $2.08$ \\
+$2$ & $3$ & $0.71$ & $0.76$ & $0.43$ & $0.77$ & $1.02$ & $1.78$ & $0.50$ \\
+$2$ & $5$ & $0.87$ & $0.77$ & $0.66$ & & $0.96$ & $2.36$ & $0.96$ \\
+\end{tabular}
+\caption{The elastic element of the S matrix and the probability $P$ of the breakup for $S=2$ from exact correlators ({\tt data/explore\_dd\_inelastic\_window.csv}). The columns of the packets give $|S|$ for the complete window at $L=5$ and $L=6$ and for $L=6$ if the correlators are cut at $T=0.4$ and $1$ MeV$^{-1}$. The entry is empty if the window is shorter than $1$ MeV$^{-1}$. $|S_{free}|$ is the result for $L=6$ without an interaction. The columns of RESOS were computed for $L=6$ and $\epsilon=2$ MeV with the degree $0$ of the interpolation. Unitarity requires $|S|=1$ at $E=1$ MeV.}
+\label{tab:exact}
+\end{table}
+
+Table~\ref{tab:exact} shows the elastic element of the S matrix for $S=2$. Below the breakup unitarity requires $|S|=1$. For $L=6$ the packets give $0.49$ to $0.88$ at $E=1$ MeV. The value $0.99$ at $a=4$ fm and $L=5$ changes to $0.76$ at $L=6$ and is not a converged result. At $a=3$, $2.5$, and $2$ fm the values approach $1$ as $L$ is increased from $3$ to $6$, and they are not converged. If the correlators are cut at $0.4$ MeV$^{-1}$, the scattering is not completed and $|S|$ is between $0.05$ and $0.66$.
+
+With RESOS $|S|$ is above $1$ in most cases, so that $1-|S|^2$ is negative and does not agree with the sum over the states of $dpn$. At $a=4$ fm and $E=3$ MeV the probability of the breakup from Eq.~\eqref{eq:breakup} changes from $0.43$ to $3.7$ between the degrees $0$ and $3$ of the interpolation. Therefore, neither estimator determines the probability of the breakup with a controlled error in boxes with $L\leq6$. In the following, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities.
+
+\subsection{Rearrangement, $S=0$}
+\aitodo{Diagnostic 2 is added after the exact runs for $L=6$.}
+
+\section{Truncations}
+\label{sec:truncations}
+Four groups of truncations are compared.
+\begin{itemize}
+\item {\tt majorana:K}. The operator is a sum of Majorana monomials, and monomials with more than $K$ operators are deleted. In {\tt majorana-RULE:K} they are replaced by shorter ones after every rotation, with the rules {\tt mean}, {\tt first}, {\tt rotated}, and {\tt merge}.
+\item {\tt separate:W:FIELD}. The four operators $\hat{c}(t)$ of the two deuterons are evolved separately and truncated at the weight $W$. The removed terms are deleted ({\tt vacuum}) or contracted with a density of the other nucleons ({\tt separate}, {\tt source}, and {\tt transition}).
+\item {\tt pair:R:FIELD}. The two pairs of operators are evolved separately with at most $R$ annihilation operators, without a field ({\tt none}) with the mean field of the first pair in the evolution of the second pair ({\tt second}), or with the mean field of the other pair in the evolution of both pairs ({\tt both}).
+\item The ending {\tt +half} denotes an evolution in which the operators of the initial and of the final state are both evolved for the time $t/2$.
+\end{itemize}
+Two sources are used. The source {\tt local} creates each pair of nucleons at one site, and the source {\tt deuteron} contains the wavefunctions of the deuterons. The evolved operator is always that of two deuterons, and the final state is fixed and contains the exact wavefunctions of its channel. The steps are $0.01$, $0.005$, and $0.0025$ MeV$^{-1}$ at $a=4$, $3$, and $2$ fm, and coefficients below $10^{-5}$ are removed. Every run has a limit of the time of the computation, and the correlators are stored up to the last complete step.
+
+\section{Results}
+\label{sec:results}
+\aitodo{Comparison of all truncations.}
+
+\section{Discussion}
+\label{sec:discussion}
+\aitodo{Conclusions.}
+
+\bibliographystyle{apsrev4-2}
+\bibliography{hamiltonian_basis_note,dd_inelastic_note}
+
+\end{document}
