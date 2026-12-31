@@ -279,11 +279,14 @@ def _flipped(p, y, spin, isospin):
 
 
 class Evolution:
-    """The bras of all sources for one truncation. states[t, i] is the array for the time index t and the source i, and steps is the number of complete steps."""
+    """The bras of all sources for one truncation. states[t, i] is the array for the time index t and the source i, and steps is the number of complete steps.
 
-    def __init__(self, p, S, truncation, source, initial, dt, n_steps, delta=0.0, every=1, max_seconds=None, omitted=OMITTED):
+    With the matrix final[f, x] of the final states, states[t, i, f] contains only their overlaps with the bras. The memory of the bras at all times is several GB for S = 0 and L = 4."""
+
+    def __init__(self, p, S, truncation, source, initial, dt, n_steps, delta=0.0, every=1, max_seconds=None, omitted=OMITTED, final=None):
         self.p, self.S, self.name, self.dt, self.n_steps, self.delta, self.every = p, S, truncation, dt, n_steps, delta, every
-        self.states = np.zeros((n_steps//every + 1, len(initial), len(COMPONENTS[S])) + (p.n_sites,)*3, complex)
+        shape = (len(COMPONENTS[S]),) + (p.n_sites,)*3 if final is None else (len(final),)
+        self.states = np.zeros((n_steps//every + 1, len(initial)) + shape, complex)
         self.done, self.stopped = n_steps//every, None
         self.record = dict(removed=0, weight=0.0, peak=0, jobs=0, omitted=0.0, fallbacks=0)
         start = time.perf_counter()
@@ -298,6 +301,8 @@ class Evolution:
                 """The bra of the job at the record k, from the callback of the engine."""
                 if k <= self.done:
                     use = np.nonzero(weights)[0]
+                    if final is not None:
+                        y = final @ np.ravel(y)
                     for i in use:
                         self.states[k, i] += weights[i]*y
                 self.last = k
@@ -524,9 +529,9 @@ def correlators(p, S, truncation, source, final, initial, dt, n_steps, delta=0.0
         C, record, stopped = replaced_correlators(p, S, t, source, final, initial, dt, n_steps, delta, every, max_seconds)
     else:
         limit = None if max_seconds is None else max_seconds/(2 if t.half else 1)
-        E = Evolution(p, S, t, source, initial, dt/2 if t.half else dt, n_steps, delta, every, limit, omitted)
+        F = None if t.half else np.array([f.ravel() for f in final])
+        E = Evolution(p, S, t, source, initial, dt/2 if t.half else dt, n_steps, delta, every, limit, omitted, F)
         U, record, stopped = E.states, E.record, E.stopped
-        F = np.array([f.ravel() for f in final])
         if t.half:
             same = source == "deuteron" and len(final) == len(initial) and all(isinstance(x, Shell) for x in initial) and all(
                 np.allclose(f, channel_state(p, _deuterons(S), x), atol=1e-12) for f, x in zip(final, initial))
@@ -548,7 +553,7 @@ def correlators(p, S, truncation, source, final, initial, dt, n_steps, delta=0.0
             flips = S == 0 and t.engine == "separate" and source == "deuteron"
             C = np.array([np.stack([_symmetrized(p, y, flips) for y in v]).reshape(len(final), -1) @ u.reshape(len(initial), -1).T for u, v in zip(U[:n], V[:n])]).reshape(n, len(final), len(initial))
         else:
-            C = np.array([F @ u.reshape(len(initial), -1).T for u in U]).reshape(len(U), len(final), len(initial))
+            C = U.transpose(0, 2, 1)
     if stopped is not None:
         stop = PropagationStopped(stopped)
         stop.out, stop.record = C, record
