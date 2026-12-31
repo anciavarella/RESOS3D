@@ -7,6 +7,7 @@
     python scripts/measure_dd_inelastic.py amplitudes A_FM L S
     python scripts/measure_dd_inelastic.py summary
     python scripts/measure_dd_inelastic.py comparison
+    python scripts/measure_dd_inelastic.py conclusion
 
 tune        fits D to the triton and appends to data/explore_dd_inelastic_couplings.csv
 exact       saves the exact correlators of all channels and shells in data/explore_dd_inelastic_exact_S<S>_a<a>_L<L>.npz, or with --shells N in the file with the ending _nN, and the other parts use the file with the largest N
@@ -15,6 +16,7 @@ truncate    saves the correlators of each truncation in data/explore_dd_inelasti
 amplitudes  applies both estimators to all files of truncate and appends to data/explore_dd_inelastic_amplitudes.csv
 summary     prints the smallest epsilon and the largest time for which the inelastic probability has an error below 20 percent, and appends them to data/explore_dd_inelastic_summary.csv
 comparison  saves the errors of the correlators and of the inelastic probability of every truncation in one table (data/explore_dd_inelastic_comparison.csv) and does not overwrite an existing file
+conclusion  saves the largest time up to which the inelastic probability has an error below 20 percent for all energies in data/explore_dd_inelastic_conclusion.csv, after the part comparison
 """
 import argparse
 import resource
@@ -408,6 +410,48 @@ def comparison():
     print(path.name, len(inelastic), "rows")
 
 
+def largest_time(items):
+    """The largest time up to which all errors are below 20 percent, with the largest error and the median error of the form zero at this time, or None.
+
+    items[t] is a list of pairs with the error of the truncation and that of the form zero, one for each energy. A time is used only if the median error of the form zero is at least 20 percent, since the truncation is not tested otherwise."""
+    found = None
+    for t in sorted(items):
+        errors, zero = np.array(items[t]).T
+        if errors.max() >= 0.2:
+            break
+        if np.median(zero) >= 0.2:
+            found = t, float(errors.max()), float(np.median(zero))
+    return found
+
+
+def conclusion():
+    """For every truncation, box, source, and epsilon the largest time up to which the inelastic probability from RESOS has an error below 20 percent for all energies and at all shorter times of the table, from the tables amplitudes and comparison. The entry is empty if there is none.
+
+    The degree of the interpolation is 0. longest is the last time of the run with the same epsilon, and t10 is the largest time with an error of the correlators below 10 percent."""
+    import csv
+    with open(DATA/"explore_dd_inelastic_amplitudes.csv", newline="") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["estimator"] == "resos" and r["degree"] == "0"]
+    keys = ("S", "a", "L", "source", "truncation", "delta", "T")
+    with open(DATA/"explore_dd_inelastic_comparison.csv", newline="") as fh:
+        t10 = {tuple(r[k] for k in keys): r["t10"] for r in csv.DictReader(fh)}
+    path = DATA/"explore_dd_inelastic_conclusion.csv"
+    if path.exists():
+        print(path.name, "exists")
+        return
+    groups = {}
+    for r in rows:
+        q = "P_sum" if r["S"] == "2" else "P_transfer"
+        if r[q]:
+            exact = float(r[q + "_exact"])
+            pair = abs(float(r[q])/exact - 1), abs(float(r[q + "_zero"])/exact - 1)
+            groups.setdefault((*(r[k] for k in keys), r["eps"]), {}).setdefault(float(r["t_used"]), []).append(pair)
+    out = ResultsFile(path, (*keys, "eps"))
+    for key, items in sorted(groups.items()):
+        t, error, zero = largest_time(items) or ("", "", "")
+        out.append(dict(zip((*keys, "eps"), key)) | dict(t_max=t, error_max=error, error_zero=zero, longest=max(items), t10=t10.get(key[:-1], "")))
+    print(path.name, len(groups), "rows")
+
+
 def window(a, L, S):
     out = ResultsFile(DATA/"explore_dd_inelastic_window.csv", ("a", "L", "S", "source", "estimator", "E", "eps", "T", "packet", "degree"))
     out.columns = WINDOW_COLUMNS
@@ -417,14 +461,14 @@ def window(a, L, S):
     write_rows(out, packet_rows(p, S, source, t_end=t_end), a=a, L=L, S=S, source="deuteron", estimator="packet")
 
 
-PARTS = ("tune", "exact", "window", "truncate", "amplitudes", "summary", "comparison")
+PARTS = ("tune", "exact", "window", "truncate", "amplitudes", "summary", "comparison", "conclusion")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
     for name in PARTS:
         s = sub.add_parser(name)
-        if name in ("summary", "comparison"):
+        if name in ("summary", "comparison", "conclusion"):
             continue
         s.add_argument("a", type=float)
         s.add_argument("L", type=int)
@@ -463,4 +507,4 @@ if __name__ == "__main__":
     if args.part == "amplitudes":
         amplitudes(args.a, args.L, args.S)
         sys.exit()
-    {"summary": summary, "comparison": comparison}[args.part]()
+    {"summary": summary, "comparison": comparison, "conclusion": conclusion}[args.part]()

@@ -72,7 +72,7 @@ The following work was not done as a numbered stage. Each item has its own secti
   (section "Speed and memory of the engines on the cubic lattice").
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
-- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). The code, the exact references for `S = 2` and `S = 0`, and both diagnostics are completed, and the runs of the truncations are in progress (section "Inelastic scattering of two deuterons").
+- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). Completed on 2026-12-31, with the note `writeup/dd_inelastic_note.tex`. At `a = 4 fm` the pair operators with rank 3 give the breakup probability of the box within 20 percent, no truncation gives `dd -> t p` at `a` = 3 and 2 fm, and no estimator gives a physical probability in boxes with `L <= 6` (section "Inelastic scattering of two deuterons"). The next step is open.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -4038,6 +4038,144 @@ RESOS with the degree 0 at `E = 1 MeV`, `epsilon = 2 MeV`, and `L = 6`.
 - Without an interaction the packets for `L = 6` give 0.82 to 1.20 at `a` = 4, 3, and 2.5 fm. Therefore, the violation of the unitarity at these values of `a` is caused mostly by the interaction in the box and not by the packets. At `a = 2 fm` the packets are not accurate (0.45 to 0.94).
 - **Symmetry.** The packets give the same `|S|` for `dd -> tp` and `tp -> dd` within 0.001. This tests the correlators and not the estimator. With RESOS and the degree 0 the two elements at `E = 1 MeV` agree within 2 percent at `a` = 4 and 3 fm and within 15 percent at 2.5 fm, and they differ by a factor of 17 at 2 fm. For the other energies and degrees they differ by factors of up to 34.
 - As for `S = 2`, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities of the rearrangement.
+
+### Truncations for `S = 2` and `S = 0` (stages 2, 4, and 5)
+
+All names of `TRUNCATIONS` and `HALF` were run for both sources and both spins at `a` = 4, 3, and 2 fm and `L` = 2 and 3, and all names without `+half` at `L = 4`. The tables are `data/explore_dd_inelastic_error.csv`, `_amplitudes.csv`, `_summary.csv`, `_comparison.csv`, and `_conclusion.csv`, and the note is `writeup/dd_inelastic_note.tex`.
+Each entry of the following tables contains the smallest `epsilon` in MeV and the largest time in MeV^-1 for this `epsilon` at which the inelastic probability from RESOS has an error below 20 percent relative to the exact one in the same box. The criterion is satisfied for all energies and at all shorter times of the table (0.1, 0.2, and 0.4 MeV^-1), and the form `zero` has an error of at least 20 percent.
+A star denotes the last time of the run, which is a limit of the cost. The word none denotes that there is no such time, and an empty entry denotes a run that is too short for the estimator (fewer than three stored times). `majorana:6` and `majorana:8` have no run that is long enough. The values for each `epsilon` with `t10` and the error of the form `zero` are in `data/explore_dd_inelastic_conclusion.csv`.
+
+`S = 2`, breakup, source `local`.
+
+| truncation | 4 fm, `L = 3` | 4 fm, `L = 4` | 3 fm, `L = 3` | 3 fm, `L = 4` | 2 fm, `L = 3` | 2 fm, `L = 4` |
+|---|---|---|---|---|---|---|
+| `majorana-first:4` | 2: 0.1 | 2: 0.2 | none | none | none | none |
+| `majorana-first:6` | 2: 0.12* |  | 2: 0.06* |  | 2: 0.025* |  |
+| `majorana-mean:4` | 2: 0.1 | 2: 0.2 | none | none | none | none |
+| `majorana-mean:6` | 2: 0.1 | 4: 0.12* | 20: 0.09* |  | none |  |
+| `majorana-merge:4` | 2: 0.16* |  | 2: 0.08* |  | 2: 0.035* |  |
+| `majorana-merge:6` | 2: 0.1* |  | 2: 0.05* |  | 2: 0.02* |  |
+| `majorana-rotated:4` | 2: 0.1 | 2: 0.2 | none | none | none | none |
+| `majorana-rotated:6` | 2: 0.1 | 4: 0.12* | 20: 0.09* |  | none |  |
+| `majorana:4` | none |  | none |  | none |  |
+| `pair:2:both` | 2: 0.4 | 2: 1* | 2: 0.2 | 2: 0.2 | 2: 0.1 | 2: 0.1 |
+| `pair:2:none` | 2: 0.2 | 2: 1* | 10: 0.2 | 2: 0.2 | none | 10: 0.1 |
+| `pair:2:second` | 2: 0.2 | 2: 1* | 2: 0.2 | 2: 0.2 | 20: 0.1 | 2: 0.1 |
+| `pair:3:both` | 2: 1* |  | 2: 0.4 |  | 2: 0.2 |  |
+| `pair:3:none` | 2: 1* | 2: 0.2* | 2: 0.4 | 2: 0.1* | 2: 0.1 | 2: 0.05* |
+| `pair:3:second` | 2: 1* | 2: 0.84* | 2: 0.4 |  | 2: 0.2 |  |
+| `separate:1:separate` | 2: 0.1 | 2: 0.2 | none | none | none | none |
+| `separate:1:source` | none | 4: 0.1 | none | none | none | none |
+| `separate:1:transition` | none | 4: 0.1 | none | none | none | none |
+| `separate:1:vacuum` | none | none | none | none | none | none |
+| `separate:3:separate` | 2: 0.3* | 4: 0.12* | 2: 0.14* | 2: 0.06* | 2: 0.07* | 2: 0.03* |
+| `separate:3:separate+half` | 2: 0.18* |  | 2: 0.08* |  | 2: 0.035* |  |
+| `separate:3:source` | 2: 0.2 | 4: 0.12* | 2: 0.15* | 2: 0.08* | 2: 0.07* | 2: 0.03* |
+| `separate:3:transition` | 2: 0.32* | 4: 0.12* | 2: 0.15* | 2: 0.08* | 2: 0.07* | 2: 0.03* |
+| `separate:3:vacuum` | 2: 0.44* | 2: 0.16* | 2: 0.21* | 2: 0.1* | 2: 0.1* | 2: 0.04* |
+| `separate:5:separate` | 2: 0.1* |  | 2: 0.05* |  | 2: 0.025* |  |
+| `separate:5:separate+half` | 2: 0.08* |  | 2: 0.04* |  | 2: 0.015* |  |
+| `separate:5:source` | 2: 0.1* |  | 2: 0.05* |  | 2: 0.02* |  |
+| `separate:5:transition` | 2: 0.08* |  | 2: 0.05* |  | 2: 0.02* |  |
+| `separate:5:transition+half` | 2: 0.08* |  | 2: 0.04* |  | 2: 0.015* |  |
+| `separate:5:vacuum` | 2: 0.1* |  | 2: 0.05* |  | 2: 0.025* |  |
+
+`S = 2`, breakup, source `deuteron`.
+
+| truncation | 4 fm, `L = 3` | 4 fm, `L = 4` | 3 fm, `L = 3` | 3 fm, `L = 4` | 2 fm, `L = 3` | 2 fm, `L = 4` |
+|---|---|---|---|---|---|---|
+| `majorana-first:4` | 2: 0.08* |  |  |  |  |  |
+| `majorana-mean:4` | 2: 0.08* |  |  |  |  |  |
+| `majorana-rotated:4` | 2: 0.08* |  |  |  |  |  |
+| `pair:2:both` | 2: 0.4 | 2: 0.2 | 2: 0.2 | 2: 0.2 | none | 2: 0.1 |
+| `pair:2:none` | 2: 0.2 | 2: 0.2 | 2: 0.2 | 2: 0.2 | none | 4: 0.1 |
+| `pair:2:second` | 2: 0.4 | 2: 0.4 | 2: 0.2 | 2: 0.4 | 4: 0.1 | 2: 0.1 |
+| `pair:3:both` | 2: 0.2 |  | 2: 0.2 |  | 4: 0.1 |  |
+| `pair:3:none` | 2: 0.2 | 2: 0.2* | 2: 0.2 | 2: 0.08* | 4: 0.1 | 4: 0.04* |
+| `pair:3:second` | 2: 1* | 2: 0.76* | 2: 0.2 |  | 4: 0.1 |  |
+| `separate:1:separate` | 2: 0.1 | 2: 0.1 | 2: 0.1 |  | none |  |
+| `separate:1:source` | 2: 0.2 | 2: 0.1 | 2: 0.1 |  | none |  |
+| `separate:1:transition` | 2: 0.2 | 2: 0.1 | 2: 0.1 |  | none |  |
+| `separate:1:vacuum` | none | none | none |  | none |  |
+| `separate:3:separate` | 2: 0.14* |  | 2: 0.06* |  | 10: 0.025* |  |
+| `separate:3:separate+half` | 2: 0.18* |  | 2: 0.08* |  | 4: 0.035* |  |
+| `separate:3:source` | 2: 0.14* |  | 2: 0.06* |  | 10: 0.025* |  |
+| `separate:3:transition` | 2: 0.14* |  | 2: 0.06* |  | 10: 0.025* |  |
+| `separate:3:vacuum` | 2: 0.2* |  | 2: 0.08* |  | 4: 0.035* |  |
+| `separate:5:separate` | 2: 0.06* |  |  |  |  |  |
+| `separate:5:separate+half` | 2: 0.08* |  | 4: 0.04* |  | 10: 0.02* |  |
+| `separate:5:transition` | 2: 0.06* |  |  |  |  |  |
+| `separate:5:transition+half` | 2: 0.08* |  | 4: 0.04* |  | 10: 0.02* |  |
+| `separate:5:vacuum` | 2: 0.06* |  | 4: 0.03* |  |  |  |
+
+`S = 0`, `dd -> tp`, source `local`.
+
+| truncation | 4 fm, `L = 3` | 4 fm, `L = 4` | 3 fm, `L = 3` | 3 fm, `L = 4` | 2 fm, `L = 3` | 2 fm, `L = 4` |
+|---|---|---|---|---|---|---|
+| `majorana-first:4` | 2: 0.32* | 2: 0.1 | none | 2: 0.06* | none | 4: 0.03* |
+| `majorana-first:6` | 2: 0.1* |  | 4: 0.05* |  | 4: 0.025* |  |
+| `majorana-mean:4` | 2: 0.32* | 2: 0.1 | none | 2: 0.06* | none | 4: 0.03* |
+| `majorana-mean:6` | 2: 0.2* |  | none | 2: 0.06* | 4: 0.03* |  |
+| `majorana-merge:4` | 2: 0.12* |  | 2: 0.06* |  | 4: 0.03* |  |
+| `majorana-merge:6` | 2: 0.08* |  | 4: 0.05* |  | 10: 0.02* |  |
+| `majorana-rotated:4` | 2: 0.32* | 2: 0.1 | none | 2: 0.06* | none | 4: 0.03* |
+| `majorana-rotated:6` | 2: 0.18* |  | none |  | 4: 0.03* |  |
+| `majorana:4` | 2: 0.06* |  |  |  |  |  |
+| `pair:2:both` | 2: 0.1 | 2: 0.96* | none | none | none | none |
+| `pair:2:none` | 2: 0.1 | 2: 0.1 | 2: 0.1 | 2: 0.1 | none | none |
+| `pair:2:second` | 2: 0.1 | 2: 0.1 | 2: 0.1 | 2: 0.1 | none | none |
+| `pair:3:both` | 2: 0.12* | 2: 0.12* | 2: 0.06* | 2: 0.06* | 4: 0.03* | 4: 0.03* |
+| `pair:3:none` | 2: 0.1 | 2: 0.1 | none | none | none | none |
+| `pair:3:second` | 2: 0.14* | 2: 0.12* | 2: 0.07* | 2: 0.08* | 2: 0.035* | 4: 0.04* |
+| `separate:1:separate` | 2: 0.2 | 2: 0.1 | 2: 0.1 | 2: 0.1 | none | none |
+| `separate:1:source` | 2: 0.4 | 2: 0.1 | 2: 0.1 | 2: 0.1 | none | none |
+| `separate:1:transition` | 2: 0.4 | 2: 0.1 | 2: 0.1 | 2: 0.1 | none | none |
+| `separate:1:vacuum` | none | 2: 0.1 | none | none | none | none |
+| `separate:3:separate` | 2: 0.12* |  | 2: 0.06* |  | 4: 0.025* |  |
+| `separate:3:separate+half` | 2: 0.12* |  | 4: 0.05* |  | 10: 0.02* |  |
+| `separate:3:source` | 2: 0.12* |  | 2: 0.06* |  | 4: 0.025* |  |
+| `separate:3:transition` | 2: 0.12* |  | 2: 0.06* |  | 4: 0.025* |  |
+| `separate:3:vacuum` | none |  | none |  | none |  |
+| `separate:5:separate` | 2: 0.06* |  |  |  |  |  |
+| `separate:5:separate+half` | 2: 0.06* |  |  |  |  |  |
+| `separate:5:source` | 2: 0.06* |  |  |  |  |  |
+| `separate:5:transition` |  |  | 4: 0.03* |  |  |  |
+| `separate:5:transition+half` | 2: 0.06* |  |  |  |  |  |
+| `separate:5:vacuum` | 2: 0.06* |  | 4: 0.03* |  |  |  |
+
+`S = 0`, `dd -> tp`, source `deuteron`.
+
+| truncation | 4 fm, `L = 3` | 4 fm, `L = 4` | 3 fm, `L = 3` | 3 fm, `L = 4` | 2 fm, `L = 3` | 2 fm, `L = 4` |
+|---|---|---|---|---|---|---|
+| `pair:2:both` | 2: 0.1 | 2: 0.1 | 2: 0.1 | 2: 0.1 | 2: 0.1 | none |
+| `pair:2:none` | 2: 0.1 | 2: 0.1 | none | 2: 0.1 | none | none |
+| `pair:2:second` | 2: 0.1 | 2: 0.1 | 2: 0.1 | 2: 0.1 | none | none |
+| `pair:3:both` | 2: 0.06* |  | 4: 0.03* |  | 10: 0.015* |  |
+| `pair:3:none` | 2: 0.12* | 2: 0.12* | 2: 0.06* | 2: 0.06* | 4: 0.025* |  |
+| `pair:3:second` | 2: 0.08* |  | 4: 0.04* |  | 10: 0.015* |  |
+| `separate:1:separate` | 2: 0.1 | 2: 0.12* | 2: 0.1 |  | none | 4: 0.03* |
+| `separate:1:source` | 2: 0.1 | 2: 0.1 | 2: 0.1 |  | none |  |
+| `separate:1:transition` | 2: 0.1 | 2: 0.12* | 2: 0.1 |  | none | 4: 0.03* |
+| `separate:1:vacuum` | none | 2: 0.1 | none |  | none |  |
+| `separate:3:separate` | 2: 0.08* |  | 4: 0.03* |  | 10: 0.015* |  |
+| `separate:3:separate+half` | 2: 0.12* |  | 4: 0.04* |  | 10: 0.02* |  |
+| `separate:3:source` | 2: 0.08* |  | 4: 0.03* |  | 10: 0.015* |  |
+| `separate:3:transition` | 2: 0.08* |  | 4: 0.03* |  |  |  |
+| `separate:3:vacuum` | 2: 0.1* |  | none |  | none |  |
+| `separate:5:transition+half` | 2: 0.06* |  |  |  |  |  |
+
+- **Required time.** For `L = 4` and `T = 0.4` MeV^-1 the exact probability differs from that without a cut by 3 to 7 percent at `epsilon = 10 MeV` and by 15 to 37 percent at 4 MeV (median over the energies). Therefore, a time of about 0.4 MeV^-1 is required at 10 MeV. A small `epsilon` in the tables with a short time does not give the probability of the box.
+- **Breakup.** The most accurate truncation is `pair:3:second`. At `a = 4 fm` its error is below 20 percent for `epsilon` = 2, 4, 10, and 20 MeV up to the end of the runs (0.76 to 1 MeV^-1), for `L` = 3 and 4 and both sources. The correlators have an error of 10 percent at 0.22 to 0.24 MeV^-1. For `L = 4` it requires 2 hours for each source, and `pair:2:second` requires 4 minutes.
+- **Dependence on `a`.** For `pair:3:second`, `L = 3`, the source `local`, and `epsilon = 4 MeV` the times are 1, 0.6, and 0.2 MeV^-1 at `a` = 4, 3, and 2 fm. At `a = 2 fm` no truncation reaches 0.4 MeV^-1 at 10 MeV. For `L = 4` and `a` = 3 and 2 fm the runs with this truncation end after two stored steps, and its accuracy at later times is not known.
+- **Rearrangement.** At `a` = 3 and 2 fm no truncation has an error below 20 percent beyond 0.1 MeV^-1. At `a = 4 fm` and 10 MeV the separate operators with weight 1 and a field have times of 0.64 to 0.68 MeV^-1 for `L = 4` and the source `local`. Their correlators have an error of 10 percent at 0.04 to 0.08 MeV^-1 and the time for `L = 3` is 0.1 to 0.2 MeV^-1, so that this is likely a cancellation.
+- **Separate operators.** With weight 3 and a field the transform errors for `S = 2` and `epsilon = 10 MeV` are 0.1 to 2 percent, and the runs end at 0.025 to 0.32 MeV^-1. The weight 5 ends earlier. The weight 1 is not accurate at `a` = 3 and 2 fm.
+- **Majorana monomials.** `majorana:4` is not accurate for `S = 2`. The rules `mean`, `first`, and `rotated` have a time of 0.1 to 0.32 MeV^-1 at `a = 4 fm` with the source `local`. With the source `deuteron` almost no run is long enough for the estimator.
+- **Packets.** For `S = 2`, `a = 4 fm`, `L = 4`, and the source `deuteron` the elastic element of `pair:3:second` has an error of 1, 3, and 8 percent at 0.2, 0.4, and 0.76 MeV^-1, where the exact `|S|` is 0.05, 0.11, and 0.21. The scattering of the packets is not completed at these times. For `S = 0` the element `dd -> tp` of `pair:2:second` has an error of 36 to 110 percent in this box.
+- **Cutoff.** The runs with the source `local` at `a = 4 fm` were repeated with `delta = 1e-6`. At equal times the correlators change by at most 0.1 percent of the largest one for the separate operators and 0.05 percent for the pairs. For `mean`, `first`, and `rotated` with the length 4 the change is up to 20 percent, so that the results of these rules at `1e-5` contain an error of the cutoff. The runs with `1e-6` end at 0.4 MeV^-1 or earlier.
+- **Trotter error.** The exact evolution with the same circuit (`L` = 2 and 3) changes the inelastic probability by at most 1 percent.
+- **Corrected memory of the runs.** `Evolution` in `rlm3d/dd_truncated.py` reserved the bras at all times before the first step, which are 4.8 GB for `a = 2 fm`, `L = 4`, and `S = 0`. 43 runs ended at the memory limit without a correlator for this reason. They were repeated after the correction (2026-12-31), which stores only the overlaps with the final states and agrees with the stored correlators within `1e-7`.
+- **Longer runs.** The pair operators for `S = 0` and `L = 4` were first run with 105 to 150 seconds. `pair:3` was repeated with 900 seconds at `a` = 4 and 3 fm (files with `T0.8` and `T0.4`), and all pair operators at `a = 2 fm` were run with 900 seconds. They reach 0.01 to 0.2 MeV^-1. The table contains the longest run.
+- **Conclusion.** At `a = 4 fm` the breakup probability of the box is obtained with a truncated evolution. This is a test of the truncation and not a physical result, since the exact correlators do not give a physical probability in boxes with `L <= 6` (Diagnostics 1 and 2). Whether larger boxes, a faster implementation of the pairs with rank 3, or the cause of the larger errors for `S = 0` is studied next is open.
 
 ## After the milestone (not planned in detail)
 

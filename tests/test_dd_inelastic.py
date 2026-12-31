@@ -452,3 +452,12 @@ def test_accurate_until_requires_all_shorter_times():
     from measure_dd_inelastic import accurate_until
     rows = [dict(eps=e, t_used=t, error=x) for e, t, x in (("4", "0.1", 0.1), ("4", "0.2", 0.3), ("4", "0.4", 0.1), ("10", "0.4", 0.1))]
     assert [accurate_until(r, rows, lambda r: r["error"]) for r in rows] == [True, False, False, True]
+
+
+def test_largest_time_requires_all_energies_and_a_different_form_zero():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+    from measure_dd_inelastic import largest_time
+    good, bad, weak = [(0.1, 0.5), (0.15, 0.6)], [(0.1, 0.5), (0.3, 0.6)], [(0.1, 0.1), (0.1, 0.1)]
+    assert largest_time({0.1: good, 0.2: good, 0.4: bad, 1.0: good})[:2] == (0.2, 0.15)
+    assert largest_time({0.1: bad, 0.2: good}) is None
+    assert largest_time({0.1: weak}) is None and largest_time({0.1: weak, 0.2: good})[0] == 0.2

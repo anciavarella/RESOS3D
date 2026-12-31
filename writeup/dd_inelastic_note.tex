@@ -27,7 +27,7 @@
 \date{\today}
 
 \begin{abstract}
-\aitodo{The abstract is written after all truncations are completed.}
+The scattering of two deuterons above the threshold of an inelastic process requires correlators at shorter times than the scattering at low energy. Inelastic amplitudes for the breakup of a deuteron with total spin $2$ and for the rearrangement into a triton and a proton with total spin $0$ are computed from operators that are evolved in real time with a truncated weight. This is applied to leading-order pionless effective field theory on cubic lattices with up to $4^3$ sites and spacings of $2$ to $4$ fm. The amplitudes are extracted with real-time estimators and with wave packets, and every truncation is compared with exact correlators. It is shown that pairs of operators that are evolved separately with a mean field reproduce the probability of the breakup in the box within $20\%$ at a spacing of $4$ fm for widths of $2$ to $20$ MeV. At $2$ fm, and for the rearrangement at $3$ and $2$ fm, no truncation is accurate up to the time of $0.4$ MeV$^{-1}$ that is required for a width of $10$ MeV. The exact correlators do not satisfy unitarity with either estimator in boxes with up to $6^3$ sites, and these probabilities are not physical results.
 \end{abstract}
 
 \maketitle
@@ -101,7 +101,14 @@ $2$ & $5$ & $0.87$ & $0.76$ & $0.67$ & & $0.96$ & $2.36$ & $0.96$ \\
 \label{tab:exact}
 \end{table}
 
-Table~\ref{tab:exact} shows the elastic element of the S matrix for $S=2$. Below the breakup unitarity requires $|S|=1$. For $L=6$ the packets give $0.49$ to $0.88$ at $E=1$ MeV. The value $0.99$ at $a=4$ fm and $L=5$ changes to $0.76$ at $L=6$ and is not a converged result. At $a=3$, $2.5$, and $2$ fm the values approach $1$ as $L$ is increased from $3$ to $6$, and they are not converged. If the correlators are cut at $0.4$ MeV$^{-1}$, the scattering is not completed and $|S|$ is between $0.05$ and $0.67$.
+\begin{figure}
+\centering
+\includegraphics[width=8.6cm]{dd_inelastic_packets_exact.pdf}
+\caption{The squared magnitude of the elastic element of the S matrix for $S=2$ from packets with the exact correlators and the complete window, divided by the result without an interaction. The vertical dashed line is the threshold of the breakup, below which unitarity requires the value $1$.}
+\label{fig:packets}
+\end{figure}
+
+Table~\ref{tab:exact} and Fig.~\ref{fig:packets} show the elastic element of the S matrix for $S=2$. Below the breakup unitarity requires $|S|=1$. For $L=6$ the packets give $0.49$ to $0.88$ at $E=1$ MeV. The value $0.99$ at $a=4$ fm and $L=5$ changes to $0.76$ at $L=6$ and is not a converged result. At $a=3$, $2.5$, and $2$ fm the values approach $1$ as $L$ is increased from $3$ to $6$, and they are not converged. If the correlators are cut at $0.4$ MeV$^{-1}$, the scattering is not completed and $|S|$ is between $0.05$ and $0.67$.
 
 With RESOS $|S|$ is above $1$ in most cases, so that $1-|S|^2$ is negative and does not agree with the sum over the states of $dpn$. At $a=4$ fm and $E=3$ MeV the probability of the breakup from Eq.~\eqref{eq:breakup} changes from $0.43$ to $3.7$ between the degrees $0$ and $3$ of the interpolation. Therefore, neither estimator determines the probability of the breakup with a controlled error in boxes with $L\leq6$. In the following, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities.
 
@@ -135,18 +142,196 @@ Four groups of truncations are compared.
 \begin{itemize}
 \item {\tt majorana:K}. The operator is a sum of Majorana monomials, and monomials with more than $K$ operators are deleted. In {\tt majorana-RULE:K} they are replaced by shorter ones after every rotation, with the rules {\tt mean}, {\tt first}, {\tt rotated}, and {\tt merge}.
 \item {\tt separate:W:FIELD}. The four operators $\hat{c}(t)$ of the two deuterons are evolved separately and truncated at the weight $W$. The removed terms are deleted ({\tt vacuum}) or contracted with a density of the other nucleons ({\tt separate}, {\tt source}, and {\tt transition}).
-\item {\tt pair:R:FIELD}. The two pairs of operators are evolved separately with at most $R$ annihilation operators, without a field ({\tt none}) with the mean field of the first pair in the evolution of the second pair ({\tt second}), or with the mean field of the other pair in the evolution of both pairs ({\tt both}).
+\item {\tt pair:R:FIELD}. The two pairs of operators are evolved separately with at most $R$ annihilation operators, without a field ({\tt none}), with the mean field of the first pair in the evolution of the second pair ({\tt second}), or with the mean field of the other pair in the evolution of both pairs ({\tt both}).
 \item The ending {\tt +half} denotes an evolution in which the operators of the initial and of the final state are both evolved for the time $t/2$.
 \end{itemize}
-Two sources are used. The source {\tt local} creates each pair of nucleons at one site, and the source {\tt deuteron} contains the wavefunctions of the deuterons. The evolved operator is always that of two deuterons, and the final state is fixed and contains the exact wavefunctions of its channel. The steps are $0.01$, $0.005$, and $0.0025$ MeV$^{-1}$ at $a=4$, $3$, and $2$ fm, and coefficients below $10^{-5}$ are removed. Every run has a limit of the time of the computation, and the correlators are stored up to the last complete step.
+Two sources are used. The source {\tt local} creates each pair of nucleons at one site, and the source {\tt deuteron} contains the wavefunctions of the deuterons. The evolved operator is always that of two deuterons, and the final state is fixed and contains the exact wavefunctions of its channel. The steps are $0.01$, $0.005$, and $0.0025$ MeV$^{-1}$ at $a=4$, $3$, and $2$ fm, and coefficients below $10^{-5}$ are removed. Every run has a limit of at most $15$ minutes for the time of the computation and of $5$ GB for the memory, and the correlators are stored up to the last complete step. The time is up to $2$ hours for {\tt pair:3:second} at $a=4$ fm, $L=4$, and $S=2$, and for some of the separate operators at $L=4$ and $S=0$ with the source {\tt deuteron}.
 
 \section{Results}
 \label{sec:results}
-\aitodo{Comparison of all truncations.}
+\subsection{Definition of the comparison}
+The error of a correlator is given relative to its connected part at the same time, and $t_{10}$ is the largest time with an error below $10\%$ for the lowest shells of the source and of the inelastic channel. The inelastic probability is computed with the degree $0$ of the interpolation, and its error is that relative to the exact probability in the same box with the same source, $\epsilon$, and last time $T$. Table~\ref{tab:breakup} and Table~\ref{tab:rearrangement} contain the largest time $T_{20}$ with an error below $20\%$. The values for $\epsilon=2$ and $20$ MeV, $t_{10}$, and the errors without an interaction are in the same file. The errors of the correlators are in {\tt data/explore\_dd\_inelastic\_comparison.csv}.
+
+The factor $e^{-\epsilon t}$ is $0.04$ at $t=0.8$ MeV$^{-1}$ for $\epsilon=4$ MeV. Therefore, the probability at a large $T$ depends mostly on the correlators at short times, and $T_{20}$ can be larger than $t_{10}$ by a factor of $3$ to $4$. A small error of the probability does not show that the correlators are accurate up to this time.
+The cut at $T$ also changes the exact probability. For $L=4$, $\epsilon=10$ MeV, and $T=0.4$ MeV$^{-1}$ the median of this change over the energies is $3$ to $7\%$ for both spins, and it is $15$ to $37\%$ for $\epsilon=4$ MeV ({\tt data/explore\_dd\_inelastic\_window.csv}). Therefore, a truncation provides the probability of the box at $\epsilon=10$ MeV if $T_{20}\geq0.4$ MeV$^{-1}$, and longer times are required at a smaller $\epsilon$.
+
+\subsection{Breakup, $S=2$}
+\begin{figure}
+\centering
+\includegraphics[width=0.49\linewidth]{dd_inelastic_correlator_error_S2_a4_L4.pdf}
+\includegraphics[width=0.49\linewidth]{dd_inelastic_amplitude_S2_a4_L4.pdf}
+\caption{Error of the correlators relative to the connected correlator as a function of the time (left), and the inelastic probability from RESOS as a function of $\epsilon$ (right) for $S=2$, $a=4$ fm, and $L=4$ with the source {\tt deuteron}. In the right panel the solid line was computed with the exact correlators, the dashed line contains no interaction between the clusters, and the points were computed with the truncations. The dashed line in the left panel is an error of $10\%$.}
+\label{fig:breakup}
+\end{figure}
+
+\begin{table}
+\centering
+\footnotesize
+\begin{tabular}{l|cc|cc|cc}
+ & \multicolumn{2}{c|}{$a=4$ fm} & \multicolumn{2}{c|}{$a=3$ fm} & \multicolumn{2}{c}{$a=2$ fm} \\
+Truncation & $L=3$ & $L=4$ & $L=3$ & $L=4$ & $L=3$ & $L=4$ \\
+\hline
+\multicolumn{7}{l}{Source {\tt local}} \\
+{\tt majorana-first:4} & $0.1/0.1$ & $0.2/0.24^*$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt majorana-first:6} & $0.12^*/0.12^*$ &  & $0.06^*/0.06^*$ &  & $0.025^*/0.025^*$ &  \\
+{\tt majorana-mean:4} & $0.1/0.1$ & $0.2/0.24^*$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt majorana-mean:6} & $0.1/0.1$ & $0.12^*/0.12^*$ & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt majorana-merge:4} & $0.16^*/0.16^*$ &  & $0.08^*/\text{-}$ &  & $0.035^*/0.035^*$ &  \\
+{\tt majorana-merge:6} & $0.1^*/0.1^*$ &  & $0.05^*/0.05^*$ &  & $0.02^*/0.02^*$ &  \\
+{\tt majorana-rotated:4} & $0.1/0.1$ & $0.2/0.24^*$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt majorana-rotated:6} & $0.1/0.1$ & $0.12^*/0.12^*$ & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt majorana:4} & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt pair:2:both} & $1^*/1^*$ & $1^*/1^*$ & $0.2/0.6^*$ & $0.2/0.6^*$ & $0.1/0.1$ & $0.1/0.1$ \\
+{\tt pair:2:none} & $0.2/1^*$ & $1^*/1^*$ & $\text{-}/0.2$ & $0.2/0.6^*$ & $\text{-}/\text{-}$ & $\text{-}/0.1$ \\
+{\tt pair:2:second} & $0.4/1^*$ & $1^*/1^*$ & $0.2/0.4$ & $0.2/0.6^*$ & $\text{-}/\text{-}$ & $0.1/0.1$ \\
+{\tt pair:3:both} & $1^*/1^*$ &  & $0.6^*/0.6^*$ &  & $0.2/0.2$ &  \\
+{\tt pair:3:none} & $1^*/1^*$ & $0.2^*/0.2^*$ & $0.4/0.6^*$ & $0.1^*/0.1^*$ & $0.1/0.2$ & $0.05^*/0.05^*$ \\
+{\tt pair:3:second} & $1^*/1^*$ & $0.84^*/0.84^*$ & $0.6^*/0.6^*$ &  & $0.2/0.2$ &  \\
+{\tt separate:1:separate} & $0.1/0.1$ & $0.2/1^*$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:1:source} & $\text{-}/\text{-}$ & $0.1/0.1$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:1:transition} & $\text{-}/\text{-}$ & $0.1/0.1$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:1:vacuum} & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:3:separate} & $0.3^*/0.3^*$ & $0.12^*/0.12^*$ & $0.14^*/0.14^*$ & $0.06^*/0.06^*$ & $0.07^*/0.07^*$ & $0.03^*/0.03^*$ \\
+{\tt separate:3:separate+half} & $0.18^*/0.18^*$ &  & $0.08^*/\text{-}$ &  & $0.035^*/0.035^*$ &  \\
+{\tt separate:3:source} & $0.2/0.32^*$ & $0.12^*/0.12^*$ & $0.15^*/0.15^*$ & $0.08^*/0.08^*$ & $0.07^*/0.07^*$ & $0.03^*/0.03^*$ \\
+{\tt separate:3:transition} & $0.32^*/0.32^*$ & $0.12^*/0.12^*$ & $0.15^*/0.15^*$ & $0.08^*/0.08^*$ & $0.07^*/0.07^*$ & $0.03^*/0.03^*$ \\
+{\tt separate:3:vacuum} & $0.44^*/0.44^*$ & $0.16^*/0.16^*$ & $0.21^*/0.21^*$ & $0.1^*/0.1^*$ & $0.1^*/0.1^*$ & $0.04^*/0.04^*$ \\
+{\tt separate:5:separate} & $0.1^*/0.1^*$ &  & $0.05^*/0.05^*$ &  & $0.025^*/0.025^*$ &  \\
+{\tt separate:5:separate+half} & $0.08^*/0.08^*$ &  & $0.04^*/0.04^*$ &  & $0.015^*/0.015^*$ &  \\
+{\tt separate:5:source} & $0.1^*/0.1^*$ &  & $0.05^*/0.05^*$ &  & $0.02^*/0.02^*$ &  \\
+{\tt separate:5:transition} & $0.08^*/0.08^*$ &  & $0.05^*/0.05^*$ &  & $0.02^*/0.02^*$ &  \\
+{\tt separate:5:transition+half} & $0.08^*/0.08^*$ &  & $0.04^*/0.04^*$ &  & $0.015^*/0.015^*$ &  \\
+{\tt separate:5:vacuum} & $0.1^*/0.1^*$ &  & $0.05^*/0.05^*$ &  & $0.025^*/0.025^*$ &  \\
+\hline
+\multicolumn{7}{l}{Source {\tt deuteron}} \\
+{\tt majorana-first:4} & $0.08^*/0.08^*$ &  &  &  &  &  \\
+{\tt majorana-mean:4} & $0.08^*/0.08^*$ &  &  &  &  &  \\
+{\tt majorana-rotated:4} & $0.08^*/0.08^*$ &  &  &  &  &  \\
+{\tt pair:2:both} & $0.2/0.1$ & $0.2/0.1$ & $0.2/0.1$ & $0.2/0.1$ & $\text{-}/\text{-}$ & $0.1/\text{-}$ \\
+{\tt pair:2:none} & $0.1/0.1$ & $0.1/0.1$ & $0.1/\text{-}$ & $0.1/0.1$ & $\text{-}/\text{-}$ & $0.1/\text{-}$ \\
+{\tt pair:2:second} & $0.2/0.1$ & $0.2/0.1$ & $0.2/0.1$ & $0.2/0.1$ & $0.1/\text{-}$ & $0.1/0.1$ \\
+{\tt pair:3:both} & $0.2/0.1$ &  & $0.1/0.1$ &  & $0.1/\text{-}$ &  \\
+{\tt pair:3:none} & $0.2/0.1$ & $0.2^*/0.1$ & $0.1/0.1$ & $0.08^*/0.08^*$ & $0.1/\text{-}$ & $0.04^*/0.04^*$ \\
+{\tt pair:3:second} & $1^*/1^*$ & $0.76^*/0.76^*$ & $0.2/0.2$ &  & $0.1/0.1$ &  \\
+{\tt separate:1:separate} & $0.1/0.1$ & $0.1/0.1$ & $0.1/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:1:source} & $0.1/0.1$ & $0.1/0.1$ & $0.1/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:1:transition} & $0.1/0.1$ & $0.1/0.1$ & $0.1/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:1:vacuum} & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:3:separate} & $0.14^*/0.14^*$ &  & $0.06^*/0.06^*$ &  & $\text{-}/0.025^*$ &  \\
+{\tt separate:3:separate+half} & $0.18^*/0.18^*$ &  & $0.08^*/0.08^*$ &  & $0.035^*/0.035^*$ &  \\
+{\tt separate:3:source} & $0.14^*/0.14^*$ &  & $0.06^*/0.06^*$ &  & $\text{-}/0.025^*$ &  \\
+{\tt separate:3:transition} & $0.14^*/0.14^*$ &  & $0.06^*/0.06^*$ &  & $\text{-}/0.025^*$ &  \\
+{\tt separate:3:vacuum} & $0.2^*/0.2^*$ &  & $0.08^*/0.08^*$ &  & $0.035^*/0.035^*$ &  \\
+{\tt separate:5:separate} & $0.06^*/0.06^*$ &  &  &  &  &  \\
+{\tt separate:5:separate+half} & $0.08^*/0.08^*$ &  & $0.04^*/0.04^*$ &  & $\text{-}/0.02^*$ &  \\
+{\tt separate:5:transition} & $0.06^*/0.06^*$ &  &  &  &  &  \\
+{\tt separate:5:transition+half} & $0.08^*/0.08^*$ &  & $0.04^*/0.04^*$ &  & $\text{-}/0.02^*$ &  \\
+{\tt separate:5:vacuum} & $0.06^*/0.06^*$ &  & $0.03^*/0.03^*$ &  &  &  \\
+\end{tabular}
+\caption{The largest time $T_{20}$ in MeV$^{-1}$ up to which the probability of the breakup for $S=2$ from RESOS has an error below $20\%$ relative to the exact correlators in the same box and at the same time ({\tt data/explore\_dd\_inelastic\_conclusion.csv}). The two values of each entry are for $\epsilon=4$ and $10$ MeV. The error is below $20\%$ for all energies of the table and at all of the shorter times $0.1$, $0.2$, and $0.4$ MeV$^{-1}$, and the result without an interaction differs from the exact one by at least $20\%$. A star denotes the last time of the run, so that the entry is a limit of the cost and not of the accuracy. A dash denotes that there is no such time, and an empty entry denotes a run that is too short for the estimator.}
+\label{tab:breakup}
+\end{table}
+
+Pair operators are the most accurate truncation for the breakup. Fig.~\ref{fig:breakup} shows the results for $a=4$ fm and $L=4$. With {\tt pair:3:second} the error of the probability is below $20\%$ for all four values of $\epsilon$ and up to the end of the runs, for both sources and for $L=3$ and $4$. For $L=4$ the largest error at the end is $10\%$, where the results without an interaction have errors of $49$ to $76\%$ for the source {\tt local} and of $280$ to $3700\%$ for the source {\tt deuteron}. The correlators have an error of $10\%$ at $t_{10}=0.24$ MeV$^{-1}$, which is one third of the length of the runs. This calculation required two hours for each source, while {\tt pair:2:second} required four minutes.
+
+The accuracy decreases with the lattice spacing. For $L=3$ the source {\tt local} with {\tt pair:3:second} gives $T_{20}=0.6$ MeV$^{-1}$ at $a=3$ fm and $0.2$ MeV$^{-1}$ at $a=2$ fm for $\epsilon=4$ MeV, and $t_{10}$ is $0.24$, $0.14$, and $0.065$ MeV$^{-1}$ at $a=4$, $3$, and $2$ fm. With the source {\tt deuteron} $T_{20}$ is $0.2$ and $0.1$ MeV$^{-1}$ at $a=3$ and $2$ fm. At $a=2$ fm no truncation gives $T_{20}\geq0.4$ MeV$^{-1}$ for $\epsilon=10$ MeV with either source.
+At $a=3$ and $2$ fm and $L=4$ the runs with {\tt pair:3:second} ended after two stored steps, and its accuracy at later times is not known.
+
+The separate operators with weight $3$ have the smallest errors at short times. With the field {\tt separate} the error of the transform at $\epsilon=10$ MeV is $0.1$ to $2\%$. However, these runs end at $0.3$ MeV$^{-1}$ or earlier for $a=4$ fm and at $0.025$ to $0.07$ MeV$^{-1}$ for $a=2$ fm. The number of terms increases rapidly with the time, and the weight $5$ ends at still shorter times. The weight $1$ reaches the complete time but is not accurate at $a=3$ and $2$ fm. The product of two bras with {\tt +half} decreases the error at a given time and does not remove this limit.
+
+Majorana monomials that are deleted ({\tt majorana:4}) do not give the probability at any time. With a replacement the source {\tt local} at $a=4$ fm gives $T_{20}$ of $0.1$ to $0.24$ MeV$^{-1}$, and there is no such time at $a=3$ and $2$ fm for the length $4$ and the rules {\tt mean}, {\tt first}, and {\tt rotated}. With the source {\tt deuteron} almost no run with Majorana monomials contains a time that is sufficient for the estimator.
+
+\subsection{Rearrangement, $S=0$}
+\begin{figure}
+\centering
+\includegraphics[width=0.49\linewidth]{dd_inelastic_correlator_error_S0_a4_L3.pdf}
+\includegraphics[width=0.49\linewidth]{dd_inelastic_amplitude_S0_a4_L4.pdf}
+\caption{Error of the correlators for $S=0$, $a=4$ fm, and $L=3$ (left), and the probability of $dd\to tp$ for $a=4$ fm and $L=4$ (right), with the source {\tt deuteron}. The lines and points are those of Fig.~\ref{fig:breakup}. The exact values in the right panel are above $1$ and are not physical probabilities.}
+\label{fig:rearrangement}
+\end{figure}
+
+\begin{table}
+\centering
+\footnotesize
+\begin{tabular}{l|cc|cc|cc}
+ & \multicolumn{2}{c|}{$a=4$ fm} & \multicolumn{2}{c|}{$a=3$ fm} & \multicolumn{2}{c}{$a=2$ fm} \\
+Truncation & $L=3$ & $L=4$ & $L=3$ & $L=4$ & $L=3$ & $L=4$ \\
+\hline
+\multicolumn{7}{l}{Source {\tt local}} \\
+{\tt majorana-first:4} & $0.32^*/0.32^*$ & $0.16^*/0.16^*$ & $\text{-}/\text{-}$ & $0.06^*/\text{-}$ & $\text{-}/\text{-}$ & $0.03^*/\text{-}$ \\
+{\tt majorana-first:6} & $0.1^*/0.1^*$ &  & $0.05^*/\text{-}$ &  & $0.025^*/\text{-}$ &  \\
+{\tt majorana-mean:4} & $0.32^*/0.32^*$ & $0.16^*/0.16^*$ & $\text{-}/\text{-}$ & $0.06^*/\text{-}$ & $\text{-}/\text{-}$ & $0.03^*/\text{-}$ \\
+{\tt majorana-mean:6} & $0.2^*/0.2^*$ &  & $\text{-}/\text{-}$ & $0.06^*/\text{-}$ & $0.03^*/\text{-}$ &  \\
+{\tt majorana-merge:4} & $0.12^*/0.12^*$ &  & $0.06^*/0.06^*$ &  & $0.03^*/0.03^*$ &  \\
+{\tt majorana-merge:6} & $0.08^*/0.08^*$ &  & $0.05^*/0.05^*$ &  & $\text{-}/0.02^*$ &  \\
+{\tt majorana-rotated:4} & $0.32^*/0.32^*$ & $0.16^*/0.16^*$ & $\text{-}/\text{-}$ & $0.06^*/\text{-}$ & $\text{-}/\text{-}$ & $0.03^*/\text{-}$ \\
+{\tt majorana-rotated:6} & $0.18^*/0.18^*$ &  & $\text{-}/\text{-}$ &  & $0.03^*/\text{-}$ &  \\
+{\tt majorana:4} & $0.06^*/\text{-}$ &  &  &  &  &  \\
+{\tt pair:2:both} & $\text{-}/\text{-}$ & $0.1/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt pair:2:none} & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt pair:2:second} & $0.1/\text{-}$ & $0.1/\text{-}$ & $0.1/\text{-}$ & $0.1/0.1$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt pair:3:both} & $0.1/\text{-}$ & $0.1/\text{-}$ & $\text{-}/\text{-}$ & $0.06^*/\text{-}$ & $0.03^*/0.03^*$ & $0.03^*/0.03^*$ \\
+{\tt pair:3:none} & $\text{-}/\text{-}$ & $0.1/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt pair:3:second} & $0.14^*/0.1$ & $0.12^*/0.1$ & $0.07^*/0.07^*$ & $0.08^*/\text{-}$ & $0.035^*/0.035^*$ & $0.04^*/\text{-}$ \\
+{\tt separate:1:separate} & $0.2/0.1$ & $0.1/0.68^*$ & $\text{-}/\text{-}$ & $0.1/0.1$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:1:source} & $0.2/0.2$ & $0.1/0.64^*$ & $\text{-}/\text{-}$ & $0.1/0.1$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:1:transition} & $0.2/0.2$ & $0.1/0.64^*$ & $\text{-}/\text{-}$ & $0.1/0.1$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:1:vacuum} & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt separate:3:separate} & $0.12^*/0.12^*$ &  & $0.06^*/0.06^*$ &  & $0.025^*/0.025^*$ &  \\
+{\tt separate:3:separate+half} & $0.12^*/0.12^*$ &  & $0.05^*/0.05^*$ &  & $\text{-}/0.02^*$ &  \\
+{\tt separate:3:source} & $0.12^*/0.12^*$ &  & $0.06^*/0.06^*$ &  & $0.025^*/0.025^*$ &  \\
+{\tt separate:3:transition} & $0.12^*/0.12^*$ &  & $0.06^*/0.06^*$ &  & $0.025^*/0.025^*$ &  \\
+{\tt separate:3:vacuum} & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:5:separate} & $0.06^*/0.06^*$ &  &  &  &  &  \\
+{\tt separate:5:separate+half} & $0.06^*/0.06^*$ &  &  &  &  &  \\
+{\tt separate:5:source} & $0.06^*/0.06^*$ &  &  &  &  &  \\
+{\tt separate:5:transition} &  &  & $0.03^*/0.03^*$ &  &  &  \\
+{\tt separate:5:transition+half} & $0.06^*/0.06^*$ &  &  &  &  &  \\
+{\tt separate:5:vacuum} & $0.06^*/0.06^*$ &  & $0.03^*/0.03^*$ &  &  &  \\
+\hline
+\multicolumn{7}{l}{Source {\tt deuteron}} \\
+{\tt pair:2:both} & $0.1/\text{-}$ & $0.1/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt pair:2:none} & $0.1/\text{-}$ & $0.1/\text{-}$ & $\text{-}/\text{-}$ & $0.1/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt pair:2:second} & $0.1/\text{-}$ & $0.1/\text{-}$ & $0.1/\text{-}$ & $0.1/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ \\
+{\tt pair:3:both} & $0.06^*/0.06^*$ &  & $0.03^*/0.03^*$ &  & $\text{-}/0.015^*$ &  \\
+{\tt pair:3:none} & $0.1/\text{-}$ & $0.1/\text{-}$ & $0.06^*/\text{-}$ & $0.06^*/\text{-}$ & $0.025^*/0.025^*$ &  \\
+{\tt pair:3:second} & $0.08^*/0.08^*$ &  & $0.04^*/0.04^*$ &  & $\text{-}/0.015^*$ &  \\
+{\tt separate:1:separate} & $0.1/0.1$ & $0.12^*/0.12^*$ & $0.1/\text{-}$ &  & $\text{-}/\text{-}$ & $0.03^*/0.03^*$ \\
+{\tt separate:1:source} & $0.1/0.1$ & $0.16^*/0.16^*$ & $0.1/0.1$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:1:transition} & $0.1/0.1$ & $0.12^*/0.12^*$ & $0.1/0.1$ &  & $\text{-}/\text{-}$ & $0.03^*/0.03^*$ \\
+{\tt separate:1:vacuum} & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:3:separate} & $0.08^*/0.08^*$ &  & $0.03^*/0.03^*$ &  & $\text{-}/0.015^*$ &  \\
+{\tt separate:3:separate+half} & $0.12^*/0.12^*$ &  & $0.04^*/0.04^*$ &  & $\text{-}/0.02^*$ &  \\
+{\tt separate:3:source} & $0.08^*/0.08^*$ &  & $0.03^*/0.03^*$ &  & $\text{-}/0.015^*$ &  \\
+{\tt separate:3:transition} & $0.08^*/0.08^*$ &  & $0.03^*/0.03^*$ &  &  &  \\
+{\tt separate:3:vacuum} & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  & $\text{-}/\text{-}$ &  \\
+{\tt separate:5:transition+half} & $0.06^*/0.06^*$ &  &  &  &  &  \\
+\end{tabular}
+\caption{The largest time $T_{20}$ in MeV$^{-1}$ for the probability of $dd\to tp$ with $S=0$. The definitions are those of Table~\ref{tab:breakup}.}
+\label{tab:rearrangement}
+\end{table}
+
+For $S=0$ the truncations are less accurate. Fig.~\ref{fig:rearrangement} shows that the correlators of {\tt pair:2:second} have an error above $10\%$ from $0.04$ MeV$^{-1}$, and that the probability at $L=4$ differs from the exact one for all $\epsilon$. At $a=3$ and $2$ fm no truncation has $T_{20}>0.1$ MeV$^{-1}$ for $\epsilon=4$ or $10$ MeV. At $a=2$ fm no truncation has an error below $20\%$ at $0.1$ MeV$^{-1}$, except {\tt pair:2:both} with the source {\tt deuteron} for $L=3$ and $\epsilon=2$ MeV.
+At $a=4$ fm the separate operators with weight $1$ and a field give $T_{20}=0.64$ to $0.68$ MeV$^{-1}$ for $L=4$, $\epsilon=10$ MeV, and the source {\tt local}. Their correlators have an error of $10\%$ at $0.04$ to $0.08$ MeV$^{-1}$, and the result for $L=3$ is $0.1$ to $0.2$ MeV$^{-1}$. Therefore, this small error is likely caused by a cancellation and does not show that the truncation is accurate.
+
+With {\tt majorana-mean:4} and the source {\tt local} the error at $a=4$ fm and $L=3$ is below $20\%$ up to the end of the run at $0.32$ MeV$^{-1}$, and the same rule has no $T_{20}$ at $a=3$ and $2$ fm for $L=3$. For $\epsilon=4$ MeV and the source {\tt local} the separate operators with weight $3$ and a field and {\tt pair:3:second} have an error below $20\%$ up to the end of their runs, which is at most $0.14$ MeV$^{-1}$ at $a=4$ fm and $0.04$ MeV$^{-1}$ at $a=2$ fm.
+For $L=4$ the runs with {\tt pair:3} have a limit of $900$ s, which is six to nine times that of the first runs, and they reached $0.01$ to $0.2$ MeV$^{-1}$. Therefore, their accuracy for the rearrangement at later times is not known.
+
+\subsection{Wave packets}
+The error of the S matrix from packets is computed with the complex values ({\tt data/explore\_dd\_inelastic\_amplitudes.csv}). For $S=2$, $a=4$ fm, $L=4$, and the source {\tt deuteron}, {\tt pair:3:second} has errors of $1$, $3$, and $8\%$ for the elastic element at $T=0.2$, $0.4$, and $0.76$ MeV$^{-1}$, and {\tt pair:2:second} has errors of $3$ and $6\%$ at the first two times. The exact $|S|$ is $0.05$, $0.11$, and $0.21$ at these times, so that most of the scattering has not occurred.
+For $S=0$ in the same box the errors of the element $dd\to tp$ with {\tt pair:2:second} are $36$ to $110\%$ between $0.1$ and $1$ MeV$^{-1}$. Therefore, the packets require longer times than those at which the truncations are accurate, as was expected from the motion of the packets without an interaction.
+
+\subsection{Cutoff and Trotter error}
+The runs with the source {\tt local} at $a=4$ fm were repeated with coefficients removed below $10^{-6}$ in place of $10^{-5}$. At equal times the correlators change by at most $0.1\%$ of the largest correlator for the separate operators and by at most $0.05\%$ for the pair operators. For the Majorana monomials of length $4$ with the rules {\tt mean}, {\tt first}, and {\tt rotated} the change is up to $20\%$, and for the rule {\tt merge} it is $1\%$. Therefore, the results of these three rules contain an error of the cutoff in addition to that of the truncation. With $10^{-6}$ the runs with these rules end at $0.4$ MeV$^{-1}$ or earlier.
+The exact evolution with the same Trotter circuit for $L\leq3$ changes the inelastic probability by at most $1\%$ and the transform at $\epsilon=4$ MeV by at most $0.6\%$. With the source {\tt deuteron} the omitted sets of positions cause an error of $0.3$ to $0.6\%$ for the separate operators with $S=2$ at $L=3$ and $4$.
 
 \section{Discussion}
 \label{sec:discussion}
-\aitodo{Conclusions.}
+In this work, correlators for the breakup and the rearrangement in the scattering of two deuterons have been computed with all truncations of the weight that were developed for the evolution of the operators $\hat{c}$, and compared with exact correlators in boxes with up to $4^3$ sites. The most accurate truncation for the breakup is the separate evolution of two pairs of operators with up to three annihilation operators and the mean field of the first pair. At $a=4$ fm it reproduces the inelastic probability of the box within $20\%$ for $\epsilon$ from $2$ to $20$ MeV. The accuracy decreases as the lattice spacing is decreased, and at $a=2$ fm no truncation reaches the time that is required for $\epsilon=10$ MeV. For the rearrangement into a triton and a proton, no truncation is accurate at the times that are required at $a=3$ and $2$ fm.
+
+Neither RESOS nor the packets give a physical inelastic probability in the boxes with $L\leq6$ for which exact correlators are available. Therefore, the agreement at $a=4$ fm is a test of the truncation and not a result for the scattering of deuterons. The errors of the estimators are not decreased by a more accurate truncation, and larger boxes are required for them. The truncations were not tested in boxes with more than $4^3$ sites, and the dependence of the errors of {\tt pair:3:second} on the size of the box is not known at $a=3$ and $2$ fm.
+
+The separate operators with weight $3$ and the pair operators with $R=3$ were limited by the cost and not by their accuracy in most boxes at $L=4$. A faster implementation of these evolutions may extend the times that are reached. For $S=0$ the errors at short times are larger than for $S=2$ for the same truncation, and the reason has not been determined. Future work can extend the exact correlators to larger boxes at a large $\epsilon$, where shorter times are sufficient.
 
 \bibliographystyle{apsrev4-2}
 \bibliography{hamiltonian_basis_note,dd_inelastic_note}

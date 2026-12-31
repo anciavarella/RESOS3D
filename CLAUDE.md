@@ -17,11 +17,13 @@ in the later sections of `PLAN.md`. The results are summarized in the following 
 | `majorana_note.tex` | Majorana propagation (Stages 3, 11, 14, and 15) |
 | `separate_note.tex` | separately evolved operators, ended on 2026-12-26 |
 | `truncation_note.tex` | tests of the proposed truncation methods for the evolution of the probe (2026-12-28) |
+| `dd_inelastic_note.tex` | inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (2026-12-31) |
 
 The work in the basis `|r l m>` is done, and the work continues on a periodic cubic lattice (Anthony, 2026-12-26). The studies on
 the lattice are in the sections of `PLAN.md` from "Mean field propagation on a cubic lattice" to "Correlations of two nucleons in
 the replacement of the terms of rank 3", and no note in `writeup/` describes them. The last of them compute the density response of a nucleus from
 the evolution of the probe (`rlm3d/probe_cubic.py`). The tests of the proposed truncation methods for this evolution are in `PLAN.md`, "Tests of the proposed truncation methods", and in `writeup/truncation_note.tex`.
+The inelastic scattering of two deuterons is in `PLAN.md`, "Inelastic scattering of two deuterons", and in `writeup/dd_inelastic_note.tex`.
 
 Read the status and the relevant sections of `PLAN.md` before any work, and follow its rules for cloud sessions. Each open decision
 below is settled with Anthony, and a session does not choose for him.
@@ -309,6 +311,8 @@ Each of these is settled with Anthony before work that depends on it is started,
   its scattering length has a spread of about 1 fm between the fits. No form of the operator propagation that was tested gives the amplitude at low energy with a controlled error at a lower
   cost than the state of four nucleons, and the same holds for the cubic lattice. The form with one pion exchange is open.
   Inelastic scattering on the cubic lattice was started on 2026-12-29 (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`). Anthony decided that the breakup for `S = 2` is computed first and `dd -> t p` for `S = 0` second, with RESOS and with packets, with local pairs and full deuterons as sources, and with all truncations of the weight. No result of a diagnostic ends this work.
+  All stages are completed (2026-12-31, `PLAN.md`, "Inelastic scattering of two deuterons"). For the breakup at `a = 4 fm` the pair operators with rank 3 and the field of the first pair (`pair:3:second`) have an error below 20 percent of the inelastic probability of the box for `epsilon` of 2 to 20 MeV and `L` = 3 and 4. At `a = 2 fm` no truncation reaches the time of about 0.4 MeV^-1 that `epsilon = 10 MeV` requires, and for `dd -> t p` none does at `a` = 3 and 2 fm.
+  With exact correlators neither RESOS nor the packets give a physical probability in boxes with `L <= 6`. Whether larger boxes, a faster evolution of the pairs with rank 3, or the cause of the larger errors for `S = 0` is studied next is open.
 - Replacement of removed monomials by a mean field (`PLAN.md`, "Replacement of removed monomials by a mean field"). The replacement of `Z_k = 1 - 2 n_k` by its vacuum value reduces the error of the truncation by a factor of 60 to 5000 at `l_max = 0` and of 10 to 400 at `l_max = 1`. Applied to all monomials it is the evolution of the state of `A` nucleons. Whether these rules are admitted as Majorana
   propagation, and which one, is open. The truncation record of Stage 15 is not valid for them.
 - Mean field for separately evolved operators, ended by Anthony on 2026-12-26 (`PLAN.md`, "Note on the separately evolved operators") and opened again on 2026-12-29 only for the inelastic scattering of two deuterons (`DD_SCATTERING_PLAN.md`). The code, the data, and `writeup/separate_note.tex` are kept.
