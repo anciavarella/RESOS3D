@@ -1,0 +1,140 @@
+"""Inelastic scattering of two deuterons with S = 2 from exact correlators on cubic lattices with up to 12^3 sites (rlm3d/dd_wedge.py).
+
+    python scripts/measure_dd_large.py shells A_FM L [--first N] [--count N] [--t-max T]
+    python scripts/measure_dd_large.py packet A_FM L E
+
+shells    saves the recursion of each shell of dd as the initial state with the overlaps with all shells of dd in data/explore_dd_large_S2_a<a>_L<L>_shell<n>.npz, and appends the amplitudes to data/explore_dd_large_shells.csv
+packet    appends the S matrix from the packet with the energy E to data/explore_dd_large_packets.csv
+
+The amplitude of a shell with the energy E_q is t(z) = (L a)^3 T_qq(z)/n at z = E_q + i epsilon, so that no interpolation in the momentum is required. The function
+
+    kappa(z) = 1/t(z) - i pi rho(z)
+
+is analytic at the elastic threshold, and unitarity requires that it is real for real z below the breakup. S at the real energy is 1 - 2 pi i rho(E)/(kappa + i pi rho(E)), where kappa(E) is the value of kappa(z) at this epsilon (column S_0)
+or its extrapolation to epsilon = 0 with the line through epsilon and 2 epsilon (column S_1). The values of S at the complex energy z do not have to satisfy |S| = 1 and are given in the column S_z.
+
+P_in, P_el, and P_tot are 4 pi^2 rho (L a)^3/n times the sum over the states f of dpn and of dd of |T_fi|^2 delta_eps(E - E_f), and -4 pi rho (L a)^3/n Im T_ii. For orthogonal and complete channels P_tot = P_in + P_el."""
+import argparse
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT)]
+
+from rlm3d.dd_amplitudes import Packet, integration_weights, packet_weights, spectral_amplitude  # noqa: E402
+from rlm3d.dd_channels import density_of_states, scattering_params  # noqa: E402
+from rlm3d.dd_cubic import deuteron_energy  # noqa: E402
+from rlm3d.dd_wedge import Wedge  # noqa: E402
+from rlm3d.dd_window import best_packet  # noqa: E402
+from rlm3d.io import ResultsFile, save_new  # noqa: E402
+
+DATA = ROOT/"data"
+EPSILONS, TIMES = (0.5, 1.0, 2.0, 4.0, 8.0, 10.0, 20.0), (0.2, 0.4, 1.0, 2.0, 4.0, np.inf)
+
+
+def s_of_kappa(kappa, rho):
+    return 1 - 2j*np.pi*rho/(kappa + 1j*np.pi*rho)
+
+
+def shell_rows(p, recursion, shells, n, breakup):
+    """Rows for the initial shell n and all epsilon and last times. The time 0 is the form without an interaction after t = 0."""
+    s, volume, threshold = shells[n], (p.L*p.a)**3, 2*deuteron_energy(p)
+    energies = np.concatenate([[x.energy for x in shells], breakup])
+    same = 1.0*(np.arange(len(energies)) == n)
+    z = s.energy + 1j*np.array(EPSILONS)
+    rho, rho_0, out = density_of_states(p, "dd", z)[0], density_of_states(p, "dd", s.energy)[0].real, []
+    for T in (0.0,) + TIMES:
+        A = spectral_amplitude(recursion, energies, s.energy, z, same, threshold, T)
+        t = volume/s.n*A[:, n]
+        kappa = 1/t - 1j*np.pi*rho
+        weight = np.array(EPSILONS)[:, None]/np.pi/np.abs(z[:, None] - energies)**2*np.abs(A)**2
+        for i, eps in enumerate(EPSILONS):
+            row = dict(q=str(s.q), n=s.n, E=s.energy, eps=eps, T=T, t=complex(t[i]), kappa=complex(kappa[i]), rho=rho_0, S_z=complex(1 - 2j*np.pi*rho[i]*t[i]))
+            if np.isfinite(rho_0):
+                row["S_0"] = complex(s_of_kappa(kappa[i], rho_0))
+                if 2*eps in EPSILONS:
+                    row["S_1"] = complex(s_of_kappa(2*kappa[i] - kappa[EPSILONS.index(2*eps)], rho_0))
+                f = 4*np.pi**2*rho_0*volume/s.n
+                row |= dict(P_in=f*weight[i, len(shells):].sum(), P_el=f*weight[i, :len(shells)].sum(), P_tot=-f/np.pi*A[i, n].imag)
+            out.append(row)
+    return out
+
+
+def run_shells(a, L, first, count, t_max):
+    p = scattering_params(a, L, 2)
+    W, table = Wedge(p, np.float32), ResultsFile(DATA/"explore_dd_large_shells.csv", ("a", "L", "q", "eps", "T"))
+    breakup = W.breakup_energies()
+    for n in range(first, min(first + count, len(W.shells))):
+        path, start = DATA/f"explore_dd_large_S2_a{a:g}_L{L}_shell{n}.npz", time.time()
+        if path.exists():
+            print(path.name, "exists")
+            continue
+        r = W.recursion(W.state(np.eye(len(W.shells))[n]), t_max, 1e-5)
+        rows = shell_rows(p, r, W.shells, n, breakup)
+        save_new(path, a=a, L=L, shell=n, t_max=t_max, norm=r.norm, alpha=r.alpha, beta=r.beta, overlaps=r.overlaps[:, :len(W.shells)].astype(np.float32), energies=[x.energy for x in W.shells], n=[x.n for x in W.shells],
+                 q=[str(x.q) for x in W.shells], threshold=2*deuteron_energy(p), seconds=time.time() - start)
+        for row in rows:
+            table.append(dict(a=a, L=L) | row | dict(steps=len(r.alpha), t_max=t_max))
+        print(f"a {a:g} L {L} shell {n} {W.shells[n].q} E {W.shells[n].energy:.3f} steps {len(r.alpha)} seconds {time.time() - start:.0f}", flush=True)
+
+
+def fixed_recursion(W, start, finals, t_max, tol=1e-5):
+    """The recursion with the overlaps with a few stored states only."""
+    keep = W.overlaps
+    W.overlaps = lambda v, breakup: np.array([W.dot(f, v) for f in finals])
+    try:
+        return W.recursion(start, t_max, tol, breakup=False)
+    finally:
+        W.overlaps = keep
+
+
+def run_packet(a, L, E):
+    """S(E) from the packet of best_packet and its complex conjugate, which is the outgoing one. The two recursions start from the real and the imaginary part of the packet."""
+    p = scattering_params(a, L, 2)
+    table = ResultsFile(DATA/"explore_dd_large_packets.csv", ("a", "L", "E", "window"))
+    best = best_packet(p, "dd", E)
+    if best is None:
+        print("closed")
+        return
+    W, start = Wedge(p, np.float32), time.time()
+    packet, window, _ = best
+    (g, eta), (h, eta_f) = (packet_weights(p, "dd", Packet(packet.r_0, packet.width, packet.k, x), W.shells) for x in (True, False))
+    energies, scale = np.array([x.energy for x in W.shells]), np.sqrt(np.sum(np.abs(g)**2))
+    parts = [W.state(x/scale) for x in (g.real, g.imag)]
+    r = [fixed_recursion(W, x.copy(), parts, window) for x in parts]
+    threshold = 2*deuteron_energy(p)
+    for fraction in (0.25, 0.5, 0.75, 1.0):
+        t = np.linspace(0, fraction*window, 801)
+        c = [y.correlator(t)*np.exp(1j*threshold*t)[:, None]*scale**2 for y in r]          # <Re|, <Im| for the two initial states
+        # the outgoing packet has the weights g^*, so that its bra has the weights g
+        C = c[0][:, 0] - c[1][:, 1] + 1j*(c[0][:, 1] + c[1][:, 0])
+        weight = integration_weights(t)
+        f = 2*np.pi*np.conj(eta_f(E))*eta(E)
+        s = [np.sum(weight*np.exp(1j*E*t)*x)/f for x in (C, np.exp(-1j*np.outer(t, energies)) @ (h.conj()*g))]
+        early = np.sum(weight*np.exp(-1j*E*t)*(c[0][:, 0].conj() - c[1][:, 1].conj() + 1j*(c[0][:, 1].conj() + c[1][:, 0].conj())))/f
+        table.append(dict(a=a, L=L, E=E, window=t[-1], fraction=fraction, r_0=packet.r_0, width=packet.width, k=packet.k, S=complex(s[0]), S_free=complex(s[1]), S_div=complex(s[0]/s[1]), early=complex(early), steps=len(r[0].alpha),
+                          seconds=time.time() - start))
+        print(f"a {a:g} L {L} E {E:g} window {t[-1]:.2f} |S| {abs(s[0]):.3f} |S_free| {abs(s[1]):.3f} divided {abs(s[0]/s[1]):.3f} seconds {time.time() - start:.0f}", flush=True)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    sub = ap.add_subparsers(dest="part", required=True)
+    for name in ("shells", "packet"):
+        s = sub.add_parser(name)
+        s.add_argument("a", type=float)
+        s.add_argument("L", type=int)
+        if name == "packet":
+            s.add_argument("E", type=float)
+        else:
+            s.add_argument("--first", type=int, default=0)
+            s.add_argument("--count", type=int, default=6)
+            s.add_argument("--t-max", type=float, default=8.0)
+    args = ap.parse_args()
+    if args.part == "packet":
+        run_packet(args.a, args.L, args.E)
+    else:
+        run_shells(args.a, args.L, args.first, args.count, args.t_max)
