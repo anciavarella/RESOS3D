@@ -58,6 +58,7 @@ def shell_rows(p, recursion, shells, n, breakup):
         weight = np.array(EPSILONS)[:, None]/np.pi/np.abs(z[:, None] - energies)**2*np.abs(A)**2
         for i, eps in enumerate(EPSILONS):
             row = dict(q=str(s.q), n=s.n, E=s.energy, eps=eps, T=T, t=complex(t[i]), kappa=complex(kappa[i]), rho=rho_0, S_z=complex(1 - 2j*np.pi*rho[i]*t[i]))
+            row |= dict.fromkeys(("S_0", "S_1", "P_in", "P_el", "P_tot"), "")          # every row has the same columns
             if np.isfinite(rho_0):
                 row["S_0"] = complex(s_of_kappa(kappa[i], rho_0))
                 if 2*eps in EPSILONS:

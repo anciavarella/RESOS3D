@@ -1,0 +1,46 @@
+"""Functions of scripts/measure_dd_large.py: S at the real energy from kappa, the rows of a shell, and the selection of the separated packets."""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]/"scripts")]
+
+import measure_dd_large as m  # noqa: E402
+from rlm3d.dd_amplitudes import packet_weights  # noqa: E402
+from rlm3d.dd_channels import scattering_params  # noqa: E402
+from rlm3d.dd_wedge import Wedge  # noqa: E402
+
+
+def test_s_of_kappa():
+    """|S| = 1 for a real kappa, |S| < 1 for an absorptive part, and S = 1 - 2 pi i rho t for kappa = 1/t - i pi rho."""
+    rho, t = 0.7, 0.3 - 0.4j
+    assert abs(abs(m.s_of_kappa(1.3, rho)) - 1) < 1e-14
+    assert abs(m.s_of_kappa(1.3 + 0.2j, rho)) < 1
+    assert abs(m.s_of_kappa(1/t - 1j*np.pi*rho, rho) - (1 - 2j*np.pi*rho*t)) < 1e-14
+
+
+def test_rows_of_a_shell():
+    """All rows have the same columns, and P_tot = P_in + P_el up to the overlap of the channels, which are not orthogonal at a finite distance."""
+    p = scattering_params(4.0, 4, 2)
+    W = Wedge(p, np.float64)
+    breakup = W.breakup_energies()
+    rows = [x for n in (0, 1) for x in m.shell_rows(p, W.recursion(W.state(np.eye(len(W.shells))[n]), 4.0, 1e-8), W.shells, n, breakup)]
+    assert len({tuple(x) for x in rows}) == 1
+    assert len(rows) == 2*len(m.EPSILONS)*(len(m.TIMES) + 1)
+    last = [x for x in rows if x["T"] == np.inf and x["S_0"] != ""]
+    assert last and all(x["P_in"] >= 0 and x["P_el"] >= 0 and x["P_tot"] > 0 for x in last)
+    for x in last:
+        assert abs(x["P_in"] + x["P_el"] - x["P_tot"]) < 0.35*x["P_tot"]
+
+
+def test_separated_packet():
+    """The free correlator of the selected packet gives S = 1 within 0.1 and a small part before t = 0 in a box with L = 12."""
+    p = scattering_params(4.0, 12, 2)
+    shells = Wedge(p, np.float32).shells
+    packet, window, early = m.separated_packet(p, 2.0, shells)
+    (g, eta), (h, eta_f) = (packet_weights(p, "dd", m.Packet(packet.r_0, packet.width, packet.k, x), shells) for x in (True, False))
+    t = np.linspace(0, window, 801)
+    D = m.free_correlator(shells, g, h, t)
+    _, free = m.packet_integrals(1.6, t, D, D, 2*np.pi*np.conj(eta_f(1.6))*eta(1.6))
+    assert early < 0.1 and abs(free - 1) < 0.1
