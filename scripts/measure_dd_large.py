@@ -1,6 +1,6 @@
 """Inelastic scattering of two deuterons with S = 2 from exact correlators on cubic lattices with up to 12^3 sites (rlm3d/dd_wedge.py).
 
-    python scripts/measure_dd_large.py shells A_FM L [--first N] [--count N] [--t-max T]
+    python scripts/measure_dd_large.py shells A_FM L [--first N] [--count N] [--t-max T] [--elastic]
     python scripts/measure_dd_large.py packet A_FM L E
     python scripts/measure_dd_large.py separated A_FM L E
 
@@ -18,7 +18,8 @@ The amplitude of a shell with the energy E_q is t(z) = (L a)^3 T_qq(z)/n at z = 
 is analytic at the elastic threshold, and unitarity requires that it is real for real z below the breakup. S at the real energy is 1 - 2 pi i rho(E)/(kappa + i pi rho(E)), where kappa(E) is the value of kappa(z) at this epsilon (column S_0)
 or its extrapolation to epsilon = 0 with the line through epsilon and 2 epsilon (column S_1). The values of S at the complex energy z do not have to satisfy |S| = 1 and are given in the column S_z.
 
-P_in, P_el, and P_tot are 4 pi^2 rho (L a)^3/n times the sum over the states f of dpn and of dd of |T_fi|^2 delta_eps(E - E_f), and -4 pi rho (L a)^3/n Im T_ii. For orthogonal and complete channels P_tot = P_in + P_el."""
+P_in, P_el, and P_tot are 4 pi^2 rho (L a)^3/n times the sum over the states f of dpn and of dd of |T_fi|^2 delta_eps(E - E_f), and -4 pi rho (L a)^3/n Im T_ii. For orthogonal and complete channels P_tot = P_in + P_el.
+With --elastic the overlaps with dpn, which require most of the time for L >= 10, are not computed, and P_in is empty."""
 import argparse
 import sys
 import time
@@ -64,21 +65,21 @@ def shell_rows(p, recursion, shells, n, breakup):
                 if 2*eps in EPSILONS:
                     row["S_1"] = complex(s_of_kappa(2*kappa[i] - kappa[EPSILONS.index(2*eps)], rho_0))
                 f = 4*np.pi**2*rho_0*volume/s.n
-                row |= dict(P_in=f*weight[i, len(shells):].sum(), P_el=f*weight[i, :len(shells)].sum(), P_tot=-f/np.pi*A[i, n].imag)
+                row |= dict(P_in=f*weight[i, len(shells):].sum() if len(breakup) else "", P_el=f*weight[i, :len(shells)].sum(), P_tot=-f/np.pi*A[i, n].imag)
             out.append(row)
     return out
 
 
-def run_shells(a, L, first, count, t_max):
+def run_shells(a, L, first, count, t_max, elastic):
     p = scattering_params(a, L, 2)
     W, table = Wedge(p, np.float32), ResultsFile(DATA/"explore_dd_large_shells.csv", ("a", "L", "q", "eps", "T"))
-    breakup = W.breakup_energies()
+    breakup = np.zeros(0) if elastic else W.breakup_energies()
     for n in range(first, min(first + count, len(W.shells))):
         path, start = DATA/f"explore_dd_large_S2_a{a:g}_L{L}_shell{n}.npz", time.time()
         if path.exists():
             print(path.name, "exists")
             continue
-        r = W.recursion(W.state(np.eye(len(W.shells))[n]), t_max, 1e-5)
+        r = W.recursion(W.state(np.eye(len(W.shells))[n]), t_max, 1e-5, breakup=not elastic)
         rows = shell_rows(p, r, W.shells, n, breakup)
         save_new(path, a=a, L=L, shell=n, t_max=t_max, norm=r.norm, alpha=r.alpha, beta=r.beta, overlaps=r.overlaps[:, :len(W.shells)].astype(np.float32), energies=[x.energy for x in W.shells], n=[x.n for x in W.shells],
                  q=[str(x.q) for x in W.shells], threshold=2*deuteron_energy(p), seconds=time.time() - start)
@@ -203,10 +204,11 @@ if __name__ == "__main__":
             s.add_argument("--first", type=int, default=0)
             s.add_argument("--count", type=int, default=6)
             s.add_argument("--t-max", type=float, default=8.0)
+            s.add_argument("--elastic", action="store_true")
     args = ap.parse_args()
     if args.part == "packet":
         run_packet(args.a, args.L, args.E)
     elif args.part == "separated":
         run_separated(args.a, args.L, args.E)
     else:
-        run_shells(args.a, args.L, args.first, args.count, args.t_max)
+        run_shells(args.a, args.L, args.first, args.count, args.t_max, args.elastic)

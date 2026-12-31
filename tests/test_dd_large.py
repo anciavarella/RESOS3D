@@ -34,6 +34,18 @@ def test_rows_of_a_shell():
         assert abs(x["P_in"] + x["P_el"] - x["P_tot"]) < 0.35*x["P_tot"]
 
 
+def test_elastic_rows():
+    """The rows without the overlaps with dpn agree with those of the complete recursion except for P_in."""
+    p = scattering_params(4.0, 4, 2)
+    W = Wedge(p, np.float64)
+    start = np.eye(len(W.shells))[1]
+    full = m.shell_rows(p, W.recursion(W.state(start), 3.0, 1e-8), W.shells, 1, W.breakup_energies())
+    part = m.shell_rows(p, W.recursion(W.state(start), 3.0, 1e-8, breakup=False), W.shells, 1, np.zeros(0))
+    for x, y in zip(full, part):
+        assert y["P_in"] == "" and list(x) == list(y)
+        assert abs(x["t"] - y["t"]) < 1e-9*abs(x["t"]) and abs(x["P_el"] - y["P_el"]) < 1e-9*x["P_el"]
+
+
 def test_separated_packet():
     """The free correlator of the selected packet gives S = 1 within 0.1 and a small part before t = 0 in a box with L = 12."""
     p = scattering_params(4.0, 12, 2)
