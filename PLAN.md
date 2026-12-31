@@ -4043,7 +4043,7 @@ RESOS with the degree 0 at `E = 1 MeV`, `epsilon = 2 MeV`, and `L = 6`.
 
 All names of `TRUNCATIONS` and `HALF` were run for both sources and both spins at `a` = 4, 3, and 2 fm and `L` = 2 and 3, and all names without `+half` at `L = 4`. The tables are `data/explore_dd_inelastic_error.csv`, `_amplitudes.csv`, `_summary.csv`, `_comparison.csv`, and `_conclusion.csv`, and the note is `writeup/dd_inelastic_note.tex`.
 Each entry of the following tables contains the smallest `epsilon` in MeV and the largest time in MeV^-1 for this `epsilon` at which the inelastic probability from RESOS has an error below 20 percent relative to the exact one in the same box. The criterion is satisfied for all energies and at all shorter times of the table (0.1, 0.2, and 0.4 MeV^-1), and the form `zero` has an error of at least 20 percent.
-A star denotes the last time of the run, which is a limit of the cost. The word none denotes that there is no such time, and an empty entry denotes a run that is too short for the estimator (fewer than three stored times). `majorana:6` and `majorana:8` have no run that is long enough. The values for each `epsilon` with `t10` and the error of the form `zero` are in `data/explore_dd_inelastic_conclusion.csv`.
+A star denotes the last time of the run, which is a limit of the cost. The word none denotes that there is no such time, and an empty entry denotes a run that is too short for the estimator (fewer than three stored times after `t = 0`). `majorana:6` and `majorana:8` have no run that is long enough. The values for each `epsilon` with `t10` and the error of the form `zero` are in `data/explore_dd_inelastic_conclusion.csv`.
 
 `S = 2`, breakup, source `local`.
 
