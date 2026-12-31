@@ -2,9 +2,14 @@
 
     python scripts/measure_dd_large.py shells A_FM L [--first N] [--count N] [--t-max T]
     python scripts/measure_dd_large.py packet A_FM L E
+    python scripts/measure_dd_large.py separated A_FM L E
 
 shells    saves the recursion of each shell of dd as the initial state with the overlaps with all shells of dd in data/explore_dd_large_S2_a<a>_L<L>_shell<n>.npz, and appends the amplitudes to data/explore_dd_large_shells.csv
 packet    appends the S matrix from the packet with the energy E to data/explore_dd_large_packets.csv
+separated  saves the correlators of the packet of separated_packet in data/explore_dd_large_S2_a<a>_L<L>_packet<E>.npz, and appends S for energies in its support and several windows to data/explore_dd_large_separated.csv
+
+The packets of the part packet are selected with |S_free - 1| only, which can be small although the packet overlaps with the outgoing one at t = 0. Those of the part separated have in addition a small part of the integral before t = 0 and a
+small dependence on the window, without an interaction.
 
 The amplitude of a shell with the energy E_q is t(z) = (L a)^3 T_qq(z)/n at z = E_q + i epsilon, so that no interpolation in the momentum is required. The function
 
@@ -25,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from rlm3d.dd_amplitudes import Packet, integration_weights, packet_weights, spectral_amplitude  # noqa: E402
-from rlm3d.dd_channels import density_of_states, scattering_params  # noqa: E402
+from rlm3d.dd_channels import density_of_states, dispersion, scattering_params  # noqa: E402
 from rlm3d.dd_cubic import deuteron_energy  # noqa: E402
 from rlm3d.dd_wedge import Wedge  # noqa: E402
 from rlm3d.dd_window import best_packet  # noqa: E402
@@ -91,6 +96,70 @@ def fixed_recursion(W, start, finals, t_max, tol=1e-5):
         W.overlaps = keep
 
 
+def packet_integrals(E, t, C, D, f):
+    """S and S_free for the energy E. C and D are the correlators with and without an interaction, and f is 2 pi eta_f^* eta_i."""
+    w = integration_weights(t)
+    return [complex(np.sum(w*np.exp(1j*E*t)*x)/f) for x in (C, D)]
+
+
+def free_correlator(shells, g, h, t):
+    return np.exp(-1j*np.outer(t, [x.energy for x in shells])) @ (h.conj()*g)
+
+
+def separated_packet(p, E, shells):
+    """The packet and the last time with the smallest sum of |S_free - 1|, of the largest part of the integral of the free correlator before t = 0, and of the change of S_free in the last fifth of the window."""
+    rho, k = density_of_states(p, "dd", E)
+    if not np.isfinite(rho):
+        return None
+    k, box, best = k.real, p.L*p.a, None
+    v = float(dispersion(p, "dd", np.array([k]))[1][0].real)
+    for r in (0.2, 0.25, 0.3, 0.35, 0.4, 0.45):
+        for w in (0.06, 0.08, 0.1, 0.125, 0.15, 0.175, 0.2):
+            if r < 2*w:
+                continue
+            packet = Packet(r*box, w*box, k)
+            (g, eta), (h, eta_f) = packet_weights(p, "dd", packet, shells), packet_weights(p, "dd", Packet(r*box, w*box, k, False), shells)
+            t = np.linspace(0, 5*r*box/v, 1001)
+            f = 2*np.pi*np.conj(eta_f(E))*eta(E)
+            late = np.cumsum(np.exp(1j*E*t)*free_correlator(shells, g, h, t))*t[1]/f
+            early = np.abs(np.cumsum(np.exp(-1j*E*t)*free_correlator(shells, g, h, -t))*t[1]/f)
+            for i in (400, 500, 600, 700, 800, 900, 1000):
+                score = abs(late[i] - 1) + early[:i + 1].max() + abs(late[i] - late[i*4//5])
+                if best is None or score < best[0]:
+                    best = (score, packet, t[i], float(early[:i + 1].max()))
+    return best[1:]
+
+
+def run_separated(a, L, E):
+    p = scattering_params(a, L, 2)
+    path = DATA/f"explore_dd_large_S2_a{a:g}_L{L}_packet{E:g}.npz"
+    W, start = Wedge(p, np.float32), time.time()
+    best = separated_packet(p, E, W.shells)
+    if best is None or path.exists():
+        print("closed" if best is None else path.name + " exists")
+        return
+    packet, window, early = best
+    (g, eta), (h, eta_f) = (packet_weights(p, "dd", Packet(packet.r_0, packet.width, packet.k, x), W.shells) for x in (True, False))
+    scale = np.sqrt(np.sum(np.abs(g)**2))
+    parts = [W.state(x/scale) for x in (g.real, g.imag)]
+    t = np.linspace(0, 1.25*window, 1001)
+    r = [fixed_recursion(W, x.copy(), parts, t[-1]) for x in parts]
+    c = [y.correlator(t)*np.exp(2j*deuteron_energy(p)*t)[:, None]*scale**2 for y in r]
+    C, D = c[0][:, 0] - c[1][:, 1] + 1j*(c[0][:, 1] + c[1][:, 0]), free_correlator(W.shells, g, h, t)
+    save_new(path, a=a, L=L, E=E, r_0=packet.r_0, width=packet.width, k=packet.k, window=window, times=t, C=C, C_free=D, early=early, steps=len(r[0].alpha), seconds=time.time() - start)
+    table = ResultsFile(DATA/"explore_dd_large_separated.csv", ("a", "L", "E_packet", "E", "fraction"))
+    peak = np.abs(eta(E))
+    for x in E*np.array([0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4]):
+        if not np.isfinite(density_of_states(p, "dd", x)[0]) or abs(eta(x)) < 0.5*peak:
+            continue
+        for fraction in (0.5, 0.75, 1.0, 1.25):
+            n = int(round(800*fraction)) + 1
+            s, free = packet_integrals(x, t[:n], C[:n], D[:n], 2*np.pi*np.conj(eta_f(x))*eta(x))
+            table.append(dict(a=a, L=L, E_packet=E, E=float(np.round(x, 6)), fraction=fraction, window=t[n - 1], r_0=packet.r_0, width=packet.width, k=packet.k, S=s, S_free=free, S_div=s/free, early=early))
+            if fraction in (1.0, 1.25):
+                print(f"a {a:g} L {L} packet {E:g} E {x:.2f} window {t[n - 1]:.2f} |S| {abs(s):.3f} |S_free| {abs(free):.3f} divided {abs(s/free):.3f} early {early:.2f} seconds {time.time() - start:.0f}", flush=True)
+
+
 def run_packet(a, L, E):
     """S(E) from the packet of best_packet and its complex conjugate, which is the outgoing one. The two recursions start from the real and the imaginary part of the packet."""
     p = scattering_params(a, L, 2)
@@ -123,11 +192,11 @@ def run_packet(a, L, E):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
-    for name in ("shells", "packet"):
+    for name in ("shells", "packet", "separated"):
         s = sub.add_parser(name)
         s.add_argument("a", type=float)
         s.add_argument("L", type=int)
-        if name == "packet":
+        if name != "shells":
             s.add_argument("E", type=float)
         else:
             s.add_argument("--first", type=int, default=0)
@@ -136,5 +205,7 @@ if __name__ == "__main__":
     args = ap.parse_args()
     if args.part == "packet":
         run_packet(args.a, args.L, args.E)
+    elif args.part == "separated":
+        run_separated(args.a, args.L, args.E)
     else:
         run_shells(args.a, args.L, args.first, args.count, args.t_max)
