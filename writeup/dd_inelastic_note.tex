@@ -27,7 +27,7 @@
 \date{\today}
 
 \begin{abstract}
-The scattering of two deuterons above the threshold of an inelastic process requires correlators at shorter times than the scattering at low energy. Inelastic amplitudes for the breakup of a deuteron with total spin $2$ and for the rearrangement into a triton and a proton with total spin $0$ are computed from operators that are evolved in real time with a truncated weight. This is applied to leading-order pionless effective field theory on cubic lattices with up to $4^3$ sites and spacings of $2$ to $4$ fm. The amplitudes are extracted with real-time estimators and with wave packets, and every truncation is compared with exact correlators. It is shown that pairs of operators that are evolved separately with a mean field reproduce the probability of the breakup in the box within $20\%$ at a spacing of $4$ fm for widths of $2$ to $20$ MeV. At $2$ fm, and for the rearrangement at $3$ and $2$ fm, no truncation is accurate up to the time of $0.4$ MeV$^{-1}$ that is required for a width of $10$ MeV. The exact correlators do not satisfy unitarity with either estimator in boxes with up to $6^3$ sites, and these probabilities are not physical results. For $S=2$ and boxes with $10^3$ and $12^3$ sites and a size of at least $30$ fm, both estimators satisfy unitarity within about $10\%$ below the breakup, and the probability of the breakup is below about $0.25$ for energies up to $9$ MeV.
+The scattering of two deuterons above the threshold of an inelastic process requires correlators at shorter times than the scattering at low energy. Inelastic amplitudes for the breakup of a deuteron with total spin $2$ and for the rearrangement into a triton and a proton with total spin $0$ are computed from operators that are evolved in real time with a truncated weight. This is applied to leading-order pionless effective field theory on cubic lattices with up to $4^3$ sites and spacings of $2$ to $4$ fm. The amplitudes are extracted with real-time estimators and with wave packets, and every truncation is compared with exact correlators. It is shown that pairs of operators that are evolved separately with a mean field reproduce the probability of the breakup in the box within $20\%$ at a spacing of $4$ fm for widths of $2$ to $20$ MeV. At $2$ fm, and for the rearrangement at $3$ and $2$ fm, no truncation is accurate up to the time of $0.4$ MeV$^{-1}$ that is required for a width of $10$ MeV. The exact correlators do not satisfy unitarity with either estimator in boxes with up to $6^3$ sites, and these probabilities are not physical results. For $S=2$ and boxes with $10^3$ and $12^3$ sites and a size of at least $30$ fm, both estimators satisfy unitarity within about $10\%$ below the breakup, and the probability of the breakup is below about $0.25$ for energies up to $9$ MeV. For $S=0$ unitarity is violated by up to $30\%$ or more in boxes with up to $10^3$ sites, and the probability of the rearrangement is not determined.
 \end{abstract}
 
 \maketitle
@@ -404,6 +404,51 @@ $2$ & $10$ & $9$ & $0.94$ & $0.91$ \\
 
 Below the breakup $|S|$ is between $0.91$ and $1.03$. At $a=3$ fm and $E=2.1$ MeV the probability $1-|S|^2$ is $0.16$, although no inelastic channel is open. Fig.~\ref{fig:largepackets} shows that $|S|$ increases with the energy for most packets at $a=3$, $2.5$, and $2$ fm and has no visible change at the breakup. Therefore, a part of the difference from $1$ is likely an error of the packets. Two packets in the same box differ by up to about $0.1$ in $|S|$ at the same energy. Therefore, $1-|S|^2$ is below about $0.25$ for energies up to $9$ MeV, and its error is as large as its value. At $a=4$ fm the packets are not accurate above the breakup, since $|S_{free}|$ decreases to $0.6$ at $2.8$ MeV.
 
+\subsection{Rearrangement with $S=0$}
+\label{sec:largesinglet}
+For $S=0$ and isospin $0$ the components of the wavefunction with equal spins of the protons are given by the component $A$ in which the spins of each pair of identical nucleons are opposite. With the exchange $\hat{P}$ of the two protons they are $-(A-\hat{P}A)/2$. Therefore, only $A$ is stored, and exact correlators were computed for boxes with up to $10^3$ sites. The amplitude and the function of Eq.~\eqref{eq:kappa} are matrices in the channels $dd$ and $tp$. Unitarity below the breakup requires that
+\begin{equation}
+\sum_{f} |S_{fi}|^2 = 1
+\label{eq:SumS}
+\end{equation}
+for both initial channels $i$. Table~\ref{tab:largesinglet} shows the results of RESOS, and Table~\ref{tab:largesingletpackets} shows those of the packets.
+
+\begin{table}
+\centering
+\begin{tabular}{ccc|cc|cccc}
+ & & & \multicolumn{2}{c|}{$\sum_f|S_{fi}|^2$} & \multicolumn{4}{c}{$|S_{tp,dd}|^2$ at $E$ (MeV)} \\
+$La$ (fm) & $a$ (fm) & $L$ & $i=dd$ & $i=tp$ & $0.25$ & $0.5$ & $0.75$ & $1$ \\
+\hline
+$32$ & $4$ & $8$ & $1.45$ to $4.31$ & $1.83$ to $3.03$ & $0.20$ & $0.68$ & $1.87$ & $2.21$ \\
+$30$ & $3$ & $10$ & $1.08$ to $1.32$ & $0.89$ to $1.13$ & $0.46$ & $0.50$ & $0.73$ & $0.87$ \\
+$25$ & $2.5$ & $10$ & $1.15$ to $1.44$ & $1.77$ to $2.52$ & $0.36$ & $0.57$ & $0.69$ & $0.87$ \\
+$24$ & $3$ & $8$ & $1.23$ to $1.88$ & $1.34$ to $2.20$ & $0.36$ & $0.52$ & $0.78$ & $1.33$ \\
+$24$ & $4$ & $6$ & $1.49$ to $2.25$ & $1.29$ to $1.54$ & $0.18$ & $0.28$ & $0.51$ & $0.52$ \\
+\end{tabular}
+\caption{The sums of Eq.~\eqref{eq:SumS} and the probability of $dd\to tp$ for $S=0$ from RESOS with exact correlators, $\epsilon=0.5$ MeV, and the degree $1$ ({\tt data/explore\_dd\_singlet\_momentum.csv}). The ranges contain the four energies of the table. Unitarity requires the value $1$ for the sums.}
+\label{tab:largesinglet}
+\end{table}
+
+\begin{table}
+\centering
+\begin{tabular}{ccc|cc|c}
+$a$ (fm) & $L$ & Packet (MeV) & $\sum_f|S_{f,dd}|^2$ & $\sum_f|S_{f,tp}|^2$ & $|S_{tp,dd}|^2$ \\
+\hline
+$3$ & $8$ & $1.5$ & $1.00$ to $1.77$ & $0.68$ to $0.84$ & $0.56$ to $0.58$ \\
+$3$ & $8$ & $3$ & $0.79$ to $1.18$ & $1.44$ to $1.63$ & $0.55$ to $0.59$ \\
+$3$ & $10$ & $1.5$ & $0.90$ to $1.38$ & $1.13$ to $1.50$ & $0.80$ to $0.95$ \\
+$3$ & $10$ & $3$ & $0.86$ to $0.88$ & $1.40$ to $1.54$ & $0.79$ to $0.86$ \\
+$2.5$ & $10$ & $1.5$ & $1.13$ to $1.72$ & $0.69$ to $0.93$ & $0.39$ to $0.46$ \\
+$2.5$ & $10$ & $3$ & $0.85$ to $1.32$ & $1.10$ to $1.41$ & $0.29$ to $0.40$ \\
+\end{tabular}
+\caption{The sums of Eq.~\eqref{eq:SumS} and the probability of $dd\to tp$ for $S=0$ from wave packets with exact correlators for energies from $1.8$ to $2.1$ MeV ({\tt data/explore\_dd\_singlet\_packets.csv}). The ranges contain the results for two windows, which differ by a factor of $1.25$.}
+\label{tab:largesingletpackets}
+\end{table}
+
+Unitarity is not satisfied within $10\%$ in any box. The smallest violation is that of RESOS for $La=30$ fm and energies up to $1$ MeV, where it is at most $32\%$. Above $1.25$ MeV RESOS gives sums between $0.7$ and $7.6$. The packets give a probability of $dd\to tp$ of $0.79$ to $0.95$ for $a=3$ fm and $0.29$ to $0.46$ for $a=2.5$ fm with $L=10$. At $a=2.5$ fm they also differ from RESOS, which gives $0.87$ at $1$ MeV where the packets give about $0.4$. In every calculation the packets of at least one channel are not completely separated at $t=0$. Therefore, the probability is not determined by these results.
+
+The triton has a large error from the lattice spacing. Its kinetic energy is smaller than that of a particle with the mass $3m$ and the same hopping terms by a factor of about $8.3$, $4.7$, and $3.5$ for $a=4$, $3$, and $2.5$ fm, and this factor does not depend on the size of the box. Therefore, the relative momentum of the channel $tp$ at a given energy is not that of the continuum. A physical probability of the rearrangement requires a smaller spacing or an interaction with a smaller error for the triton. This also applies to the results for $dd\to tp$ in the previous sections.
+
 \subsection{Truncation in larger boxes}
 The pair operators with $R=2$ were compared with the exact correlators for $S=2$ and $L=4$, $6$, and $8$ ({\tt data/explore\_dd\_pair\_large.csv}). The number of operations of one step is proportional to $L^6$ for each distance of the pairs. The pair operators with $R=3$ were not evolved in these boxes. Table~\ref{tab:largepairs} shows the errors with the mean field of the first pair.
 
@@ -432,7 +477,7 @@ In this work, correlators for the breakup and the rearrangement in the scatterin
 
 Neither RESOS nor the packets give a physical inelastic probability in boxes with $L\leq6$. Therefore, the agreement at $a=4$ fm is a test of the truncation and not a result for the scattering of deuterons. With exact correlators for $S=2$ in boxes with $10^3$ and $12^3$ sites and a size of at least $30$ fm, both estimators satisfy unitarity within about $10\%$ below the breakup. The packets give an upper limit of about $0.25$ for the probability of the breakup, and RESOS does not determine it in these boxes. In boxes with $6^3$ and $8^3$ sites only the pair operators with $R=2$ were tested. Their error is $20$ to $60\%$ for the probability or the elastic amplitude in all cases at the times of the comparison, and the dependence of the errors of {\tt pair:3:second} on the size of the box is not known.
 
-The separate operators with weight $3$ and the pair operators with $R=3$ were limited by the cost and not by their accuracy in most boxes at $L=4$. A faster implementation of these evolutions may extend the times that are reached. For $S=0$ the errors at short times are larger than for $S=2$ for the same truncation, and the reason has not been determined. Future work can extend the exact correlators in larger boxes to $S=0$ and test the truncations with a lower cost in these boxes.
+The separate operators with weight $3$ and the pair operators with $R=3$ were limited by the cost and not by their accuracy in most boxes at $L=4$. A faster implementation of these evolutions may extend the times that are reached. For $S=0$ the errors at short times are larger than for $S=2$ for the same truncation, and the reason has not been determined. With exact correlators in boxes with up to $10^3$ sites the probability of the rearrangement is not determined for $S=0$, and the kinetic energy of the triton is not that of the continuum at these spacings. Future work can correct this kinetic energy with a smaller spacing or an improved interaction.
 
 \bibliographystyle{apsrev4-2}
 \bibliography{hamiltonian_basis_note,dd_inelastic_note}

@@ -73,7 +73,7 @@ The following work was not done as a numbered stage. Each item has its own secti
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
 - Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). Completed on 2026-12-31, with the note `writeup/dd_inelastic_note.tex`. At `a = 4 fm` the pair operators with rank 3 give the breakup probability of the box within 20 percent, no truncation gives `dd -> t p` at `a` = 3 and 2 fm, and no estimator gives a physical probability in boxes with `L <= 6` (section "Inelastic scattering of two deuterons").
-- Larger boxes for two deuterons with `S = 2` (Anthony, 2026-12-31, same branch). Exact correlators for up to `L = 12`. Below the breakup both estimators give `|S|` within about 10 percent of 1 in most boxes of 30 fm and more, and above it the error of `1 - |S|^2` is as large as its value (section "Larger boxes for two deuterons"). The same calculation for `S = 0` and the truncations in larger boxes are next.
+- Larger boxes for two deuterons with `S = 2` (Anthony, 2026-12-31, same branch). Exact correlators for up to `L = 12`. Below the breakup both estimators give `|S|` within about 10 percent of 1 in most boxes of 30 fm and more, and above it the error of `1 - |S|^2` is as large as its value (section "Larger boxes for two deuterons"). For `S = 0` the unitarity is violated by 10 to 30 percent or more in all boxes, and the mass of the triton in its kinetic energy is too large by a factor of 3.5 to 8. The pair operators with the rank 2 were tested for up to `L = 8`. The work is completed.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -4227,6 +4227,36 @@ The momentum of a shell is real and that of `z` is complex. With the nearest she
 - For most packets with `a` of 3, 2.5, and 2 fm `|S|` increases with the energy, and it has no visible change at the breakup (`figures/dd_large_packets.pdf`). Therefore, a part of the difference from 1 is likely an error of the packets and not a probability of the breakup.
 - At `a = 4 fm` `|S|` decreases to 0.53 to 0.56 at 2.8 MeV, but `|S_free|` decreases to about 0.6 at this energy. Therefore, this is not evidence for the breakup.
 
+**`S = 0`.** The states of the shells of `dd` and `tp` have the full symmetry of the cube also for `S = 0`. The components with equal spins are given by the component `A` with the spins up, down, up, and down, since `B = C = -(A - P A)/2` with `P` the exchange of the protons. Therefore, `rlm3d/dd_wedge_singlet.py` stores only `A`
+(`tests/test_dd_wedge_singlet.py`). For `L = 10` one initial state requires 9 to 12 minutes with 3 threads. With the two channels `dd` and `tp` the function `kappa(z) = t(z)^-1 - i pi rho(z)` is a matrix, and the sum of `|S_fi|^2` over the final channels `f` has to be 1 below the breakup for both initial channels (`scripts/measure_dd_singlet.py`, `data/explore_dd_singlet_*`).
+
+RESOS with `epsilon = 0.5 MeV` and the degree 1. The sums are those for the initial states `dd` and `tp`, and the last columns are the probability of `dd -> tp`.
+
+| `L a` (fm) | `a` (fm) | `L` | sum `dd`, 0.25 to 1 MeV | sum `tp`, 0.25 to 1 MeV | 0.25 | 0.5 | 0.75 | 1 MeV |
+|---|---|---|---|---|---|---|---|---|
+| 32 | 4 | 8 | 1.45 to 4.31 | 1.83 to 3.03 | 0.20 | 0.68 | 1.87 | 2.21 |
+| 30 | 3 | 10 | 1.08 to 1.32 | 0.89 to 1.13 | 0.46 | 0.50 | 0.73 | 0.87 |
+| 25 | 2.5 | 10 | 1.15 to 1.44 | 1.77 to 2.52 | 0.36 | 0.57 | 0.69 | 0.87 |
+| 24 | 3 | 8 | 1.23 to 1.88 | 1.34 to 2.20 | 0.36 | 0.52 | 0.78 | 1.33 |
+| 24 | 4 | 6 | 1.49 to 2.25 | 1.29 to 1.54 | 0.18 | 0.28 | 0.51 | 0.52 |
+
+Packets, for the energies from 1.8 to 2.1 MeV and the windows 1 and 1.25. `early` is the part of the integral at `t < 0` without an interaction, for `dd` and `tp`.
+
+| `a` (fm) | `L` | packet (MeV) | sum `dd` | sum `tp` | probability of `dd -> tp` | `early` |
+|---|---|---|---|---|---|---|
+| 3 | 8 | 1.5 | 1.00 to 1.77 | 0.68 to 0.84 | 0.56 to 0.58 | 0.11, 0.27 |
+| 3 | 8 | 3 | 0.79 to 1.18 | 1.44 to 1.63 | 0.55 to 0.59 | 0.34, 0.10 |
+| 3 | 10 | 1.5 | 0.90 to 1.38 | 1.13 to 1.50 | 0.80 to 0.95 | 0.25, 0.12 |
+| 3 | 10 | 3 | 0.86 to 0.88 | 1.40 to 1.54 | 0.79 to 0.86 | 0.13, 0.06 |
+| 2.5 | 10 | 1.5 | 1.13 to 1.72 | 0.69 to 0.93 | 0.39 to 0.46 | 0.10, 0.34 |
+| 2.5 | 10 | 3 | 0.85 to 1.32 | 1.10 to 1.41 | 0.29 to 0.40 | 0.32, 0.14 |
+
+- **The unitarity is not satisfied for `S = 0` within 10 percent in any box.** The smallest violation is that of RESOS at 30 fm up to 1 MeV, with at most 32 percent. Above 1.25 MeV the sums of RESOS are 0.7 to 7.6 in all boxes. `epsilon` of 1 and 2 MeV is less accurate in most cases. For the same size of 24 fm or 30 to 32 fm the violation is different for 4 and 3 fm, in contrast to `S = 2`.
+- RESOS gives the same probability of `dd -> tp` at 3 and 2.5 fm within about 0.1 for 0.25 to 0.75 MeV. This is not confirmed by the packets. At 2.5 fm the packets give 0.37 to 0.41 at 0.9 and 1.05 MeV, where RESOS gives 0.87 at 1 MeV.
+- The packets give 0.79 to 0.95 at 3 fm and `L = 10` and 0.29 to 0.46 at 2.5 fm and `L = 10` for 1.8 to 2.1 MeV, so that no value of the probability is determined. In each packet run `early` is between 0.1 and 0.34 for at least one channel. Therefore, the initial packets are not completely separated, and boxes larger than 30 fm are required for them.
+- **The kinetic energy of the triton depends strongly on the spacing.** The energy `E_t(K) - E_t(0)` is smaller than that of the stencil for the mass `3 m` by a factor of about 8.3, 4.7, and 3.5 at `a` = 4, 3, and 2.5 fm, and it does not depend on the box (from the energies of the shells of `tp`). Therefore, the relative momentum and the density of states of `tp` at a given energy are not those of the continuum, and a physical probability of `dd -> tp` cannot be
+  obtained at these spacings also if the unitarity is satisfied. This also applies to the results for `dd -> tp` of the previous section at 4 and 3 fm.
+
 **Truncation in larger boxes.** The pair operators with the rank 2 were compared with the exact correlators for `L` of 4, 6, and 8 (`rlm3d/pair_large.py` and `scripts/measure_dd_pair_large.py`, `data/explore_dd_pair_large.csv`). One step requires `N^2` operations for each distance of the pairs, and the rank 3 was not run in these boxes.
 The table contains the largest relative error in percent of the inelastic probability of the box and of the elastic amplitude up to the time `T`, for `pair:2:second` and the second and third shells as the initial states.
 
@@ -4244,7 +4274,8 @@ The table contains the largest relative error in percent of the inelastic probab
 - The times of this comparison are 0.4 to 2 MeV^-1. The estimator that satisfies the unitarity requires `epsilon = 0.5 MeV` and 5 to 10 MeV^-1. Therefore, the truncation with the rank 2 does not give a physical amplitude in the larger boxes.
 
 **Conclusion.** Both estimators approach the unitarity below the breakup as the box is increased, which was not observed for `L <= 6`. The probability of the breakup is at most about 0.25 up to 9 MeV according to the packets. The error of this number, about 0.1 to 0.2, is as large as the number, so that it is an upper limit and not a measurement.
-RESOS gives no result above the breakup in these boxes, since the energies of the shells are more widely separated than `epsilon = 0.5 MeV`. The truncations of the previous section were compared with the probability in boxes of at most 16 fm, which is well defined but is not the physical probability.
+For `S = 0` no probability of `dd -> tp` is determined, and the kinetic energy of the triton has to be corrected by a smaller spacing or another form of the three-body interaction before larger boxes are useful.
+RESOS gives no result above the breakup for `S = 2` in these boxes, since the energies of the shells are more widely separated than `epsilon = 0.5 MeV`. The truncations of the previous section were compared with the probability in boxes of at most 16 fm, which is well defined but is not the physical probability.
 
 ## After the milestone (not planned in detail)
 
