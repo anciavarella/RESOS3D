@@ -4198,12 +4198,14 @@ The momentum of a shell is real and that of `z` is complex. With the nearest she
 | 40 | 4 | 10 | 1 | 0.99 to 1.07 | 0.84 to 1.19 |
 | 32 | 4 | 8 | 1.25 | 0.75 to 1.14 | 0.91 to 1.73 |
 | 30 | 3 | 10 | 2 | 0.93 to 1.09 | 0.94 to 1.20 |
+| 30 | 2.5 | 12 | 2 | 0.95 to 1.10 | 0.95 to 1.14 |
+| 25 | 2.5 | 10 | 2 | 0.89 to 1.16 | 0.88 to 1.19 |
 | 24 | 3 | 8 | 2 | 0.95 to 1.29 | 0.90 to 1.36 |
 | 20 | 2.5 | 8 | 2 | 0.97 to 1.47 | 0.86 to 1.26 |
 | 20 | 2 | 10 | 2 | 0.86 to 1.44 | 0.86 to 1.27 |
 | 16 | 2 | 8 | 2 | 0.97 to 2.42 | 0.89 to 2.16 |
 
-- **The violation of the unitarity depends on the size of the box in fm.** At 20 fm the degree 1 gives 1.33, 1.47, and 1.35 for `a = 2.5 fm` and 1.29, 1.44, and 1.37 for `a = 2 fm` at `E` = 0.25, 0.5, and 0.75 MeV.
+- **The violation of the unitarity depends on the size of the box in fm.** At 20 fm the degree 1 gives 1.33, 1.47, and 1.35 for `a = 2.5 fm` and 1.29, 1.44, and 1.37 for `a = 2 fm` at `E` = 0.25, 0.5, and 0.75 MeV. At 30 fm the spacings 3 and 2.5 fm have the same accuracy, and at 25 fm the largest error is 16 percent.
 - The box with 32 fm is an exception. It has an error of 14 and 25 percent at 1 and 1.25 MeV, which are close to the last shells, and its packet gives 1.11 and 1.16 at 0.9 MeV.
 - The degree 1 was selected after the comparison with `|S| = 1`, so that the difference from the degree 2 has to be included in the error. The values at the last shell of a set are less accurate. For `epsilon` of 1 and 2 MeV the violation is larger with both degrees, and the extrapolation in `epsilon` from two values does not reduce it.
 - `epsilon = 0.5 MeV` requires correlators up to 5 to 10 MeV^-1. All truncated evolutions of the previous section end at 1 MeV^-1 or earlier.
@@ -4224,6 +4226,22 @@ The momentum of a shell is real and that of `z` is complex. With the nearest she
 - Two packets in the same box differ by up to about 0.1 in `|S|` at the same energy. `L = 10` and `L = 12` agree within about 0.05 for the same packet.
 - For most packets with `a` of 3, 2.5, and 2 fm `|S|` increases with the energy, and it has no visible change at the breakup (`figures/dd_large_packets.pdf`). Therefore, a part of the difference from 1 is likely an error of the packets and not a probability of the breakup.
 - At `a = 4 fm` `|S|` decreases to 0.53 to 0.56 at 2.8 MeV, but `|S_free|` decreases to about 0.6 at this energy. Therefore, this is not evidence for the breakup.
+
+**Truncation in larger boxes.** The pair operators with the rank 2 were compared with the exact correlators for `L` of 4, 6, and 8 (`rlm3d/pair_large.py` and `scripts/measure_dd_pair_large.py`, `data/explore_dd_pair_large.csv`). One step requires `N^2` operations for each distance of the pairs, and the rank 3 was not run in these boxes.
+The table contains the largest relative error in percent of the inelastic probability of the box and of the elastic amplitude up to the time `T`, for `pair:2:second` and the second and third shells as the initial states.
+
+| `a` (fm) | `T` (MeV^-1) | `epsilon` (MeV) | probability, `L` = 4, 6, 8 | elastic amplitude, `L` = 4, 6, 8 |
+|---|---|---|---|---|
+| 4 | 0.6 | 1 to 4 | 21, 23, 28 | 35, 25, 28 |
+| 4 | 0.6 | 10 | 39, 54, 59 | 27, 25, 29 |
+| 3 | 0.6 | 1 to 4 | 46, 16, 12 | 54, 32, 37 |
+| 3 | 0.6 | 10 | 30, 40, 46 | 38, 30, 36 |
+| 2 | 0.4 | 1 to 4 | 40, 29, 20 | 113, 51, 54 |
+| 2 | 0.4 | 10 | 39, 41, 43 | 42, 37, 45 |
+
+- The error of the probability decreases with the size of the box for `epsilon` of 1 to 4 MeV at `a` of 3 and 2 fm, and it increases for 10 MeV. The error of the elastic amplitude does not decrease between `L = 6` and `L = 8`. Therefore, the smaller error of the probability is not evidence that the correlators are more accurate.
+- The mean field of both pairs and the evolution without a field have errors of up to several 100 percent and about 100 percent.
+- The times of this comparison are 0.4 to 2 MeV^-1. The estimator that satisfies the unitarity requires `epsilon = 0.5 MeV` and 5 to 10 MeV^-1. Therefore, the truncation with the rank 2 does not give a physical amplitude in the larger boxes.
 
 **Conclusion.** Both estimators approach the unitarity below the breakup as the box is increased, which was not observed for `L <= 6`. The probability of the breakup is at most about 0.25 up to 9 MeV according to the packets. The error of this number, about 0.1 to 0.2, is as large as the number, so that it is an upper limit and not a measurement.
 RESOS gives no result above the breakup in these boxes, since the energies of the shells are more widely separated than `epsilon = 0.5 MeV`. The truncations of the previous section were compared with the probability in boxes of at most 16 fm, which is well defined but is not the physical probability.
