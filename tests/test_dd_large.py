@@ -35,15 +35,31 @@ def test_rows_of_a_shell():
 
 
 def test_elastic_rows():
-    """The rows without the overlaps with dpn agree with those of the complete recursion except for P_in."""
+    """The rows with the overlaps with a few shells of dd only agree with those of the complete recursion except for P_in and P_el."""
     p = scattering_params(4.0, 4, 2)
     W = Wedge(p, np.float64)
     start = np.eye(len(W.shells))[1]
     full = m.shell_rows(p, W.recursion(W.state(start), 3.0, 1e-8), W.shells, 1, W.breakup_energies())
-    part = m.shell_rows(p, W.recursion(W.state(start), 3.0, 1e-8, breakup=False), W.shells, 1, np.zeros(0))
+    part = m.shell_rows(p, W.recursion(W.state(start), 3.0, 1e-8, breakup=3), W.shells, 1, np.zeros(0))
     for x, y in zip(full, part):
-        assert y["P_in"] == "" and list(x) == list(y)
-        assert abs(x["t"] - y["t"]) < 1e-9*abs(x["t"]) and abs(x["P_el"] - y["P_el"]) < 1e-9*x["P_el"]
+        assert y["P_in"] == y["P_el"] == "" and list(x) == list(y)
+        assert abs(x["t"] - y["t"]) < 1e-9*abs(x["t"])
+
+
+def test_momentum_rows():
+    """At the energy of a shell, the degree 0 is the amplitude of this shell in shell_rows, and S_1 is the line through epsilon and 2 epsilon."""
+    p = scattering_params(4.0, 4, 2)
+    W = Wedge(p, np.float64)
+    r = [W.recursion(W.state(x), 3.0, 1e-8, breakup=3) for x in np.eye(len(W.shells))[:3]]
+    E = W.shells[1].energy
+    rows = m.momentum_rows(p, r, np.array([x.energy for x in W.shells]), [x.n for x in W.shells], 2*m.deuteron_energy(p), [E])
+    rows = {(x["degree"], x["eps"]): x for x in rows}
+    for x in m.shell_rows(p, r[1], W.shells, 1, np.zeros(0)):
+        if x["T"] == np.inf and (0, x["eps"]) in rows:
+            y = rows[0, x["eps"]]
+            assert abs(x["kappa"] - y["kappa"]) < 1e-9*abs(x["kappa"]) and abs(x["S_0"] - y["S_0"]) < 1e-9
+    y = rows[1, 0.5]
+    assert abs(y["S_1"] - m.s_of_kappa(2*y["kappa"] - rows[1, 1.0]["kappa"], y["rho"])) < 1e-14
 
 
 def test_separated_packet():

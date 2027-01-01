@@ -1,10 +1,12 @@
 """Inelastic scattering of two deuterons with S = 2 from exact correlators on cubic lattices with up to 12^3 sites (rlm3d/dd_wedge.py).
 
     python scripts/measure_dd_large.py shells A_FM L [--first N] [--count N] [--t-max T] [--elastic]
+    python scripts/measure_dd_large.py momentum A_FM L
     python scripts/measure_dd_large.py packet A_FM L E
     python scripts/measure_dd_large.py separated A_FM L E
 
 shells    saves the recursion of each shell of dd as the initial state with the overlaps with all shells of dd in data/explore_dd_large_S2_a<a>_L<L>_shell<n>.npz, and appends the amplitudes to data/explore_dd_large_shells.csv
+momentum  reads the files of the part shells and appends the amplitudes at the momentum of the complex energy to data/explore_dd_large_momentum.csv
 packet    appends the S matrix from the packet with the energy E to data/explore_dd_large_packets.csv
 separated  saves the correlators of the packet of separated_packet in data/explore_dd_large_S2_a<a>_L<L>_packet<E>.npz, and appends S for energies in its support and several windows to data/explore_dd_large_separated.csv
 
@@ -19,7 +21,11 @@ is analytic at the elastic threshold, and unitarity requires that it is real for
 or its extrapolation to epsilon = 0 with the line through epsilon and 2 epsilon (column S_1). The values of S at the complex energy z do not have to satisfy |S| = 1 and are given in the column S_z.
 
 P_in, P_el, and P_tot are 4 pi^2 rho (L a)^3/n times the sum over the states f of dpn and of dd of |T_fi|^2 delta_eps(E - E_f), and -4 pi rho (L a)^3/n Im T_ii. For orthogonal and complete channels P_tot = P_in + P_el.
-With --elastic the overlaps with dpn, which require most of the time for L >= 10, are not computed, and P_in is empty."""
+The momentum of a shell is real, and the momentum of the energy z is complex. Therefore, kappa(z) from a single shell has an error of order epsilon. In the part momentum the amplitudes between different shells are interpolated to the
+momentum of z with a polynomial in the energies of the shells (on_shell in dd_amplitudes.py), and kappa(z), S_0, and S_1 are obtained from the result. The degree 0 is the closest shell.
+
+With --elastic only the overlaps with the first 12 shells of dd are computed, which requires a third of the time for L >= 10, and P_in and P_el are empty.
+The shells in the files without --elastic are complete."""
 import argparse
 import sys
 import time
@@ -30,9 +36,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
-from rlm3d.dd_amplitudes import Packet, integration_weights, packet_weights, spectral_amplitude  # noqa: E402
+from rlm3d.dd_amplitudes import Packet, integration_weights, on_shell, packet_weights, spectral_amplitude  # noqa: E402
 from rlm3d.dd_channels import density_of_states, dispersion, scattering_params  # noqa: E402
 from rlm3d.dd_cubic import deuteron_energy  # noqa: E402
+from rlm3d.dd_exact import Recursion  # noqa: E402
 from rlm3d.dd_wedge import Wedge  # noqa: E402
 from rlm3d.dd_window import best_packet  # noqa: E402
 from rlm3d.io import ResultsFile, save_new  # noqa: E402
@@ -47,7 +54,8 @@ def s_of_kappa(kappa, rho):
 
 def shell_rows(p, recursion, shells, n, breakup):
     """Rows for the initial shell n and all epsilon and last times. The time 0 is the form without an interaction after t = 0."""
-    s, volume, threshold = shells[n], (p.L*p.a)**3, 2*deuteron_energy(p)
+    s, volume, threshold, elastic = shells[n], (p.L*p.a)**3, 2*deuteron_energy(p), len(breakup) == 0
+    shells = shells[:recursion.overlaps.shape[1]] if elastic else shells
     energies = np.concatenate([[x.energy for x in shells], breakup])
     same = 1.0*(np.arange(len(energies)) == n)
     z = s.energy + 1j*np.array(EPSILONS)
@@ -65,9 +73,47 @@ def shell_rows(p, recursion, shells, n, breakup):
                 if 2*eps in EPSILONS:
                     row["S_1"] = complex(s_of_kappa(2*kappa[i] - kappa[EPSILONS.index(2*eps)], rho_0))
                 f = 4*np.pi**2*rho_0*volume/s.n
-                row |= dict(P_in=f*weight[i, len(shells):].sum() if len(breakup) else "", P_el=f*weight[i, :len(shells)].sum(), P_tot=-f/np.pi*A[i, n].imag)
+                row |= dict(P_in=f*weight[i, len(shells):].sum() if not elastic else "", P_el=f*weight[i, :len(shells)].sum() if not elastic else "", P_tot=-f/np.pi*A[i, n].imag)
             out.append(row)
     return out
+
+
+class _Shell:
+    def __init__(self, energy, n):
+        self.energy, self.n = float(energy), int(n)
+
+
+def momentum_rows(p, recursions, energies, sizes, threshold, E_values, eps_values=(0.5, 1.0, 2.0), degrees=(0, 1, 2)):
+    """Rows with kappa and S from the recursions of the first shells of dd, interpolated to the momentum of z = E + i epsilon."""
+    N, rows, kappa = len(recursions), [], {}
+    sh = [_Shell(*x) for x in zip(energies[:N], sizes[:N])]
+    use = [Recursion(r.norm, r.alpha, r.beta, r.overlaps[:, :N]) for r in recursions]
+    for E in E_values:
+        rho = density_of_states(p, "dd", E)[0].real
+        for degree in degrees:
+            for eps in sorted(eps_values, reverse=True):
+                z = E + 1j*eps
+                T = np.array([spectral_amplitude(r, energies[:N], energies[i], z, 1.0*(np.arange(N) == i), threshold)[0] for i, r in enumerate(use)]).T
+                k = kappa[E, degree, eps] = 1/on_shell(p, T, sh, sh, None, z, degree) - 1j*np.pi*density_of_states(p, "dd", z)[0]
+                twice = kappa.get((E, degree, 2*eps))
+                rows.append(dict(E=E, degree=degree, eps=eps, kappa=complex(k), rho=rho, S_0=complex(s_of_kappa(k, rho)), S_1="" if twice is None else complex(s_of_kappa(2*k - twice, rho))))
+    return rows
+
+
+def run_momentum(a, L):
+    p, files = scattering_params(a, L, 2), []
+    while (path := DATA/f"explore_dd_large_S2_a{a:g}_L{L}_shell{len(files)}.npz").exists():
+        files.append(dict(np.load(path)))
+    table, x = ResultsFile(DATA/"explore_dd_large_momentum.csv", ("a", "L", "shells", "E", "degree", "eps")), files[0]
+    recursions = [Recursion(float(f["norm"]), f["alpha"], f["beta"], f["overlaps"].astype(float)) for f in files]
+    top = x["energies"][len(files) - 1]
+    values = [E for E in (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0) if E <= top]
+    for row in momentum_rows(p, recursions, x["energies"], x["n"], float(x["threshold"]), values):
+        row = dict(a=a, L=L, shells=len(files)) | row
+        if not table.has(row):
+            table.append(row)
+        if row["S_1"] != "":
+            print(f"a {a:g} L {L} E {row['E']:.2f} degree {row['degree']} eps {row['eps']:g} |S_0| {abs(row['S_0']):.3f} |S_1| {abs(row['S_1']):.3f} kappa/(pi rho) {row['kappa']/np.pi/row['rho']:.3f}")
 
 
 def run_shells(a, L, first, count, t_max, elastic):
@@ -79,7 +125,7 @@ def run_shells(a, L, first, count, t_max, elastic):
         if path.exists():
             print(path.name, "exists")
             continue
-        r = W.recursion(W.state(np.eye(len(W.shells))[n]), t_max, 1e-5, breakup=not elastic)
+        r = W.recursion(W.state(np.eye(len(W.shells))[n]), t_max, 1e-5, breakup=12 if elastic else True)
         rows = shell_rows(p, r, W.shells, n, breakup)
         save_new(path, a=a, L=L, shell=n, t_max=t_max, norm=r.norm, alpha=r.alpha, beta=r.beta, overlaps=r.overlaps[:, :len(W.shells)].astype(np.float32), energies=[x.energy for x in W.shells], n=[x.n for x in W.shells],
                  q=[str(x.q) for x in W.shells], threshold=2*deuteron_energy(p), seconds=time.time() - start)
@@ -194,13 +240,13 @@ def run_packet(a, L, E):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="part", required=True)
-    for name in ("shells", "packet", "separated"):
+    for name in ("shells", "momentum", "packet", "separated"):
         s = sub.add_parser(name)
         s.add_argument("a", type=float)
         s.add_argument("L", type=int)
-        if name != "shells":
+        if name in ("packet", "separated"):
             s.add_argument("E", type=float)
-        else:
+        elif name == "shells":
             s.add_argument("--first", type=int, default=0)
             s.add_argument("--count", type=int, default=6)
             s.add_argument("--t-max", type=float, default=8.0)
@@ -210,5 +256,7 @@ if __name__ == "__main__":
         run_packet(args.a, args.L, args.E)
     elif args.part == "separated":
         run_separated(args.a, args.L, args.E)
+    elif args.part == "momentum":
+        run_momentum(args.a, args.L)
     else:
         run_shells(args.a, args.L, args.first, args.count, args.t_max, args.elastic)
