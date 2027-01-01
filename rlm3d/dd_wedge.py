@@ -177,11 +177,13 @@ class Wedge:
         return out
 
     @lru_cache(maxsize=None)
-    def _projection(self):
+    def _projection(self, use=None):
+        """Momenta Q and phases for projected. Only those required for the representatives use are included."""
         N, L = self.p.n_sites, self.p.L
+        use = np.arange(len(self.second)) if use is None else np.array(use)
         images, minus = cube(L), differences(L)[0]
         inverse = np.argsort(images, axis=1)
-        half = np.nonzero(np.arange(N) <= minus)[0]
+        half = np.nonzero((np.arange(N) <= minus) & np.isin(self.which, use))[0]
         position = np.empty(N, int)
         position[half] = np.arange(len(half))
         sign = np.where(np.arange(N) <= minus, 1.0, -1.0)
@@ -189,29 +191,35 @@ class Wedge:
         jobs = []
         for r, m in enumerate(self.members):
             g = inverse[self.back[m]]                   # g r = x_2
-            Q = images[self.back[m]][:, self.second]    # g^-1 P
+            Q = images[self.back[m]][:, self.second[use]]    # g^-1 P
             jobs.append((g, position[Q], sign[Q]))
         xi, _ = self._functions()
         phase = np.exp(-2j*np.pi*(self.coordinates[half] @ self.coordinates.T)/L)
         return half, xi[half], phase, jobs
 
-    def projected(self, v):
-        """A[P, k] = sum_(x_2 x_4) h_(-P)(x_2, x_4) v(x_2, x_3, x_4) in the space of the momentum k of the proton of the first pair, for all representatives P."""
+    def projected(self, v, use=None):
+        """A[P, k] = sum_(x_2 x_4) h_(-P)(x_2, x_4) v(x_2, x_3, x_4) in the space of the momentum k of the proton of the first pair, for all representatives P or those with the numbers in the tuple use."""
         N, L, D = self.p.n_sites, self.p.L, differences(self.p.L)
-        half, xi, phase, jobs = self._projection()
+        half, xi, phase, jobs = self._projection(use)
+        momenta = self.second if use is None else self.second[list(use)]
         real = np.float32 if self.dtype == np.float32 else float
-        W = np.zeros((len(self.second), N), complex)
+        W = np.zeros((len(momenta), N), complex)
         M = np.empty((2, N, len(half)), real)
         for r, x2 in enumerate(self.second):
             b = (phase*xi[:, D[x2]]).T
             M[0], M[1] = v[r] @ b.real.astype(real), v[r] @ b.imag.astype(real)
             _collect(W, M, jobs[r][2], jobs[r][0], jobs[r][1])
-        W *= np.exp(2j*np.pi*(self.coordinates[self.second] @ self.coordinates.T)/L)
+        W *= np.exp(2j*np.pi*(self.coordinates[momenta] @ self.coordinates.T)/L)
         return np.fft.fftn(W.reshape((-1,) + (L,)*3), axes=(1, 2, 3)).reshape(-1, N).real/N
 
     def overlaps(self, v, breakup=True):
-        """The overlaps with the shells of dd in the order of shells, followed by those with the states of dpn in the order of breakup_energies."""
-        N, A = self.p.n_sites, self.projected(v)
+        """The overlaps with the shells of dd in the order of shells, followed by those with the states of dpn in the order of breakup_energies. If breakup is a number, only the overlaps with this number of shells of dd are computed."""
+        N = self.p.n_sites
+        if breakup is not True and breakup is not False:
+            numbers = [int(self.which[self.p.site(s.q)]) for s in self.shells[:breakup]]
+            A = self.projected(v, tuple(numbers))
+            return np.array([2*np.sqrt(N*s.n/2)*(deuteron_wave(self.p, s.q) @ a) for s, a in zip(self.shells, A)])
+        A = self.projected(v)
         dd = [2*np.sqrt(N*s.n/2)*(deuteron_wave(self.p, s.q) @ A[self.which[self.p.site(s.q)]]) for s in self.shells]
         rest = []
         if breakup:
