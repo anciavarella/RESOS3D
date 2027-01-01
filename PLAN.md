@@ -72,7 +72,8 @@ The following work was not done as a numbered stage. Each item has its own secti
   (section "Speed and memory of the engines on the cubic lattice").
 - Tests of the proposed truncation methods for the evolution of the probe (`TRUNCATION_PLAN.md`, 2026-12-27 and 2026-12-28). Completed and merged into `main` on 2026-12-29, with the note `writeup/truncation_note.tex`. No technique meets the criteria for a large nucleus, and the selection of a technique is a decision for Anthony (section "Tests of the proposed truncation methods").
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
-- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). Completed on 2026-12-31, with the note `writeup/dd_inelastic_note.tex`. At `a = 4 fm` the pair operators with rank 3 give the breakup probability of the box within 20 percent, no truncation gives `dd -> t p` at `a` = 3 and 2 fm, and no estimator gives a physical probability in boxes with `L <= 6` (section "Inelastic scattering of two deuterons"). The next step is open.
+- Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). Completed on 2026-12-31, with the note `writeup/dd_inelastic_note.tex`. At `a = 4 fm` the pair operators with rank 3 give the breakup probability of the box within 20 percent, no truncation gives `dd -> t p` at `a` = 3 and 2 fm, and no estimator gives a physical probability in boxes with `L <= 6` (section "Inelastic scattering of two deuterons").
+- Larger boxes for two deuterons with `S = 2` (Anthony, 2026-12-31, same branch). Exact correlators for up to `L = 12`. Below the breakup both estimators give `|S|` within about 10 percent of 1 in most boxes of 30 fm and more, and above it the error of `1 - |S|^2` is as large as its value (section "Larger boxes for two deuterons"). The same calculation for `S = 0` and the truncations in larger boxes are next.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -189,6 +190,7 @@ rlm3d/
   dd_exact.py     exact evolution of four nucleons for these channels, with the overlaps with all states of the breakup (2026-12-29)
   dd_amplitudes.py  inelastic amplitudes with RESOS and with packets (2026-12-29)
   dd_window.py    both estimators for stored correlators, for the tables of scripts/measure_dd_inelastic.py (2026-12-29)
+  dd_wedge.py     exact evolution for `S = 2` with the symmetry of the cube, up to `L = 12` (2026-12-31)
   dd_truncated.py  names of all truncations and their correlators for two deuterons (2026-12-29)
   dd_product.py   bra of four separate operators for all final states at the same time (2026-12-29)
   pair_sparse.py  pair operators with all components of the spin in the sparse form of separate_sparse.py (2026-12-29)
@@ -4003,7 +4005,7 @@ The exact correlators were computed for `a` = 2, 2.5, 3, and 4 fm and `L` = 3 to
 
 - For `L = 6` and `a` = 3, 2.5, and 2 fm the values were first computed with 10 of the 20 shells and then with all of them (files with the ending `_n20`), since the packets omitted up to 16 percent of their norm at 3 and 5 MeV. The change of `|S|` with the complete window is at most 0.02 up to 5 MeV. The older files are kept.
 - **Neither estimator gives an inelasticity with a controlled error in these boxes.** Below the breakup the packets give 0.49 to 0.88 for `L = 6` in place of 1. The value 0.99 at `a = 4 fm` and `L = 5` changes to 0.76 at `L = 6` and is not a converged result. At `a` = 3, 2.5, and 2 fm the values at 1 MeV approach 1 as `L` is increased.
-- With RESOS `|S|` is above 1 in most cases, so that `1 - |S|^2` is negative. The value of `|S|` and that of the sum over `dpn` do not satisfy the unitarity relation. At `E = 3 MeV` and `epsilon = 2 MeV` the breakup changes from 0.43 to 3.7 at `a = 4 fm` between the degrees 0 and 3 of the interpolation.
+- With RESOS `|S|` is above 1 in most cases, so that `1 - |S|^2` is negative. The value of `|S|` and that of the sum over `dpn` do not satisfy the unitarity relation. At `E = 3 MeV` and `epsilon = 2 MeV` the breakup changes from 0.43 to 3.7 at `a = 4 fm` between the degrees 0 and 3 of the interpolation. A part of this violation is caused by the evaluation of the amplitude and not by the box (corrected on 2026-12-31, "Larger boxes for two deuterons").
 - If the correlators are cut at 0.4 MeV^-1, the packets have not completed the scattering and `|S|` is between 0.05 and 0.67 in all cases of the table. The change of RESOS due to the cut is smaller for larger `epsilon`.
 - Therefore, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities of the breakup.
 
@@ -4175,7 +4177,54 @@ A star denotes the last time of the run, which is a limit of the cost. The word 
 - **Trotter error.** The exact evolution with the same circuit (`L` = 2 and 3) changes the inelastic probability by at most 1 percent.
 - **Corrected memory of the runs.** `Evolution` in `rlm3d/dd_truncated.py` reserved the bras at all times before the first step, which are 4.8 GB for `a = 2 fm`, `L = 4`, and `S = 0`. 43 runs ended at the memory limit without a correlator for this reason. They were repeated after the correction (2026-12-31), which stores only the overlaps with the final states and agrees with the stored correlators within `1e-7`.
 - **Longer runs.** The pair operators for `S = 0` and `L = 4` were first run with 105 to 150 seconds. `pair:3` was repeated with 900 seconds at `a` = 4 and 3 fm (files with `T0.8` and `T0.4`), and all pair operators at `a = 2 fm` were run with 900 seconds. They reach 0.01 to 0.2 MeV^-1. The table contains the longest run.
-- **Conclusion.** At `a = 4 fm` the breakup probability of the box is obtained with a truncated evolution. This is a test of the truncation and not a physical result, since the exact correlators do not give a physical probability in boxes with `L <= 6` (Diagnostics 1 and 2). Whether larger boxes, a faster implementation of the pairs with rank 3, or the cause of the larger errors for `S = 0` is studied next is open.
+- **Conclusion.** At `a = 4 fm` the breakup probability of the box is obtained with a truncated evolution. This is a test of the truncation and not a physical result, since the exact correlators do not give a physical probability in boxes with `L <= 6` (Diagnostics 1 and 2). Anthony chose larger boxes as the next step (2026-12-31, next section). A faster implementation of the pairs with rank 3 and the cause of the larger errors for `S = 0` are open.
+
+## Larger boxes for two deuterons (2026-12-31 and 2027-01-01)
+
+Anthony asked for larger boxes, in order to determine whether the estimators give a physical probability with exact correlators. The states of the shells have the full symmetry of the cube for `S = 2`. Therefore, `rlm3d/dd_wedge.py` stores only the elements whose second nucleon is in one
+of the sets of sites related by this symmetry, which reduces the number of elements by a factor of 15 for `L = 8` and 21 for `L = 12`. It agrees with `rlm3d/dd_exact.py` in small boxes (`tests/test_dd_wedge.py`). One initial state for `L = 12` requires about 12 minutes and 4 GB. The script is `scripts/measure_dd_large.py`, and
+the results are in `data/explore_dd_large_*`. The statement that exact correlators are limited to `L <= 6` is not correct.
+
+**RESOS.** With `t(z)` the amplitude at `z = E + i epsilon`, the function `kappa(z) = 1/t(z) - i pi rho(z)` is analytic at the elastic threshold, and it is real for real `z` below the breakup. `S` is computed at the real energy from `S = 1 - 2 pi i rho(E)/(kappa + i pi rho(E))`. In the earlier tables `S` was evaluated with the phase space at the complex energy, where `|S| = 1` is not required.
+The momentum of a shell is real and that of `z` is complex. With the nearest shell alone (degree 0) this difference gives `|S|` between 1.09 and 1.35 for `a = 4 fm`. At `E = 0.25 MeV` the values are 1.15, 1.22, and 1.17 for `L` = 8, 10, and 12, so that they do not approach 1. Therefore, the amplitudes are interpolated to the complex momentum of `z`.
+
+`|S|` for `epsilon = 0.5 MeV` and energies below 2.1 MeV, where 1 is required. The ranges contain all energies of `data/explore_dd_large_momentum.csv` up to the energy of the last of the six shells.
+
+| `L a` (fm) | `a` (fm) | `L` | `E` up to (MeV) | degree 1 | degree 2 |
+|---|---|---|---|---|---|
+| 48 | 4 | 12 | 0.5 | 1.03 to 1.04 | 0.98 to 1.24 |
+| 40 | 4 | 10 | 1 | 0.99 to 1.07 | 0.84 to 1.19 |
+| 32 | 4 | 8 | 1.25 | 0.75 to 1.14 | 0.91 to 1.73 |
+| 30 | 3 | 10 | 2 | 0.93 to 1.09 | 0.94 to 1.20 |
+| 24 | 3 | 8 | 2 | 0.95 to 1.29 | 0.90 to 1.36 |
+| 20 | 2.5 | 8 | 2 | 0.97 to 1.47 | 0.86 to 1.26 |
+| 20 | 2 | 10 | 2 | 0.86 to 1.44 | 0.86 to 1.27 |
+| 16 | 2 | 8 | 2 | 0.97 to 2.42 | 0.89 to 2.16 |
+
+- **The violation of the unitarity depends on the size of the box in fm.** At 20 fm the degree 1 gives 1.33, 1.47, and 1.35 for `a = 2.5 fm` and 1.29, 1.44, and 1.37 for `a = 2 fm` at `E` = 0.25, 0.5, and 0.75 MeV.
+- The box with 32 fm is an exception. It has an error of 14 and 25 percent at 1 and 1.25 MeV, which are close to the last shells, and its packet gives 1.11 and 1.16 at 0.9 MeV.
+- The degree 1 was selected after the comparison with `|S| = 1`, so that the difference from the degree 2 has to be included in the error. The values at the last shell of a set are less accurate. For `epsilon` of 1 and 2 MeV the violation is larger with both degrees, and the extrapolation in `epsilon` from two values does not reduce it.
+- `epsilon = 0.5 MeV` requires correlators up to 5 to 10 MeV^-1. All truncated evolutions of the previous section end at 1 MeV^-1 or earlier.
+
+**Packets.** The earlier selection of the packets with `|S_free - 1|` alone also accepts packets that overlap with the outgoing packet at `t = 0`. The part `separated` of the script requires in addition a small integral before `t = 0` and a small dependence on the window. `|S|` for `L = 12`, where the two values are those for the windows 1 and 1.25, is given for the energies with `|S_free - 1| < 0.08`.
+
+| `a` (fm) | packet (MeV) | `E` (MeV) | `\|S\|` |
+|---|---|---|---|
+| 4 | 2 | 1.2, 1.4, 1.6 | 0.98/0.98, 1.00/0.98, 1.03/1.01 |
+| 3 | 3 | 1.8, 2.1, 2.4, 3.0, 3.6 | 0.91/0.92, 0.92/0.92, 0.92/0.91, 0.95/0.93, 0.97/0.98 |
+| 3 | 5 | 3.0, 3.5 | 0.99/0.98, 1.05/1.01 |
+| 2.5 | 3 | 3.6, 3.9, 4.2 | 1.00/0.97, 1.00/0.97, 0.99/0.98 |
+| 2.5 | 5 | 3, 4, 5, 6 | 0.89/0.91, 0.91/0.90, 0.94/0.92, 0.97/0.98 |
+| 2 | 5 | 6.5, 7 | 1.00/0.97, 0.99/0.97 |
+| 2 | 10 | 6, 7, 8, 9, 10, 11 | 0.87/0.89, 0.89/0.88, 0.91/0.88, 0.94/0.91, 0.95/0.95, 0.95/0.97 |
+
+- Below the breakup `|S|` is 0.91 to 1.03 in place of 1, where the earlier boxes gave 0.49 to 0.88. At `a = 3 fm` the value 0.92 at 2.1 MeV corresponds to a loss of 0.16 of the probability at an energy without an open inelastic channel.
+- Two packets in the same box differ by up to about 0.1 in `|S|` at the same energy. `L = 10` and `L = 12` agree within about 0.05 for the same packet.
+- For most packets with `a` of 3, 2.5, and 2 fm `|S|` increases with the energy, and it has no visible change at the breakup (`figures/dd_large_packets.pdf`). Therefore, a part of the difference from 1 is likely an error of the packets and not a probability of the breakup.
+- At `a = 4 fm` `|S|` decreases to 0.53 to 0.56 at 2.8 MeV, but `|S_free|` decreases to about 0.6 at this energy. Therefore, this is not evidence for the breakup.
+
+**Conclusion.** Both estimators approach the unitarity below the breakup as the box is increased, which was not observed for `L <= 6`. The probability of the breakup is at most about 0.25 up to 9 MeV according to the packets. The error of this number, about 0.1 to 0.2, is as large as the number, so that it is an upper limit and not a measurement.
+RESOS gives no result above the breakup in these boxes, since the energies of the shells are more widely separated than `epsilon = 0.5 MeV`. The truncations of the previous section were compared with the probability in boxes of at most 16 fm, which is well defined but is not the physical probability.
 
 ## After the milestone (not planned in detail)
 

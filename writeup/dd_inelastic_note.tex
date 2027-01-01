@@ -27,7 +27,7 @@
 \date{\today}
 
 \begin{abstract}
-The scattering of two deuterons above the threshold of an inelastic process requires correlators at shorter times than the scattering at low energy. Inelastic amplitudes for the breakup of a deuteron with total spin $2$ and for the rearrangement into a triton and a proton with total spin $0$ are computed from operators that are evolved in real time with a truncated weight. This is applied to leading-order pionless effective field theory on cubic lattices with up to $4^3$ sites and spacings of $2$ to $4$ fm. The amplitudes are extracted with real-time estimators and with wave packets, and every truncation is compared with exact correlators. It is shown that pairs of operators that are evolved separately with a mean field reproduce the probability of the breakup in the box within $20\%$ at a spacing of $4$ fm for widths of $2$ to $20$ MeV. At $2$ fm, and for the rearrangement at $3$ and $2$ fm, no truncation is accurate up to the time of $0.4$ MeV$^{-1}$ that is required for a width of $10$ MeV. The exact correlators do not satisfy unitarity with either estimator in boxes with up to $6^3$ sites, and these probabilities are not physical results.
+The scattering of two deuterons above the threshold of an inelastic process requires correlators at shorter times than the scattering at low energy. Inelastic amplitudes for the breakup of a deuteron with total spin $2$ and for the rearrangement into a triton and a proton with total spin $0$ are computed from operators that are evolved in real time with a truncated weight. This is applied to leading-order pionless effective field theory on cubic lattices with up to $4^3$ sites and spacings of $2$ to $4$ fm. The amplitudes are extracted with real-time estimators and with wave packets, and every truncation is compared with exact correlators. It is shown that pairs of operators that are evolved separately with a mean field reproduce the probability of the breakup in the box within $20\%$ at a spacing of $4$ fm for widths of $2$ to $20$ MeV. At $2$ fm, and for the rearrangement at $3$ and $2$ fm, no truncation is accurate up to the time of $0.4$ MeV$^{-1}$ that is required for a width of $10$ MeV. The exact correlators do not satisfy unitarity with either estimator in boxes with up to $6^3$ sites, and these probabilities are not physical results. For $S=2$ and boxes with $10^3$ and $12^3$ sites and a size of at least $30$ fm, both estimators satisfy unitarity within about $10\%$ below the breakup, and the probability of the breakup is below about $0.25$ for energies up to $9$ MeV.
 \end{abstract}
 
 \maketitle
@@ -110,7 +110,7 @@ $2$ & $5$ & $0.87$ & $0.76$ & $0.67$ & & $0.96$ & $2.36$ & $0.96$ \\
 
 Table~\ref{tab:exact} and Fig.~\ref{fig:packets} show the elastic element of the S matrix for $S=2$. Below the breakup unitarity requires $|S|=1$. For $L=6$ the packets give $0.49$ to $0.88$ at $E=1$ MeV. The value $0.99$ at $a=4$ fm and $L=5$ changes to $0.76$ at $L=6$ and is not a converged result. At $a=3$, $2.5$, and $2$ fm the values approach $1$ as $L$ is increased from $3$ to $6$, and they are not converged. If the correlators are cut at $0.4$ MeV$^{-1}$, the scattering is not completed and $|S|$ is between $0.05$ and $0.67$.
 
-With RESOS $|S|$ is above $1$ in most cases, so that $1-|S|^2$ is negative and does not agree with the sum over the states of $dpn$. At $a=4$ fm and $E=3$ MeV the probability of the breakup from Eq.~\eqref{eq:breakup} changes from $0.43$ to $3.7$ between the degrees $0$ and $3$ of the interpolation. Therefore, neither estimator determines the probability of the breakup with a controlled error in boxes with $L\leq6$. In the following, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities.
+With RESOS $|S|$ is above $1$ in most cases, so that $1-|S|^2$ is negative and does not agree with the sum over the states of $dpn$. At $a=4$ fm and $E=3$ MeV the probability of the breakup from Eq.~\eqref{eq:breakup} changes from $0.43$ to $3.7$ between the degrees $0$ and $3$ of the interpolation. A part of this violation is caused by the evaluation of the S matrix at the complex energy, which is discussed in Section~\ref{sec:large}. Therefore, neither estimator determines the probability of the breakup with a controlled error in boxes with $L\leq6$. In the following, the truncations are compared with the exact amplitudes in the same box and at the same time, and these amplitudes are not physical probabilities.
 
 \subsection{Rearrangement, $S=0$}
 \begin{table}
@@ -325,13 +325,90 @@ For $S=0$ in the same box the errors of the element $dd\to tp$ with {\tt pair:2:
 The runs with the source {\tt local} at $a=4$ fm were repeated with coefficients removed below $10^{-6}$ in place of $10^{-5}$. At equal times the correlators change by at most $0.1\%$ of the largest correlator for the separate operators and by at most $0.05\%$ for the pair operators. For the Majorana monomials of length $4$ with the rules {\tt mean}, {\tt first}, and {\tt rotated} the change is up to $20\%$, and for the rule {\tt merge} it is $1\%$. Therefore, the results of these three rules contain an error of the cutoff in addition to that of the truncation. With $10^{-6}$ the runs with these rules end at $0.4$ MeV$^{-1}$ or earlier.
 The exact evolution with the same Trotter circuit for $L\leq3$ changes the inelastic probability by at most $1\%$ and the transform at $\epsilon=4$ MeV by at most $0.6\%$. With the source {\tt deuteron} the omitted sets of positions cause an error of $0.3$ to $0.6\%$ for the separate operators with $S=2$ at $L=3$ and $4$.
 
+\section{Larger Boxes}
+\label{sec:large}
+The states of two deuterons with $S=2$ that are used as sources have the full symmetry of the cube. Therefore, only the elements of the wavefunction in which the second nucleon is at one representative of each set of related sites have to be stored. This reduces the number of elements by a factor of $15$ for $L=8$ and $21$ for $L=12$, and exact correlators can be computed for boxes with up to $12^3$ sites. The correlators agree with those of the complete representation in small boxes. The results are in the files {\tt data/explore\_dd\_large\_*}.
+
+\subsection{RESOS}
+The elastic amplitude $t(z)$ with $z=E+i\epsilon$ determines the function
+\begin{equation}
+\kappa(z) = \frac{1}{t(z)} - i\pi\rho(z) \ \ \ ,
+\label{eq:kappa}
+\end{equation}
+where $\rho(z)$ is the density of states. This function is analytic at the elastic threshold, and unitarity requires that it is real for real $z$ below the breakup. The S matrix at the real energy is
+\begin{equation}
+S(E) = 1 - \frac{2\pi i\rho(E)}{\kappa + i\pi\rho(E)} \ \ \ .
+\label{eq:SKappa}
+\end{equation}
+In Section~\ref{sec:exact} the density of states at the complex energy was used, where $|S|=1$ is not required. The momenta of the shells are real, and the momentum at the energy $z$ is complex. If the nearest shell alone is used at $\epsilon=0.5$ MeV and $a=4$ fm, $|S|$ is between $1.09$ and $1.35$ below the breakup. At $E=0.25$ MeV it is $1.15$, $1.22$, and $1.17$ for $L=8$, $10$, and $12$, and it does not approach $1$. Therefore, the amplitudes are interpolated to the complex momentum with a polynomial in the energies of the shells.
+
+\begin{figure}
+\centering
+\includegraphics[width=8.6cm]{dd_large_resos.pdf}
+\caption{The elastic element of the S matrix for $S=2$ from RESOS with exact correlators, $\epsilon=0.5$ MeV, and the degree $1$ of the interpolation to the complex momentum. The size $La$ of the box and the lattice spacing are given in fm. Unitarity requires $|S|=1$ at all energies of the figure.}
+\label{fig:largeresos}
+\end{figure}
+
+\begin{table}
+\centering
+\begin{tabular}{ccc|c|cc}
+$La$ (fm) & $a$ (fm) & $L$ & $E_{max}$ (MeV) & degree $1$ & degree $2$ \\
+\hline
+$48$ & $4$ & $12$ & $0.5$ & $1.03$ to $1.04$ & $0.98$ to $1.24$ \\
+$40$ & $4$ & $10$ & $1$ & $0.99$ to $1.07$ & $0.84$ to $1.19$ \\
+$32$ & $4$ & $8$ & $1.25$ & $0.75$ to $1.14$ & $0.91$ to $1.73$ \\
+$30$ & $3$ & $10$ & $2$ & $0.93$ to $1.09$ & $0.94$ to $1.20$ \\
+$24$ & $3$ & $8$ & $2$ & $0.95$ to $1.29$ & $0.90$ to $1.36$ \\
+$20$ & $2.5$ & $8$ & $2$ & $0.97$ to $1.47$ & $0.86$ to $1.26$ \\
+$20$ & $2$ & $10$ & $2$ & $0.86$ to $1.44$ & $0.86$ to $1.27$ \\
+$16$ & $2$ & $8$ & $2$ & $0.97$ to $2.42$ & $0.89$ to $2.16$ \\
+\end{tabular}
+\caption{The range of $|S|$ from RESOS with exact correlators for $S=2$, $\epsilon=0.5$ MeV, and energies between $0.25$ MeV and $E_{max}$ ({\tt data/explore\_dd\_large\_momentum.csv}). Six shells were computed in each box, and $E_{max}$ is the largest energy of the table below the last shell and below the breakup. The columns are the degrees of the interpolation in the momentum. Unitarity requires $|S|=1$.}
+\label{tab:large}
+\end{table}
+
+Table~\ref{tab:large} and Fig.~\ref{fig:largeresos} show $|S|$ below the breakup. With the degree $1$ the violation of unitarity is below $10\%$ in the boxes with $La=48$, $40$, and $30$ fm, and it increases as the box is decreased below $30$ fm. For $La=32$ fm it is $14\%$ and $25\%$ at $1$ and $1.25$ MeV, which are close to the energies of the last shells. At $La=20$ fm the results for $a=2.5$ and $2$ fm agree within $0.04$ for energies up to $0.75$ MeV. Therefore, the violation at these energies is determined by the size of the box and not by the lattice spacing. The degree $1$ was selected after this comparison, and the difference from the degree $2$ has to be included in the error. For $\epsilon=1$ and $2$ MeV the violation is larger. A width of $0.5$ MeV requires correlators up to $5$ to $10$ MeV$^{-1}$, and all evolutions with a truncation in this work end at $1$ MeV$^{-1}$ or earlier.
+
+\subsection{Wave packets}
+The packets of Section~\ref{sec:exact} were selected only with $S_{free}$. This selection also accepts packets that overlap with the outgoing packet at $t=0$. For the larger boxes it is required in addition that the part of the integral at $t<0$ and the dependence on the window are small without an interaction. Table~\ref{tab:largepackets} shows the results for $L=12$.
+
+\begin{table}
+\centering
+\begin{tabular}{cc|cc|c}
+$a$ (fm) & Packet (MeV) & $E$ (MeV) & $|S|$ & $|S|$, longer window \\
+\hline
+$4$ & $2$ & $1.2$ & $0.98$ & $0.98$ \\
+$4$ & $2$ & $1.6$ & $1.03$ & $1.01$ \\
+$3$ & $3$ & $2.1$ & $0.92$ & $0.92$ \\
+$3$ & $3$ & $3.0$ & $0.95$ & $0.93$ \\
+$3$ & $5$ & $3.0$ & $0.99$ & $0.98$ \\
+$2.5$ & $5$ & $4$ & $0.91$ & $0.90$ \\
+$2.5$ & $3$ & $4.2$ & $0.99$ & $0.98$ \\
+$2.5$ & $5$ & $6$ & $0.97$ & $0.98$ \\
+$2$ & $10$ & $7$ & $0.89$ & $0.88$ \\
+$2$ & $5$ & $7$ & $0.99$ & $0.97$ \\
+$2$ & $10$ & $9$ & $0.94$ & $0.91$ \\
+\end{tabular}
+\caption{The elastic element of the S matrix for $S=2$ and $L=12$ from wave packets with exact correlators ({\tt data/explore\_dd\_large\_separated.csv}). The second column is the average energy of the packet. The window of the last column is longer by a factor of $1.25$. At the energies of the table $|S_{free}-1|$ is below $0.08$.}
+\label{tab:largepackets}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=8.6cm]{dd_large_packets.pdf}
+\caption{The elastic element of the S matrix for $S=2$ and $L=12$ from wave packets with exact correlators. The points are the average of the results for two windows, and the error bars are half of their difference. The average energy of each packet in MeV is given in the legend. The vertical dashed line is the threshold of the breakup, below which unitarity requires the value $1$.}
+\label{fig:largepackets}
+\end{figure}
+
+Below the breakup $|S|$ is between $0.91$ and $1.03$. At $a=3$ fm and $E=2.1$ MeV the probability $1-|S|^2$ is $0.16$, although no inelastic channel is open. Fig.~\ref{fig:largepackets} shows that $|S|$ increases with the energy for most packets at $a=3$, $2.5$, and $2$ fm and has no visible change at the breakup. Therefore, a part of the difference from $1$ is likely an error of the packets. Two packets in the same box differ by up to about $0.1$ in $|S|$ at the same energy. Therefore, $1-|S|^2$ is below about $0.25$ for energies up to $9$ MeV, and its error is as large as its value. At $a=4$ fm the packets are not accurate above the breakup, since $|S_{free}|$ decreases to $0.6$ at $2.8$ MeV.
+
 \section{Discussion}
 \label{sec:discussion}
 In this work, correlators for the breakup and the rearrangement in the scattering of two deuterons have been computed with all truncations of the weight that were developed for the evolution of the operators $\hat{c}$, and compared with exact correlators in boxes with up to $4^3$ sites. The most accurate truncation for the breakup is the separate evolution of two pairs of operators with up to three annihilation operators and the mean field of the first pair. At $a=4$ fm it reproduces the inelastic probability of the box within $20\%$ for $\epsilon$ from $2$ to $20$ MeV. The accuracy decreases as the lattice spacing is decreased, and at $a=2$ fm no truncation reaches the time that is required for $\epsilon=10$ MeV. For the rearrangement into a triton and a proton, no truncation is accurate at the times that are required at $a=3$ and $2$ fm.
 
-Neither RESOS nor the packets give a physical inelastic probability in the boxes with $L\leq6$ for which exact correlators are available. Therefore, the agreement at $a=4$ fm is a test of the truncation and not a result for the scattering of deuterons. The errors of the estimators are not decreased by a more accurate truncation, and larger boxes are required for them. The truncations were not tested in boxes with more than $4^3$ sites, and the dependence of the errors of {\tt pair:3:second} on the size of the box is not known at $a=3$ and $2$ fm.
+Neither RESOS nor the packets give a physical inelastic probability in boxes with $L\leq6$. Therefore, the agreement at $a=4$ fm is a test of the truncation and not a result for the scattering of deuterons. With exact correlators for $S=2$ in boxes with $10^3$ and $12^3$ sites and a size of at least $30$ fm, both estimators satisfy unitarity within about $10\%$ below the breakup. The packets give an upper limit of about $0.25$ for the probability of the breakup, and RESOS does not determine it in these boxes. The truncations were not tested in boxes with more than $4^3$ sites, and the dependence of the errors of {\tt pair:3:second} on the size of the box is not known at $a=3$ and $2$ fm.
 
-The separate operators with weight $3$ and the pair operators with $R=3$ were limited by the cost and not by their accuracy in most boxes at $L=4$. A faster implementation of these evolutions may extend the times that are reached. For $S=0$ the errors at short times are larger than for $S=2$ for the same truncation, and the reason has not been determined. Future work can extend the exact correlators to larger boxes at a large $\epsilon$, where shorter times are sufficient.
+The separate operators with weight $3$ and the pair operators with $R=3$ were limited by the cost and not by their accuracy in most boxes at $L=4$. A faster implementation of these evolutions may extend the times that are reached. For $S=0$ the errors at short times are larger than for $S=2$ for the same truncation, and the reason has not been determined. Future work can extend the exact correlators in larger boxes to $S=0$ and test the truncations with a lower cost in these boxes.
 
 \bibliographystyle{apsrev4-2}
 \bibliography{hamiltonian_basis_note,dd_inelastic_note}
