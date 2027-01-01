@@ -191,6 +191,7 @@ rlm3d/
   dd_amplitudes.py  inelastic amplitudes with RESOS and with packets (2026-12-29)
   dd_window.py    both estimators for stored correlators, for the tables of scripts/measure_dd_inelastic.py (2026-12-29)
   dd_wedge.py     exact evolution for `S = 2` with the symmetry of the cube, up to `L = 12` (2026-12-31)
+  dd_wedge_singlet.py  the same for `S = 0` and isospin 0, with one component (2027-01-01)
   dd_truncated.py  names of all truncations and their correlators for two deuterons (2026-12-29)
   dd_product.py   bra of four separate operators for all final states at the same time (2026-12-29)
   pair_sparse.py  pair operators with all components of the spin in the sparse form of separate_sparse.py (2026-12-29)

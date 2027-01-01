@@ -138,7 +138,7 @@ def tune_three_body(p, energy=E_TRITON):
     return brentq(lambda x: _triton(p, x, (0, 0, 0))[0] - energy, -10, 200, xtol=1e-7)*p.a**6
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=16)
 def triton_state(p, K=(0, 0, 0)):
     """Energy in MeV and the functions a[x_1, x_2] and b[x_1, x_2] of the triton with spin up and the total momentum K, with sum |a|^2 + |b|^2 = 1.
 
@@ -152,6 +152,12 @@ def triton_state(p, K=(0, 0, 0)):
     return E, v[0], v[1]
 
 
+@lru_cache(maxsize=None)
+def triton_energy(p, K=(0, 0, 0)):
+    """The energy of triton_state, which is stored without the functions."""
+    return triton_state(p, K)[0]
+
+
 # Shells and states
 
 @lru_cache(maxsize=None)
@@ -161,7 +167,7 @@ def shells(p, channel):
     out, threshold = [], 2*deuteron_energy(p)
     for q, members in momentum_orbits(p.L):
         if channel == "tp":
-            E = triton_state(p, q)[0] + nucleon_energy(p, q)
+            E = triton_energy(p, q) + nucleon_energy(p, q)
         else:
             E = 2*deuteron_energy(p, 2*np.pi*np.array(q)/p.L)
         out.append(Shell(q, len(members), float(E - threshold)))
@@ -342,7 +348,7 @@ def _harmonics(p, channel):
     orbits = momentum_orbits(L)
     c = np.array(list(itertools.product(range(L), repeat=3)))
     if channel == "tp":
-        E = np.array([triton_state(p, q)[0] for q, _ in orbits])
+        E = np.array([triton_energy(p, q) for q, _ in orbits])
     else:
         E = np.array([2*deuteron_energy(p, 2*np.pi*np.array(q)/L, 48) for q, _ in orbits])
     n = np.array([len(m) for _, m in orbits])

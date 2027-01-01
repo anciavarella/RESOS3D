@@ -154,19 +154,19 @@ def free_correlator(shells, g, h, t):
     return np.exp(-1j*np.outer(t, [x.energy for x in shells])) @ (h.conj()*g)
 
 
-def separated_packet(p, E, shells):
+def separated_packet(p, E, shells, channel="dd"):
     """The packet and the last time with the smallest sum of |S_free - 1|, of the largest part of the integral of the free correlator before t = 0, and of the change of S_free in the last fifth of the window."""
-    rho, k = density_of_states(p, "dd", E)
+    rho, k = density_of_states(p, channel, E)
     if not np.isfinite(rho):
         return None
     k, box, best = k.real, p.L*p.a, None
-    v = float(dispersion(p, "dd", np.array([k]))[1][0].real)
+    v = float(dispersion(p, channel, np.array([k]))[1][0].real)
     for r in (0.2, 0.25, 0.3, 0.35, 0.4, 0.45):
         for w in (0.06, 0.08, 0.1, 0.125, 0.15, 0.175, 0.2):
             if r < 2*w:
                 continue
             packet = Packet(r*box, w*box, k)
-            (g, eta), (h, eta_f) = packet_weights(p, "dd", packet, shells), packet_weights(p, "dd", Packet(r*box, w*box, k, False), shells)
+            (g, eta), (h, eta_f) = packet_weights(p, channel, packet, shells), packet_weights(p, channel, Packet(r*box, w*box, k, False), shells)
             t = np.linspace(0, 5*r*box/v, 1001)
             f = 2*np.pi*np.conj(eta_f(E))*eta(E)
             late = np.cumsum(np.exp(1j*E*t)*free_correlator(shells, g, h, t))*t[1]/f
