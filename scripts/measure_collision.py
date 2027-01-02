@@ -5,6 +5,7 @@
     python scripts/measure_collision.py tdcc A_FM L Q W [--form fixed|mean-field|adaptive] [--dt DT]
     python scripts/measure_collision.py alpha A_FM L Q W [--t-max T] [--forms FORM ...]
     python scripts/measure_collision.py reference A_FM L Q W [--t-max T] [--outputs N]
+    python scripts/measure_collision.py numerics A_FM L Q W [--t-max T]
     python scripts/measure_collision.py summary
 
 exact    evolves two deuterons with S = 2 and each of them alone and saves the observables in data/explore_collision_dd_a<a>_L<L>_q<Q>_W<W>_exact.npz. Unless --no-structure is given, the amplitudes T_1 to T_4 are extracted from the exact state at
@@ -14,6 +15,7 @@ tdcc     the same observables from coupled cluster, with the names of <Psi~| O |
 alpha    evolves one nucleus of helium-4 exactly, with TDHF from both initial states, and with the given forms of coupled cluster, and saves all observables in data/explore_collision_alpha_a<a>_L<L>_q<Q>_W<W>.npz. The position and the
          localization of the nucleus are the phase and the magnitude of <exp(2 pi i z/L)> for one nucleon
 reference  compares the states with the exact T_1 and T_2 for three determinants, which are the one with the largest weight, that of the two isolated deuterons, and that of the natural orbitals, and appends to data/explore_collision_dd_reference.csv
+numerics  repeats the exact evolution up to the last time with the step dt/2 and in single precision and appends the differences to data/explore_collision_dd_numerics.csv
 summary  compares all files with the exact ones and appends to data/explore_collision_dd_error.csv. The errors are relative to the largest change due to the collision up to the same time, and those with the name global are relative to the largest change
          of the run
 
@@ -228,6 +230,23 @@ def reference(args):
             print(row, flush=True)
 
 
+def numerics(args):
+    out = ResultsFile(DATA/"explore_collision_dd_numerics.csv", ("a", "L", "q", "W", "T", "check"))
+    _, _, n, t = times(args)
+    box, A, B, _ = start(args)
+    S, n = TwoDeuterons(box), n*args.outputs
+    phi = pair_functions(box)
+    final = lambda dtype, factor: S.observables(S.evolve(S.product(A, B, dtype)[0], args.dt/factor, n*factor), phi=phi)
+    base = final(complex, 1)
+    for check, other in (("single", lambda: final(np.complex64, 1)), ("step", lambda: final(complex, 2))):
+        row = dict(a=args.a, L=args.L, q=args.q, W=args.W, T=f"{t[-1]:.4g}", check=check)
+        if not out.has(row):
+            o = other()
+            row.update(dt=args.dt, **{k: f"{np.abs(np.subtract(o[k], base[k])).max():.3g}" for k in ("density", "variance", "two_bound", "pairs", "energy", "norm")})
+            out.append(row)
+            print(row, flush=True)
+
+
 def position(density, L):
     """Position along z in units of a and the magnitude of <exp(2 pi i z/L)> for one nucleon."""
     f = np.asarray(density) @ np.exp(2j*np.pi*np.arange(L)/L)/np.sum(density)
@@ -371,7 +390,7 @@ def summary(args):
 
 if __name__ == "__main__":
     P = argparse.ArgumentParser()
-    P.add_argument("part", choices=["exact", "tdhf", "tdcc", "alpha", "reference", "summary"])
+    P.add_argument("part", choices=["exact", "tdhf", "tdcc", "alpha", "reference", "numerics", "summary"])
     for x, kind in (("a", float), ("L", int), ("q", float), ("W", float)):
         P.add_argument(x, type=kind, nargs="?")
     P.add_argument("--t-max", type=float)
@@ -388,4 +407,4 @@ if __name__ == "__main__":
     A = P.parse_args()
     if A.dt is None and A.a:
         A.dt = STEPS[A.a]
-    dict(exact=exact, tdhf=tdhf, tdcc=tdcc, alpha=alpha, reference=reference, summary=summary)[A.part](A)
+    dict(exact=exact, tdhf=tdhf, tdcc=tdcc, alpha=alpha, reference=reference, numerics=numerics, summary=summary)[A.part](A)
