@@ -314,7 +314,7 @@ def distance(x, y):
 
 
 def compare(ex, f, prefix=""):
-    """For every observable the error relative to the largest change that the collision causes up to the same time, and the change itself.
+    """For every observable the error relative to the largest change that the collision causes up to the same time, and the change itself. A change below 5 percent of the largest one is replaced by this value.
 
     The change is the difference between the exact value and the sum of the values of the two isolated deuterons. For two_bound the value without a collision is the product of the bound parts."""
     out = {}
@@ -325,7 +325,7 @@ def compare(ex, f, prefix=""):
         base = ex["A_n_bound"]*ex["B_n_bound"] if k == "two_bound" else ex["A_" + k] + ex["B_" + k]
         m = len(f["t"])
         change = np.maximum.accumulate(distance(x, base))
-        out[k] = distance(f[prefix + k], x[:m])/change[:m], change
+        out[k] = distance(f[prefix + k], x[:m])/np.maximum(change[:m], 0.05*change[-1]), change
     return out
 
 
@@ -362,8 +362,9 @@ def summary(args):
                 if out.has(row):
                     continue
                 m = len(error)
+                difference = error*np.maximum(change[:m], 0.05*change[-1])
                 part = lambda i: f"{error[kind[:m] == i].max():.4g}" if (kind[:m] == i).any() else ""
-                out.append(dict(row, t10=f"{largest_time(d['t'], error, 0.1):.4g}", t20=f"{largest_time(d['t'], error, 0.2):.4g}", before=part(0), during=part(1), after=part(2), last=f"{error[-1]:.4g}", global_largest=f"{(error*change[:m]).max()/change[-1]:.4g}", absolute=f"{(error*change[:m]).max():.4g}", T=f"{d['t'][-1]:.4g}",
+                out.append(dict(row, t10=f"{largest_time(d['t'], error, 0.1):.4g}", t20=f"{largest_time(d['t'], error, 0.2):.4g}", before=part(0), during=part(1), after=part(2), last=f"{error[-1]:.4g}", global_largest=f"{difference.max()/change[-1]:.4g}", absolute=f"{difference.max():.4g}", T=f"{d['t'][-1]:.4g}",
                                 T_exact=f"{ex['t'][-1]:.4g}", change=f"{change[-1]:.4g}", overlap_first=f"{f[0]:.3f}", overlap_last=f"{f[-1]:.3f}", stopped=str(d.get("stopped", ""))))
     print(out.path.read_text())
 
