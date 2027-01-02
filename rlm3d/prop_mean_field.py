@@ -710,6 +710,8 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, replace=
                  are equal for field = 0, so that only the deleted monomials contribute. The part of the error from a
                  replacement on the modes that the rest of the factor changes is not contained in the record
 
+    sinks        a list of sinks as in prop_rows.propagate, or an object with the number of nucleons n_nucleons and the function read(op) for the correlators of the operator op (Rows), such as RelativeReadout of dd_truncated.py
+
     The number of rows peak_rows is the largest number at the end of a rotation. The record is a MeanFieldRecord.
     """
     check_rules(replace, field, local)
@@ -722,7 +724,7 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, replace=
         for j, m in enumerate(masks):
             keep[rot.fstart[i] + j] = _words(m, W)
     op = Rows(initial_operator(source), W)
-    table = SinkTable(sinks or [source], n_modes, W)
+    table = sinks if hasattr(sinks, "read") else SinkTable(sinks or [source], n_modes, W)
     A = table.n_nucleons
     u_step = A if u_step == NUCLEONS else u_step
     cap = op.keys.shape[0]
@@ -736,6 +738,9 @@ def propagate(factors, source, n_modes, n_steps, delta=0.0, k_max=None, replace=
     record, lost_steps, out = MeanFieldRecord(), [], []
 
     def read():
+        if hasattr(table, "read"):
+            out.append(table.read(op))
+            return
         values = np.zeros(table.values.shape[1], complex)
         _read(op.keys, op.coef, op.alive, op.n, A, table.keys, table.tab, table.values, values)
         out.append(values)

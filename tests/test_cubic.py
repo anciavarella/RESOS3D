@@ -291,6 +291,38 @@ def test_sparse_operators(A, rank, field, links):
     assert errors[1] < 2e-4 and errors[1] < 0.3*errors[0]
 
 
+@pytest.mark.parametrize("A, rank", [(3, 1), (4, 1), (4, 2)])
+@pytest.mark.parametrize("field", ["vacuum", "separate"])
+def test_sparse_operators_with_a_three_body_coupling(A, rank, field):
+    """The products of rank R + 2 from D for nucleons at one site against the general form of separate_field.py, which contains all ranks. The difference is the error of the Trotter step, and it is smaller than the contribution of D and of the products of rank R + 2."""
+    p, T = lattice_params(4.0, 2, d_3=7.0*4.0**6), 0.02
+    modes = next(iter(product_source(p, point_nucleons(A), False)))
+    S = SparseSectors(hamiltonian_terms(p), p.n_modes, A)
+    psi = evolve(S, modes[::-1], (1,)*A, rank, field, T/4, 4)[-1]
+    k = np.argsort(-np.abs(psi))[[0, 1, 5, 20]]
+    errors = []
+    for n in (2, 4):
+        X = SparseOperators(p, modes[::-1], T/n, rank, field, 1e-10)
+        for _ in range(n):
+            X.step()
+        errors.append(np.abs(np.array([X.vacuum_element(S.sets[A][i]) for i in k]) - psi[k]).max())
+    assert errors[1] < 1e-3 and errors[1] < max(0.3*errors[0], 1e-6)       # no error of the Trotter step for the rank 1 without a field
+    assert (X.lost[:, 2].sum() > 0) == (field == "vacuum")
+
+
+def test_three_body_coupling_at_the_full_rank():
+    """Three nucleons at one site with D without removed products against the state with the same Trotter circuit."""
+    p = lattice_params(4.0, 2, d_3=7.0*4.0**6)
+    source = product_source(p, point_nucleons(3), False)
+    modes = next(iter(source))
+    B = basis(p, source)
+    ref = propagate_state(B.compile(trotter_terms(p, 0.01)), B.vector(source), 4)[0][-1, 0]
+    X = SparseOperators(p, modes[::-1], 0.01, 3, "separate", 1e-7)
+    for _ in range(4):
+        X.step()
+    assert abs(X.vacuum_element(modes) - ref) < 1e-5
+
+
 @pytest.mark.parametrize("links", ["hash", "block"])
 def test_sparse_operators_at_the_full_rank(links):
     """Without removed products the operators give the state with the same Trotter circuit, and the cutoff has a small error."""

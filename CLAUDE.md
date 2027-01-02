@@ -17,11 +17,13 @@ in the later sections of `PLAN.md`. The results are summarized in the following 
 | `majorana_note.tex` | Majorana propagation (Stages 3, 11, 14, and 15) |
 | `separate_note.tex` | separately evolved operators, ended on 2026-12-26 |
 | `truncation_note.tex` | tests of the proposed truncation methods for the evolution of the probe (2026-12-28) |
+| `dd_inelastic_note.tex` | inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight, and exact correlators in larger boxes (2027-01-01) |
 
 The work in the basis `|r l m>` is done, and the work continues on a periodic cubic lattice (Anthony, 2026-12-26). The studies on
 the lattice are in the sections of `PLAN.md` from "Mean field propagation on a cubic lattice" to "Correlations of two nucleons in
 the replacement of the terms of rank 3", and no note in `writeup/` describes them. The last of them compute the density response of a nucleus from
 the evolution of the probe (`rlm3d/probe_cubic.py`). The tests of the proposed truncation methods for this evolution are in `PLAN.md`, "Tests of the proposed truncation methods", and in `writeup/truncation_note.tex`.
+The inelastic scattering of two deuterons is in `PLAN.md`, "Inelastic scattering of two deuterons", and in `writeup/dd_inelastic_note.tex`.
 
 Read the status and the relevant sections of `PLAN.md` before any work, and follow its rules for cloud sessions. Each open decision
 below is settled with Anthony, and a session does not choose for him.
@@ -307,10 +309,16 @@ Each of these is settled with Anthony before work that depends on it is started,
   has not been tested. The method for the doublet channel is open, and this size is too expensive for scattering in the present code.
 - Deuteron-deuteron scattering (`PLAN.md`, "Four nucleons, exploratory calculations" and the sections after it). The exact reference for `S = 2` exists (`rlm3d/exact4b.py`), and
   its scattering length has a spread of about 1 fm between the fits. No form of the operator propagation that was tested gives the amplitude at low energy with a controlled error at a lower
-  cost than the state of four nucleons, and the same holds for the cubic lattice. The form with one pion exchange, the channel, and the treatment of the inelastic channels are open.
+  cost than the state of four nucleons, and the same holds for the cubic lattice. The form with one pion exchange is open.
+  Inelastic scattering on the cubic lattice was started on 2026-12-29 (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`). Anthony decided that the breakup for `S = 2` is computed first and `dd -> t p` for `S = 0` second, with RESOS and with packets, with local pairs and full deuterons as sources, and with all truncations of the weight. No result of a diagnostic ends this work.
+  All stages are completed (2026-12-31, `PLAN.md`, "Inelastic scattering of two deuterons"). For the breakup at `a = 4 fm` the pair operators with rank 3 and the field of the first pair (`pair:3:second`) have an error below 20 percent of the inelastic probability of the box for `epsilon` of 2 to 20 MeV and `L` = 3 and 4. At `a = 2 fm` no truncation reaches the time of about 0.4 MeV^-1 that `epsilon = 10 MeV` requires, and for `dd -> t p` none does at `a` = 3 and 2 fm.
+  With exact correlators neither RESOS nor the packets give a physical probability in boxes with `L <= 6`. Anthony chose larger boxes as the next step (2026-12-31, `PLAN.md`, "Larger boxes for two deuterons"). With the symmetry of the cube (`rlm3d/dd_wedge.py`) exact correlators for `S = 2` are computed for up to `L = 12`. Below the breakup both estimators satisfy the unitarity within about 10 percent in boxes with `L` = 10 and 12 and a size of at least 30 fm,
+  where RESOS requires `epsilon = 0.5 MeV`, the interpolation to the complex momentum with the degree 1, and `S` at the real energy. Above the breakup the packets give an upper limit of about 0.25 for its probability up to 9 MeV, and RESOS gives no result. For `S = 0` (`rlm3d/dd_wedge_singlet.py`, up to `L = 10`) the unitarity is violated by up to 32 percent in the best case, and the probability of `dd -> t p` near 2 MeV is between 0.3 and 0.9 for different boxes and spacings.
+  The kinetic energy of the triton corresponds to a mass that is too large by a factor of 8.3, 4.7, and 3.5 at `a` = 4, 3, and 2.5 fm, so that these spacings do not give a physical `dd -> t p`. In boxes with `L` = 6 and 8 the pair operators with rank 2 (`rlm3d/pair_large.py`) have errors of 25 to 54 percent in the elastic amplitude for times up to 0.6 MeV^-1, and the unitary estimator requires 5 to 10 MeV^-1.
+  The next step for `S = 0` (a smaller spacing or another three-body interaction) is open. A faster evolution of the pairs with rank 3 and the cause of the larger errors for `S = 0` are open.
 - Replacement of removed monomials by a mean field (`PLAN.md`, "Replacement of removed monomials by a mean field"). The replacement of `Z_k = 1 - 2 n_k` by its vacuum value reduces the error of the truncation by a factor of 60 to 5000 at `l_max = 0` and of 10 to 400 at `l_max = 1`. Applied to all monomials it is the evolution of the state of `A` nucleons. Whether these rules are admitted as Majorana
   propagation, and which one, is open. The truncation record of Stage 15 is not valid for them.
-- Mean field for separately evolved operators, ended by Anthony on 2026-12-26 (`PLAN.md`, "Note on the separately evolved operators"). The code, the data, and `writeup/separate_note.tex` are kept.
+- Mean field for separately evolved operators, ended by Anthony on 2026-12-26 (`PLAN.md`, "Note on the separately evolved operators") and opened again on 2026-12-29 only for the inelastic scattering of two deuterons (`DD_SCATTERING_PLAN.md`). The code, the data, and `writeup/separate_note.tex` are kept.
   With a cutoff of the weight, with or without a mean field, the correlators are accurate only for times that are shorter than the estimator of
   bound states at low energy requires. The results are in the sections of `PLAN.md` from "Mean field for separately evolved operators and for three nucleons" to
   "Pair operators with a mean field from the other pair".
