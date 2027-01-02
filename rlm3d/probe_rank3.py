@@ -15,6 +15,9 @@ lam of the density of two nucleons, and Lambda_3 three of each with the cumulant
 Without lam and lam3 this is exp(-C) P_3 exp(C) z of probe_cubic.py. Without the field the rank 3 is the exact evolution of three nucleons in the absence of the others. The number of coefficients is N^6 and the cost of
 one derivative is N^7. With engine="numba" the terms without lam and lam3 are computed by the kernels of probe_kernels.py, and the evolution requires four arrays of N^6 elements. The equations are the same, and the form with
 numpy is the reference. C z is written out, and C^2 z/2 and C^3 z/6 are obtained from it by further contractions. Lambda z and Lambda_3 z use the general contractions, in which the factors V and Z are not multiplied.
+
+With separate=True (Part 4 of CLOSURE_PLAN.md) the interaction of the three nucleons of Z and all parts of C z other than the mean field of one nucleon are omitted in dZ/dt, which becomes i [h + U, Z] + i [V, Y] with
+U[k, k'] = 4 delta(k, k') sum_x V[k, x] rho[x, x] - V[k, k'] rho[k, k']. The terms of the ranks 2 and 1 from i [V, Z] do not change.
 """
 import numpy as np
 
@@ -47,7 +50,7 @@ class TripleProbe(Probe):
 
     engine is "numpy", "numba", or "auto", which is numba for at least RANK_3_SITES sites. Only the interaction picture in double precision is available."""
 
-    def __init__(self, h, V, rho=None, pairs=None, triples=None, engine="auto"):
+    def __init__(self, h, V, rho=None, pairs=None, triples=None, engine="auto", separate=False):
         if (pairs is not None and rho is None) or (triples is not None and pairs is None):
             raise ValueError("the density of more nucleons requires those of fewer nucleons")
         if engine not in ENGINES:
@@ -55,7 +58,11 @@ class TripleProbe(Probe):
         if engine == "auto":
             engine = "numba" if len(h) >= RANK_3_SITES else "numpy"
         Probe.__init__(self, h, V, rho, 2, engine=engine)
-        self.rank = 3
+        if separate and rho is None:
+            raise ValueError("the form separate requires the density")
+        self.rank, self.separate = 3, separate
+        if separate:
+            self.U = np.diag(COMPONENTS*V @ np.diag(rho)) - V*rho
         self.lam = None if pairs is None else pc.pair_cumulant(pairs, rho)
         self.lam3 = None if triples is None else pc.triple_cumulant(triples, rho, self.lam)
         self.shapes = [(self.N,)*2, (self.N,)*4, (self.N,)*6]
@@ -150,6 +157,8 @@ class TripleProbe(Probe):
             d -= self.one_from_two(W)
         if self.lam3 is not None:
             d += self.triples_from_four(Z)
+        if self.separate:
+            dZ[...] = hopping_three(self.U, Z) + third_from_two(V, Y)
         return d, dY, dZ
 
     def free(self, theta, Y, Z, u):

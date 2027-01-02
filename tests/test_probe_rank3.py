@@ -197,3 +197,27 @@ def test_evolution_with_the_kernels():
         assert np.abs(a - b).max() <= 1e-12*np.abs(a).max()
     with pytest.raises(ValueError):
         TripleProbe(box.h, box.V, rho, engine="other")
+
+
+@pytest.mark.parametrize("engine", ["numpy", "numba"])
+def test_rank_3_without_its_own_interaction(engine):
+    """With separate=True a product of three one-body operators is evolved as the product of the operators that are evolved with h + U, and the terms of the ranks 2 and 1 are those of the full rank 3."""
+    from itertools import permutations
+
+    from rlm3d.probe_rank3 import hopping_three, third_from_two
+    rng, N = np.random.default_rng(3), 4
+    h, V, rho = (x + x.T for x in rng.normal(size=(3, N, N)))
+    one, zero = rng.normal(size=(3, N, N)) + 1j*rng.normal(size=(3, N, N)), np.zeros((N,)*4, complex)
+    U = 4*np.diag(V @ np.diag(rho)) - V*rho
+    product = lambda x: sum(np.einsum("ad,be,cf->abcdef", x[i], x[j], x[k]) for i, j, k in permutations(range(3)))
+    Z = product(one)
+    full, P = (TripleProbe(h, V, rho, engine=engine, separate=x) for x in (False, True))
+    a, b = full.derivative(np.zeros((N, N), complex), zero, Z), P.derivative(np.zeros((N, N), complex), zero, Z)
+    assert np.abs(a[0] - b[0]).max() < 1e-10 and np.abs(a[1] - b[1]).max() < 1e-10
+    moved = [1j*((h + U) @ x - x @ (h + U)) for x in one]
+    expected = sum(product([moved[j] if i == j else one[j] for j in range(3)]) for i in range(3))
+    assert np.abs(b[2] + hopping_three(h, Z) - expected).max() < 1e-9*np.abs(expected).max()
+    assert np.abs(a[2] - b[2]).max() > 1e-2*np.abs(expected).max()
+    Y = rng.normal(size=(N,)*4) + 0j
+    Y = Y + Y.transpose(1, 0, 3, 2)
+    assert np.abs(P.derivative(one[0], Y, 0*Z)[2] - third_from_two(V, Y)).max() < 1e-10

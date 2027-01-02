@@ -1,0 +1,328 @@
+\documentclass[reprint,prc,onecolumn,preprintnumbers,superscriptaddress,longbibliography]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{placeins}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+% The user's own comments (blue).
+\newcommand{\ANC}[1]{{\textcolor{blue}{[ANC: #1]}}}
+% Placeholders inserted by an AI for missing information (red).
+\newcommand{\aitodo}[1]{{\textcolor{red}{[AI: #1]}}}
+
+\graphicspath{{../figures/}}
+\setlength{\tabcolsep}{6pt}
+
+\begin{document}
+
+\title{Truncated Evolution of a Probe with the Metric of the Nucleus}
+
+\author{Anthony N. Ciavarella}
+\affiliation{Lawrence Berkeley National Laboratory}
+
+\date{\today}
+
+\begin{abstract}
+The density response of a nucleus can be computed from the Heisenberg evolution of the density operator with a truncated set of operators. In earlier work the removed operators were replaced by contractions with the densities of one and two nucleons, which gave errors of $10$ to $34$ percent for $8$ to $16$ nucleons in small boxes at an average over $10$ MeV. In this note, the removed operators are replaced by a projection with the metric of the nucleus, which is used as a truncated evolution of the operator. It is shown that a generator that is Hermitian in this metric has no growing modes, while the direct form of the replacement has growing modes for an approximate state.
+For the exact state the errors are $1.7$ to $7.0$ percent with one-body operators and $0.7$ to $3.5$ percent if the density near the nucleon that is moved is added. For an approximate state of $16$ nucleons the error is $6.5$ percent, and it is limited by the state and not by the set of operators. For a model of helium-4 on $4^3$ sites with a product state the error is $0.8$ to $1.1$ percent for three momenta. With $10^5$ sampled positions the error for $16$ nucleons increases by at most $5$ percent of its value. Three other closures, i.e. fixed positions of the other nucleons, the Hermitian part of the generator with contractions, and a rank $3$ without its own interaction, do not reach this accuracy. One of the criteria that were fixed for a use in a large nucleus is not met, since the error for the approximate state exceeds twice that for the exact state.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+The density response of a nucleus can be computed from the Heisenberg evolution of the density operator with a truncated set of operators. The number of coefficients then does not depend on the number of nucleons, and the nucleus enters only through expectation values. In an earlier note in this repository ({\tt writeup/truncation\_note.tex}), the removed operators were replaced by contractions with the densities of one and two nucleons. The errors of this replacement were $10$ to $34$ percent for $8$ to $16$ nucleons in small boxes at an average over $\epsilon=10$ MeV, and the truncated generator has growing modes. The diagonalization of the Hamiltonian in the space of the same operators has a much smaller error. Therefore, the replacement and not the set of operators limits the accuracy.
+
+In this work, the replacement is chosen such that the vector of the truncated operator on the state of the nucleus is as close as possible to that of the exact one. This is a projection with the metric of the nucleus, and it is used as a truncated evolution of the operator. The method is defined in Section~\ref{sec:method}, and its relation to methods of nuclear theory is given in Section~\ref{sec:relation}. The errors for the exact state, for an approximate state, and for sampled positions are given in Sections~\ref{sec:exact} to~\ref{sec:noise}. The model of helium-4 is discussed in Section~\ref{sec:helium}, and the criteria for the use in a large nucleus in Section~\ref{sec:criteria}. Three other closures are discussed in Section~\ref{sec:other}.
+Every number in this note is contained in {\tt data/explore\_closure.csv}, {\tt data/explore\_closure\_noise.csv}, {\tt data/explore\_closure\_helium.csv}, or, for the earlier methods, in the files of the earlier note.
+
+\section{Method}
+\label{sec:method}
+\subsection{Replacement of the removed operators}
+The nucleons are on a cubic lattice with the spacing $a=2$ fm and have four components $s$ (spin and isospin). The Hamiltonian $\hat{H}$ contains the hopping between neighboring sites and an interaction of two nucleons that is diagonal in the sites and does not depend on the component. The probe is $\hat{\Theta}_q=\sum_x e^{-iqx}\hat{n}_x$ with the density $\hat{n}_x$ of all nucleons, and the response is
+\begin{equation}
+C(t) = \bra{\Psi}\hat{\Theta}_q(t)\,\hat{\Theta}_q^\dagger\ket{\Psi} \ \ \ , \ \ \ S(q,\omega) = \frac{1}{\pi}\,\text{Re}\int_0^T dt\ e^{i(\omega+i\epsilon)t}\,C(t) \ \ \ ,
+\label{eq:response}
+\end{equation}
+where $\ket{\Psi}$ is the state of the nucleus with the energy $E=\bra{\Psi}\hat{H}\ket{\Psi}$. The operator is written as $\hat{\Theta}(t)=\sum_j\theta_j(t)\,\hat{O}_j$ with a fixed set of real operators $\hat{O}_j$ that conserve the number of nucleons. Each operator defines the vector $\ket{b_j}=\hat{O}_j^\dagger\ket{\Psi}$, from which the component along $\ket{\Psi}$ is subtracted.
+
+In each step $i[\hat{H},\hat{\Theta}]$ is formed. The terms in the set are exact, and a term $\hat{z}$ outside the set is replaced by
+\begin{equation}
+\hat{z} \ \rightarrow \ \sum_{ij}\hat{O}_i\,(S^{-1})_{ij}\bra{b_j}\hat{z}^\dagger\ket{\Psi} \ \ \ , \ \ \ S_{ij}=\braket{b_i|b_j} \ \ \ .
+\label{eq:replacement}
+\end{equation}
+This is the operator $\hat{O}$ of the set with the smallest norm of $(\hat{O}-\hat{z})^\dagger\ket{\Psi}$, and the remainder is orthogonal to all vectors $\ket{b_j}$. The evolution is
+\begin{equation}
+\frac{d\theta}{dt} = -i\,S^{-1}K\,\theta \ \ \ , \ \ \ C(t)=\sum_{ij}\theta_i(t)\,S_{ij}\,\theta_j(0)^* \ \ \ ,
+\label{eq:evolution}
+\end{equation}
+for real $S$ and $K$. For operators with a momentum these matrices are complex, and their complex conjugates enter the evolution. Two generators are compared. The form {\tt commutator} uses $K_{ij}=\bra{b_i}[\hat{H},\hat{O}_j^\dagger]\ket{\Psi}$, which follows from Eq.~\eqref{eq:replacement}. The form {\tt hamiltonian} uses $K_{ij}=\bra{b_i}(\hat{H}-E)\ket{b_j}$. It is Hermitian with respect to $S$, so that the frequencies are real, $\theta^TS\,\theta^*$ is conserved, and the response is positive. The forms are equal for an eigenstate and differ by $\bra{b_i}\hat{O}_j^\dagger(\hat{H}-E)\ket{\Psi}$ otherwise.
+
+\subsection{Sets of operators}
+With $\hat{E}_{kk'}=\sum_s\hat{c}^\dagger_{ks}\hat{c}_{k's}$, four sets are used. The set P1 contains $\hat{E}_{kk'}$, which are $N^2$ operators for $N$ sites. The set P2n contains in addition $\hat{E}_{kk'}\hat{n}_x$ for $x$ equal to $k'$ or a neighbor of $k'$, and P2 contains $\hat{E}_{kk'}\hat{n}_x$ for all $x$. The set P3 contains in addition $\hat{E}_{kk'}\hat{n}_x\hat{n}_y$ and is used only for $8$ nucleons on $8$ sites. In $\ket{b_j}$ the site $k'$ is the new site of the nucleon that is moved, so that P2n contains the density near this nucleon.
+The operators of P2 and P3 are products of a hop and of densities, and they are not all operators of rank $2$ and $3$.
+
+For an eigenstate, $(\hat{H}-E)\hat{\Theta}_q^\dagger\ket{\Psi}=[\hat{H},\hat{\Theta}_q^\dagger]\ket{\Psi}$ is in the space of P1. Therefore, the moments $m_n=\int d\omega\,\omega^nS(q,\omega)$ are exact up to $n=3$ for P1 and P2n, and up to $n=5$ for P2.
+
+\subsection{Numerical implementation}
+The sets are redundant, since $\sum_x\hat{n}_x=A$ for $A$ nucleons. The eigenvalues of $S$ at the level of the rounding errors, which are at most $2.4\times10^{-14}$ of the largest one, are removed. The smallest physical eigenvalue is $1.3\times10^{-12}$ of the largest one, and a relative cutoff of $10^{-13}$ is used. All elements are computed in double precision. In the basis of the positions $\hat{n}_x$ is diagonal, so that every vector $\ket{b_j}$ is a vector of P1 multiplied by a function of the positions. Only the vectors of P1 are stored.
+
+The matrices were compared with matrices of the Fock space for $4$ nucleons on $3$ sites, and Eq.~\eqref{eq:replacement} was solved there as a least squares problem for the operators. For $4$ nucleons on $8$ and $12$ sites, P2 contains all states that are coupled to the probe, and the exact correlator is reproduced. These two cases test the code and not the closure. The Runge-Kutta evolution of Eq.~\eqref{eq:evolution} converges to the exponential of the generator with the fourth power of the step. The exponential is used for the results.
+
+\subsection{Estimate of the error}
+For an eigenstate the integrated residual of the equation of motion of $C(t)$, which was used as an estimate of the error in the earlier note, vanishes for all sets, since $[\hat{H},\hat{\Theta}_q^\dagger]\ket{\Psi}$ is in the space. Two other quantities are tested. The first is the residual
+\begin{equation}
+r(t) = \left|(1-\hat{P})(\hat{H}-E)\,\hat{\Theta}(t)^\dagger\ket{\Psi}\right| \ \ \ ,
+\label{eq:residual}
+\end{equation}
+where $\hat{P}$ is the projector on the space of the $\ket{b_j}$. For an eigenstate the error of $C(t)$ is at most $\sqrt{C(0)}\int_0^tds\,r(s)$, which gives a bound of the error of $S(q,\omega)$. The second is the change of the response from P1 to a larger set. Neither of them uses the exact response. There are no growing modes for {\tt hamiltonian}, and the last time is $T=1.5$ MeV$^{-1}$ in all cases.
+
+\section{Relation to Methods of Nuclear Theory}
+\label{sec:relation}
+The projection is the equation of motion method of Rowe~\cite{Rowe:1968} with the metric of the nucleus in place of that of a determinant. The generator of the rank $1$ with the mean field is the transpose of that of the time-dependent Hartree-Fock equation, linearized about the density of the nucleus. This was verified for a random density on $8$ sites. For a Hartree-Fock determinant of $4$ and $16$ nucleons, its frequencies contain those of the random phase approximation. The rank $2$ with the correlations $\lambda$ of two nucleons is the transpose of the equations for the densities of one and two nucleons, linearized about the nucleus, in which the density of three nucleons is reconstructed without its cumulant.
+This was verified on $8$ sites with random densities. These equations are the time-dependent density matrix theory~\cite{Tohyama:2019} with a vanishing cumulant of three nucleons. The present closure corresponds to none of these equations, since $S$ and $K$ contain the correlations of all nucleons that are contained in $\ket{\Psi}$.
+
+\section{Errors for the Exact State}
+\label{sec:exact}
+The cases, the interaction $g=(20,-15.654)$ MeV, and the momentum $q=(0,0.79,0.79)$ fm$^{-1}$ are those of the earlier note. The boxes have walls and $N$ sites. The error is the largest difference of $S(q,\omega)$ from the exact response for $\omega$ from $0$ to $80$ MeV, in percent of the largest exact value.
+
+Table~\ref{tab:exact} contains the errors for the exact state. The errors of P1 at $\epsilon=10$ MeV reproduce those of the earlier diagonalization for all cases. They are $1.7$ to $7.0$ percent for $8$ to $16$ nucleons, where the rank $2$ with $\lambda$ gives $10.4$ to $34.2$ percent. With P2n they decrease to $0.7$ to 3.5 percent. The set P2 is not more accurate than P2n in all cases, although it contains P2n. For $8$ nucleons on $8$ sites the errors are $3.5$ percent for P2n and $4.3$ percent for P2, and at $\epsilon=5$ MeV they are $6.7$ and $10.6$ percent. The projection is not a variational method for the response at a fixed energy, so that the error does not have to decrease with each operator.
+With P3 it is $0.8$ percent. The error does not increase from $8$ to $16$ nucleons on $8$ sites (Fig.~\ref{fig:nucleons}). The number of independent operators is at most $483$ for P2 on $8$ sites, where the space of the symmetric states without $\ket{\Psi}$ has the dimension $31464$ for $8$ nucleons and $1088429$ for $16$. The small errors are therefore not a consequence of a complete set.
+
+For $4$ nucleons on $8$ to $27$ sites the error at $\epsilon=10$ MeV is $0.6$ to $0.9$ percent for P1 and at most $0.1$ percent for P2n. With the second interaction of the earlier note, $g=(0,-9.978)$ MeV, for which the nucleons form clusters, the error for $8$ nucleons on $8$ sites is $1.2$ percent for P1, $0.3$ percent for P2n, and $0.2$ percent for P2.
+
+The error of $C(t)$ at late times is not small. It exceeds $5$ percent of $C(0)$ after $0.08$ to $0.28$ MeV$^{-1}$ for P1 and $8$ to $16$ nucleons, while the average over $\epsilon$ of the response remains accurate.
+
+\begin{table}
+\centering
+\begin{tabular}{lcccccc}
+\hline\hline
+Method & $(4,8)$ & $(4,12)$ & $(8,8)$ & $(8,12)$ & $(12,8)$ & $(16,8)$ \\
+\hline
+Rank $2$ with $\lambda$, $10$ MeV & 3.5 & 2.0 & 21.5 & 25.9 & 10.4 & 34.2 \\
+P1, $5$ MeV & 1.3 & 4.7 & 14.8 & 15.3 & 14.6 & 3.2 \\
+P1, $10$ MeV & 0.7 & 0.9 & 7.0 & 5.6 & 4.9 & 1.7 \\
+P1, $20$ MeV & 0.2 & 0.3 & 2.7 & 1.9 & 1.7 & 0.7 \\
+P2n, $5$ MeV & 0.1 & 0.2 & 6.7 & 6.9 & 11.1 & 2.5 \\
+P2n, $10$ MeV & 0.1 & 0.1 & 3.5 & 2.1 & 2.6 & 0.7 \\
+P2n, $20$ MeV & 0.1 & 0.1 & 0.9 & 0.6 & 0.6 & 0.2 \\
+P2, $5$ MeV & 0.1$^*$ & 0.1$^*$ & 10.6 & 4.2 & 9.8 & 2.6 \\
+P2, $10$ MeV & 0.0$^*$ & 0.0$^*$ & 4.3 & 1.4 & 2.0 & 0.9 \\
+P2, $20$ MeV & 0.1$^*$ & 0.1$^*$ & 0.9 & 0.4 & 0.4 & 0.2 \\
+P3, $5$, $10$, $20$ MeV & -- & -- & 3.1, 0.8, 0.2 & -- & -- & -- \\
+\hline\hline
+\end{tabular}
+\caption{Errors of the response in percent for the exact state at $T=1.5$ MeV$^{-1}$, for the cases $(A,N)$ and three values of $\epsilon$. For the exact state the two generators are equal. The first line is taken from the earlier note. The star marks sets that contain all states coupled to the probe, for which the remaining error is that of the time grid with the step $0.005$ MeV$^{-1}$ and of the last time.}
+\label{tab:exact}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.5\linewidth]{closure_error_nucleons_eps10.pdf}
+\caption{Error of the response at $\epsilon=10$ MeV against the number of nucleons on $8$ sites for the exact state. The rank $2$ with $\lambda$ and its divided evolution are the methods of the earlier note. The other points were computed with the projection for the sets P1, P2n, and P2.}
+\label{fig:nucleons}
+\end{figure}
+
+The two estimates of the error are compared with the true error in Table~\ref{tab:estimate}. In the boxes with the exact state the bound from the residual is $47$ to $108$ percent for P1 and $13$ to $90$ percent for P2n at $\epsilon=10$ MeV, where the true errors are at most $7.0$ and $3.5$ percent. It is a correct bound and is too large to be useful, since the phases of the residual are neglected. The change of the response from P1 to P2n is larger than the error of P2n in all cases with the exact state, and the ratio of the error to the change is between $0.1$ and $0.7$. It is close to the error of P1. For an approximate state this does not hold (Section~\ref{sec:approximate}).
+
+\begin{table}
+\centering
+\begin{tabular}{lccccc}
+\hline\hline
+Case & State & Error of P1 & Error of P2n & Change & Bound for P2n \\
+\hline
+$(4,8)$ & exact & 0.7 & 0.1 & 0.7 & 13 \\
+$(4,12)$ & exact & 0.9 & 0.1 & 1.0 & 15 \\
+$(8,8)$ & exact & 7.0 & 3.5 & 7.0 & 90 \\
+$(8,12)$ & exact & 5.6 & 2.1 & 3.8 & 85 \\
+$(12,8)$ & exact & 4.9 & 2.6 & 3.8 & 88 \\
+$(16,8)$ & exact & 1.7 & 0.7 & 1.5 & 61 \\
+Helium-4, $0.79$ fm$^{-1}$ & exact & 0.2 & 0.1 & 0.2 & 8 \\
+Helium-4, $1.11$ fm$^{-1}$ & exact & 2.8 & 0.3 & 2.5 & 30 \\
+Helium-4, $1.36$ fm$^{-1}$ & exact & 9.6 & 1.0 & 9.0 & 74 \\
+$(4,8)$ & approximate & 1.5 & 1.6 & 2.7 & (20) \\
+$(16,8)$ & approximate & 7.1 & 6.5 & 4.3 & (95) \\
+Helium-4, $0.79$ fm$^{-1}$ & approximate & 0.4 & 1.1 & 1.4 & (21) \\
+Helium-4, $1.11$ fm$^{-1}$ & approximate & 3.5 & 0.8 & 4.3 & (42) \\
+Helium-4, $1.36$ fm$^{-1}$ & approximate & 11.9 & 1.1 & 11.8 & (84) \\
+\hline\hline
+\end{tabular}
+\caption{True errors at $\epsilon=10$ MeV, the change of the response from P1 to P2n, and the bound from the residual of Eq.~\eqref{eq:residual} for P2n, in percent. For an approximate state the residual does not give a bound, and its value is in parentheses.}
+\label{tab:estimate}
+\end{table}
+
+\section{Errors for an Approximate State}
+\label{sec:approximate}
+The approximate state is a determinant multiplied by a function of the distance for each pair. Its overlap with the exact state is $0.998$ for $(4,8)$ and $0.991$ for $(16,8)$. Table~\ref{tab:approximate} contains the errors for the two generators.
+
+The generator {\tt commutator} has growing modes for the approximate state. Their rates are $11$ to $271$ MeV for $(4,8)$, $23$ to $27$ MeV for $(16,8)$, and $19$ to $22$ MeV for helium-4 with P2n. The error of the response then increases without a limit with the last time, except where the overlap with these modes is small. For $(4,8)$ the smallest eigenvalues of $S$ are $10^{-11}$ to $10^{-12}$ of the largest one, and the rates for P2n and P2 depend on them. Therefore, the literal truncation is not a usable method for an approximate state, and {\tt hamiltonian} is used in the following.
+
+For $(16,8)$ the error at $\epsilon=10$ MeV is $7.1$ percent for P1, $6.5$ percent for P2n, and $7.0$ percent for P2, where the rank $2$ with $\lambda$ gives $53.8$ percent for the same state. The error decreases by at most $0.6$ percent with the additional operators, and with the exact state it decreases from $1.7$ to $0.7$ percent. The error of a complete set of operators was computed with a Lanczos recursion for $\hat{\Theta}_q^\dagger\ket{\Psi}$ with the approximate state. It is $8.6$ percent for $(16,8)$ and $1.9$ percent for $(4,8)$, so that no set of operators has a systematically smaller error for this state. The smaller errors of P1 and P2n for $(16,8)$ are a cancellation. Therefore, the state and not the set of operators limits the accuracy. A part of this error is the strength $C(0)$, which is larger than the exact one by $3.7$ percent for $(16,8)$.
+
+\begin{table}
+\centering
+\begin{tabular}{llcccc}
+\hline\hline
+Case & Set & {\tt hamiltonian} & {\tt commutator} & Rate (MeV) & Exact state \\
+\hline
+$(4,8)$ & P1 & 3.1, 1.5, 0.9 & $2\times10^4$, 81, 1.9 & 11.5 & 0.7 \\
+ & P2n & 2.8, 1.6, 0.7 & -- & 258 & 0.1 \\
+ & P2 & 3.5, 1.9, 0.7 & -- & 271 & 0.0 \\
+ & all & 3.5, 1.9, 0.8 & & & 0 \\
+$(16,8)$ & P1 & 9.2, 7.1, 5.8 & 7.9, 6.3, 5.6 & 22.5 & 1.7 \\
+ & P2n & 8.7, 6.5, 5.3 & $10^7$, $2\times10^4$, 5.1 & 22.8 & 0.7 \\
+ & P2 & 9.8, 7.0, 5.5 & 17.2, 7.2, 4.7 & 27.4 & 0.9 \\
+ & all & 14.4, 8.6, 5.7 & & & 0 \\
+\hline\hline
+\end{tabular}
+\caption{Errors of the response in percent for the approximate state at $\epsilon=5$, $10$, and $20$ MeV and $T=1.5$ MeV$^{-1}$. The rate is the largest growth rate of {\tt commutator}. The last column is the error for the exact state at $\epsilon=10$ MeV. The set all is complete, and its error is that of the state. A dash marks errors above $10^{10}$ percent.}
+\label{tab:approximate}
+\end{table}
+
+\section{Sampled Positions}
+\label{sec:noise}
+For a large nucleus the matrices $S$ and $K$ have to be computed as averages over sampled positions of the nucleons. In the small boxes all elements of the state are known. Independent positions are drawn from the density $\frac12\Psi^2+\frac12\sum_ib_i^2/\sum_i|b_i|^2$, where $b_i$ are the elements of the vectors without the subtraction of the component along $\ket{\Psi}$. The density $\Psi^2$ alone is not sufficient, since positions with $\Psi=0$ and $b_i\neq0$ are never drawn. The norm and the energy of the state are taken from the same samples. The operators are normalized to $S_{ii}=1$, and an eigenvalue of $S$ is kept if it is larger than $10$ times its statistical error, which is determined from $10$ parts of the samples. This rule does not use the exact response. For each number of samples, $8$ seeds were used.
+
+Table~\ref{tab:noise} and Fig.~\ref{fig:noise} contain the errors for $(16,8)$. With $10^5$ samples and the approximate state, the mean error at $\epsilon=10$ MeV is $7.2$ percent for P1, $6.6$ percent for P2n, and $7.4$ percent for P2, which is $1.02$, $1.02$, and $1.05$ times the error without noise. With $10^4$ samples these factors are $0.94$, $1.21$, and $1.52$, and at $\epsilon=5$ MeV the error of P2 is $18.4$ percent in place of $9.8$ percent. With $10^3$ samples only P1 can be used. The number of samples that is required increases with the number of operators. For the exact state, where the error without noise is smaller, P1 reaches this error with $10^4$ samples, and P2n requires $10^6$ samples ($0.9$ percent with $10^5$ and $0.7$ percent with $10^6$).
+
+A fixed relative cutoff of $10^{-2}$ increases the error of P1 to $11$ percent, also for $10^6$ samples. With a cutoff of $10^{-3}$ the errors of P2n and P2 are $5.6$ to $5.8$ percent for $10^5$ samples and the approximate state, which is below the values without noise. For the exact state the same cutoff increases the error of P2n from $0.7$ to $2.0$ percent, so that this decrease is a cancellation. The number of eigenvalues that are kept by the rule is that without noise for $10^4$ or more samples.
+
+The matrix $K$ is Hermitian only for all positions. The form $(K+K^T)/2$ is used above. If $\hat{H}-E$ acts only on the right vector and $K$ is not made symmetric, the evolution can have growing modes. For P1 the errors of both forms are similar. For P2n and P2 the form without symmetry has the smaller error for $10^4$ samples ($5.9$ and $6.7$ percent for the approximate state in place of $7.8$ and $10.7$ percent), and with $10^3$ samples it diverges for some seeds.
+
+\begin{table}
+\centering
+\begin{tabular}{llccccc}
+\hline\hline
+State & Set & $10^3$ & $10^4$ & $10^5$ & $10^6$ & Without noise \\
+\hline
+Approximate & P1 & 6.7 (13.3) & 6.7 (7.8) & 7.2 (8.1) & 7.0 (7.2) & 7.1 \\
+ & P2n & 46.2 (51.7) & 7.8 (10.1) & 6.6 (6.9) & 6.5 (6.7) & 6.5 \\
+ & P2 & 70.1 (74.8) & 10.7 (12.1) & 7.4 (7.6) & 7.0 (7.3) & 7.0 \\
+Exact & P1 & 8.0 (15.5) & 1.7 (3.1) & 1.6 (2.0) & 1.6 (1.8) & 1.6 \\
+ & P2n & 48.6 (55.9) & 2.9 (4.1) & 0.9 (1.4) & 0.7 (0.8) & 0.7 \\
+ & P2 & 67.5 (75.3) & 4.9 (5.7) & 0.9 (1.3) & 0.9 (0.9) & 0.9 \\
+\hline\hline
+\end{tabular}
+\caption{Mean errors of the response at $\epsilon=10$ MeV in percent for $(16,8)$ and sampled positions, with the largest error of the $8$ seeds in parentheses. The symmetric form of $K$ and the cutoff at $10$ times the statistical error are used. The response is computed at infinite time from the frequencies, so that the values without noise can differ from Table~\ref{tab:exact} in the last digit.}
+\label{tab:noise}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{closure_noise_eps10.pdf}
+\caption{Error of the response at $\epsilon=10$ MeV against the number of sampled positions for the approximate state with $4$ and $16$ nucleons on $8$ sites. The points are the mean of $8$ seeds, and the error bars extend to the largest error. The horizontal lines are the errors without noise.}
+\label{fig:noise}
+\end{figure}
+
+
+\section{Helium-4 in the Periodic Box}
+\label{sec:helium}
+The model of helium-4 has $4^3$ sites, and the interaction is fitted to the energy of the nucleus. In the periodic box the operators have the momentum of the probe, e.g. $\sum_xe^{-iqx}\hat{E}_{x,x+d}$ for P1. The numbers of operators are $N=64$ for P1, $8N=512$ for P2n, and $N+N^2=4160$ for P2, of which $64$, $509$, and $4064$ are independent. The symmetric states with this momentum have the dimension $11968$. The approximate state is the product of a function of the distance for each pair, with the energy $-28.15$ MeV in place of $-28.30$ MeV.
+
+The errors are given in Table~\ref{tab:helium}. For the exact state the errors of P1 agree with earlier values that were computed outside of the package. For the product state, P1 has $0.4$, $3.5$, and $11.9$ percent at $\epsilon=10$ MeV for the three momenta, and P2n has $1.1$, $0.8$, and $1.1$ percent. The rank $2$ with the field gives $4.4$, $8.4$, and $9.3$ percent for the same state, and the rank $2$ with $\lambda$ gives $8.9$, $5.9$, and $6.8$ percent. The error of a complete set with the product state is $1.4$, $1.5$, and $1.2$ percent. Therefore, P2n is as accurate as the state permits, and P2 gives no further gain for this state. The response is shown in Fig.~\ref{fig:helium}.
+
+\begin{table}
+\centering
+\begin{tabular}{llccc}
+\hline\hline
+State & Method & $0.79$ fm$^{-1}$ & $1.11$ fm$^{-1}$ & $1.36$ fm$^{-1}$ \\
+\hline
+Exact & P1 & 0.4, 0.2, 0.2 & 5.6, 2.8, 0.9 & 20.7, 9.6, 2.5 \\
+ & P2n & 0.1, 0.1, 0.1 & 0.5, 0.3, 0.1 & 4.2, 1.0, 0.3 \\
+ & P2 & 0.1, 0.0, 0.1 & 0.1, 0.1, 0.1 & 0.4, 0.2, 0.1 \\
+Product & P1 & 0.8, 0.4, 0.2 & 7.4, 3.5, 1.0 & 25.6, 11.9, 3.5 \\
+ & P2n & 1.9, 1.1, 0.7 & 1.1, 0.8, 0.5 & 3.0, 1.1, 0.8 \\
+ & P2 & 2.3, 1.4, 0.8 & 2.4, 1.4, 0.7 & 2.0, 0.9, 0.7 \\
+ & all & 2.4, 1.4, 0.9 & 2.6, 1.5, 0.8 & 2.5, 1.2, 0.6 \\
+ & Rank $2$, field & --, 4.4, 1.9 & --, 8.4, 2.3 & --, 9.3, 3.3 \\
+ & Rank $2$, $\lambda$ & --, 8.9, 3.0 & --, 5.9, 2.0 & --, 6.8, 2.0 \\
+\hline\hline
+\end{tabular}
+\caption{Errors of the response of the model of helium-4 in percent at $\epsilon=5$, $10$, and $20$ MeV for three momenta. The set all is complete, and its error is that of the product state. The last two lines are taken from the earlier note.}
+\label{tab:helium}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{closure_helium_a2_L4_eps10.pdf}
+\caption{Response of the model of helium-4 at $\epsilon=10$ MeV for the two larger momenta and the product state. The solid lines are the exact response. The points were computed with the rank $2$ with $\lambda$ of the earlier note and with the projection for P1 and P2n.}
+\label{fig:helium}
+\end{figure}
+
+\section{Criteria}
+\label{sec:criteria}
+The projection reduces the error according to the criterion of the earlier note for P1, P2n, and P2. The error is below that of the rank $2$ with $\lambda$ in all four cases with $8$ to $16$ nucleons and is not larger for $4$ nucleons. P3 was computed only for $(8,8)$ and is not evaluated. The criteria for the use in a large nucleus are given in Table~\ref{tab:criteria}.
+
+\begin{table}
+\centering
+\begin{tabular}{p{7.2cm}ccc}
+\hline\hline
+Criterion & P1 & P2n & P2 \\
+\hline
+Reduces the error & yes & yes & yes \\
+(1) Number of coefficients and cost do not depend on $A$ & yes & yes & yes, with a metric of $35$ GB at $L=6$ \\
+(2) Densities from one and two nucleons or from samples with a measured error & small boxes & small boxes & small boxes \\
+(3) Error for $(16,8)$ at most twice that for the exact state & no ($4.3$) & no ($8.8$) & no ($8.1$) \\
+(4) No systematic increase from $8$ to $16$ nucleons & yes & yes & yes \\
+(5) No growing modes & yes & yes & yes \\
+(6) Error with $10^5$ samples at most $1.5$ times that without noise & yes ($1.02$) & yes ($1.02$) & yes ($1.05$) \\
+\hline\hline
+\end{tabular}
+\caption{Criteria for the generator {\tt hamiltonian} at $\epsilon=10$ MeV. The numbers in parentheses are the ratios of the errors. Criterion (2) is met in the boxes with $4$ and $16$ nucleons, where independent positions are drawn from the known state. A sampler for more than $4$ nucleons does not exist in the package.}
+\label{tab:criteria}
+\end{table}
+
+The third criterion is not met by any set. The error for the approximate state is $6.5$ to $7.1$ percent, which is smaller by a factor of about $8$ than that of the rank $2$ with $\lambda$. The ratio is large since the error for the exact state is small, and a complete set of operators has a larger error with this state. The criterion therefore measures the quality of the state and not that of the closure. It is reported as failed, since the criteria were fixed before the results.
+
+In a periodic box the operators have the momentum of the probe. Their number is $8N$ for P2n, i.e. $512$, $1000$, and $1728$ for $L=4$, $5$, and $6$, and one complex matrix requires $4$, $16$, and $48$ MB. For P2 it is $N+N^2$, i.e. $4160$, $15750$, and $46872$, and one matrix requires $0.28$, $4.0$, and $35$ GB. A step of the evolution is a product of a matrix with a vector and requires about $1$ ms for P2n and $0.05$ to $0.2$ s for P2 at $L=4$. The matrices are diagonalized once.
+The cost for a large nucleus is that of the samples. For P1, $S$ requires the density of two nucleons and $K$ that of four nucleons in the form {\tt hamiltonian}. P2n requires densities of more nucleons, which are obtained only from sampled positions.
+
+\section{Other Closures}
+\label{sec:other}
+Three other closures were tested after the projection. For each of them a condition that ends the work was fixed before. The results are given in Table~\ref{tab:other}. None of them reduces the error to a value that is comparable to that of the projection.
+
+{\it Fixed positions of the other nucleons.} For fixed positions of the other nucleons, the nucleon $i$ has a one-body Hamiltonian $\hat{h}_i$ that contains its hopping and the interaction with the others. The operator is approximated by $\sum_ie^{i\hat{h}_it}\hat{\theta}_ie^{-i\hat{h}_it}$, which omits the hopping of the other nucleons during the evolution. At the next order, each pair of nucleons moves with the others fixed, and the term with one nucleon is subtracted $A-2$ times. The orders are exact for one and two nucleons, and they agree with a calculation for labeled nucleons.
+The error of $C(t)$ for $(4,8)$ starts with the powers $3$ and $5$ of the time. The potential depends only on the numbers of the other nucleons at the sites, so that all positions can be summed and no sampling is required. For $(8,8)$ the first order has nearly the error of the rank $2$ with $\lambda$ ($21.4$ and $21.5$ percent), and for $(12,8)$ it has twice this error. The second order gives $24.9$ and $17.4$ percent. Although the error at early times is smaller, the hopping of the other nucleons cannot be neglected at the times that $\epsilon=10$ MeV requires.
+
+{\it Hermitian part of the generator of the rank $2$.} The generator of the rank $2$ with $\lambda$ is written as $-iG$ and is replaced by $-iS^{-1}(SG+G^TS)/2$ with the exact metric $S$ of all operators of the ranks $1$ and $2$. The growing modes are then absent. The error is $19.6$ percent for $(4,8)$ and $86.5$ percent for $(8,8)$, where the projection with the same operators has $0.0$ and $0.6$ percent. The largest frequency for $(8,8)$ increases to $1423$ MeV, where that of the projection is $233$ MeV. The error of the contractions is therefore not contained in the part of the generator that is not Hermitian.
+
+{\it Rank $3$ without its own interaction.} The operator of rank $3$ is evolved with the hopping and the mean field of one nucleon and with the source from the rank $2$. The interaction of its three nucleons and the other parts of the contractions are omitted, and its contributions to the ranks $2$ and $1$ are kept. The errors are $30.9$, $95.3$, and $31.1$ percent for $4$, $8$, and $12$ nucleons on $8$ sites, where the full rank $3$ with the field has $15.6$, $19.9$, and $27.6$ percent, and the growth rates are $22$ to $52$ MeV. The omitted terms can therefore not be neglected.
+
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\hline\hline
+Method & $(4,8)$ & $(8,8)$ & $(12,8)$ \\
+\hline
+Rank $2$ with $\lambda$ & 3.5, 1.1 & 21.5, 10.3 & 10.4, 7.0 \\
+Projection, P2n & 0.1, 0.1 & 3.5, 0.9 & 2.6, 0.6 \\
+Fixed positions, one nucleon & 18.6, 5.6 & 21.4, 8.4 & 21.8, 7.2 \\
+Fixed positions, two nucleons & 16.0, 3.8 & 24.9, 6.9 & 17.4, 7.4 \\
+Hermitian part of the rank $2$ & 19.6, 10.7 & 86.5, 79.7 & -- \\
+Rank $3$, field & 15.6, 3.3 & 19.9, 6.2 & 27.6, 12.8 \\
+Rank $3$, field, without its interaction & 30.9, 10.9 & 95.3, 38.0 & 31.1, 19.9 \\
+\hline\hline
+\end{tabular}
+\caption{Errors of the response in percent at $\epsilon=10$ and $20$ MeV for the exact state. The rank $2$ with $\lambda$ and the two forms of the rank $3$ are evaluated at the last time of the rule of the earlier note, and the others at $T=1.5$ MeV$^{-1}$.}
+\label{tab:other}
+\end{table}
+
+\section{Discussion}
+\label{sec:discussion}
+In this note, the replacement of the removed operators by contractions has been changed to a projection with the metric of the nucleus. It is a truncated evolution of the operator with a fixed set of operators. For the exact state of $8$ to $16$ nucleons in small boxes, the error of the response at $\epsilon=10$ MeV is $1.7$ to $7.0$ percent with one-body operators and $0.7$ to $3.5$ percent if the density near the nucleon that is moved is added. The rank $2$ with the contractions of $\lambda$ has $10.4$ to $34.2$ percent. The form that follows directly from the replacement has growing modes for an approximate state, and the form that is Hermitian in the metric does not.
+
+For an approximate state the error is limited by the state. For $16$ nucleons it is $6.5$ percent with P2n, and $8.6$ percent for a complete set of operators. For the model of helium-4 with a product state it is $0.8$ to $1.1$ percent with P2n for all three momenta, which is not larger than the error of a complete set. The matrices can be obtained from $10^5$ independent positions without a significant increase of the error for $16$ nucleons on $8$ sites.
+
+Of the other closures that were tested, none is comparable to the projection.
+
+The following was not tested. The boxes with more than $4$ nucleons have $8$ or $12$ sites, and only one momentum was used in them. For $8$ and $12$ nucleons no approximate state was used, since the overlap of the determinant with pair functions with the exact state is at most $0.35$. The positions were drawn from the known state, and not with a Markov chain. There is no reliable estimate of the error. The bound from the residual is too large, and the change between two sets does not contain the error of the state. An improvement of the state is expected to have a larger effect than additional operators. The selection of a method for the project is not made in this note.
+
+
+\bibliographystyle{apsrev4-2}
+\bibliography{closure_note}
+
+\end{document}

@@ -177,3 +177,34 @@ write new ones there. The sections named below are those of `PLAN.md`. The comma
 - `python scripts/plot_dd_large.py` draws the figures of the larger boxes from the results of `measure_dd_large.py` and does not overwrite an existing file.
 - `python scripts/plot_dd_inelastic.py [A_FM] [L]` draws the figures of `writeup/dd_inelastic_note.tex` and does not overwrite an existing file.
 - `PYTHONPATH=. python reports/dd_inelastic/triton_check.py`, `packet_check.py`, and `free_packet_check.py` in the same folder repeat the checks of the formulas of the plan (less than two minutes in total). Their output is in the files `.txt`.
+
+## Closures with the metric of the nucleus (CLOSURE_PLAN.md, 2026-12-29)
+
+- `python scripts/measure_projection.py run NX NY NZ A [--sets P1 P2n P2 P3] [--states exact correlated] [--cache DIR]` runs the evolution of the probe that is projected with the metric of the nucleus (`rlm3d/probe_projection.py`) with both generators and appends to `data/explore_closure.csv`.
+  The runs take seconds for 4 and 8 nucleons on 8 sites, 10 minutes for each state of 16 nucleons, and 50 minutes and 4 GB for `P2` with 8 nucleons on 12 sites. The ground states are stored in the folder of `--cache`.
+  - `limit NX NY NZ A --states correlated` gives the error of a complete set of operators, which is that of the state.
+  - `noise NX NY NZ A [--samples N ...] [--seeds N]` uses matrices from sampled positions and appends to `data/explore_closure_noise.csv` (30 minutes and 8 GB for 16 nucleons).
+  - `helium A_FM L --q QX QY QZ [--generators hamiltonian] [--limit]` is the model of helium-4 in the periodic box and appends to `data/explore_closure_helium.csv` (one minute for `P1` and `P2n`, and 8 minutes and 6 GB for each state with `P2`).
+  - `spectators NX NY NZ A [--orders 1 2]` keeps the positions of the other nucleons fixed (Part 2, less than a minute for 4 and 8 nucleons and 2 minutes for 12 nucleons on 8 sites), `metric NX NY NZ A` uses the part of the generator of the rank 2 that is Hermitian in the exact metric
+    (Part 3, 4 and 8 nucleons on 8 sites), and `rank3 NX NY NZ A [--forms 3:field 3:pairs]` is the rank 3 without its own interaction (Part 4).
+  - `criteria [--eps EPS]` prints the table of the criteria, and `summary` prints the files.
+- `python scripts/plot_closure.py` draws the figures of `writeup/closure_note.tex` and does not overwrite an existing file.
+
+## Sampler for 4 to 16 nucleons (2026-12-30)
+
+- `python scripts/measure_sampler.py box NX NY NZ A [--set SET] [--samples N ...] [--seeds N] [--cache DIR] [--no-clean]` computes the response with the projection and occupation states from the sampler of `rlm3d/nucleus_sampler.py`, compares it with the exact response, and appends to `data/explore_sampler.csv`.
+  A seed takes about 10 s for the state and 1e5 samples. The sum over all occupation states with the same state (omitted with `--no-clean`) and the exact response take several minutes for 12 and 16 nucleons.
+  - `helium A_FM L --q QX QY QZ` is the same for the model of helium-4 in the periodic box (a minute for each momentum).
+  - `nucleus A_FM L 16 --q QX QY QZ [--field FACTOR]` is the closed shell of 16 nucleons in the periodic box, which has no exact response, and appends to `data/explore_sampler_nucleus.csv` (2 minutes for `P2n` and 1e5 samples at `L = 4`).
+  - `summary` prints the files.
+
+## Growth of the evolved probe in the space of operators (2026-12-30)
+
+- `python scripts/measure_operator_growth.py growth NX NY NZ C [--scale S ...] [--f F ...] [--times T ...] [--no-components] [--single]` computes the number of strings and the operator entanglement and appends to `data/explore_operator_growth.csv` (seconds for up to 7e5 strings, a minute for each time for 2.4e7 strings). `--single` is required for 8 sites and `C = 2`.
+  - `truncate NX NY NZ C A` gives the error of the response for the largest strings, the lowest ranks, and the largest terms at a cut and appends to `data/explore_operator_truncation.csv` (5 minutes for 2.4e7 strings). `summary` prints this file.
+- `python scripts/measure_operator_split.py run NX NY NZ C A [--frames FRAME ...] [--forms FORM ...]` gives the same errors for the divided time and for one-body frames and appends to `data/explore_operator_split.csv` (10 minutes for each frame and form for 2.4e7 strings). `state NX NY NZ C A` uses a state that is not an eigenstate, and `summary` prints the file.
+- `python scripts/measure_operator_frames.py NX NY NZ C A` compares a rotation and the phases of the interaction (`data/explore_operator_frames.csv`, a minute for up to 1.6e5 strings).
+- `python scripts/measure_operator_layers.py NX NY NZ C A [--layers L ...] [--times T ...]` optimizes several layers (`data/explore_operator_layers.csv`, 5 minutes for up to 1.6e5 strings).
+- `python scripts/measure_operator_evolution.py run NX NY NZ C A [--sizes N ...] [--forms KIND:LAYERS ...]` evolves a limited number of strings with fixed or optimized layers and appends to `data/explore_operator_evolution.csv` (up to a minute for each form for 1.6e5 strings, and much longer for optimized layers with 8.5e5 strings). `summary` prints the file.
+- `python scripts/measure_hybrid.py run NX NY NZ C A [--sizes N ...] [--circuits S ...] [--step S]` computes the response from sparse strings and a circuit, and from the circuit alone for `--sizes 0`, and appends to `data/explore_hybrid.csv` (about a minute for up to 4900 states, and 13 minutes for 10,000 strings and 614,656 states). `summary` prints the file.
+- `python scripts/measure_dressed_strings.py run NX NY NZ C A [--sizes N ...] [--dressing S ...]` evolves dressed strings classically and appends to `data/explore_dressed_strings.csv` (one to four minutes for each box). `summary` prints the file.

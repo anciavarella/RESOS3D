@@ -74,6 +74,8 @@ The following work was not done as a numbered stage. Each item has its own secti
 - Merge of the two branches above (2026-12-29). The techniques of the truncation tests use the kernels, and the rank 3 has its own kernels (section "Truncation techniques with the fast engines").
 - Inelastic scattering of two deuterons on the cubic lattice with all truncations of the weight (`DD_SCATTERING_PLAN.md`, branch `dd-inelastic-scattering`, 2026-12-29). Completed on 2026-12-31, with the note `writeup/dd_inelastic_note.tex`. At `a = 4 fm` the pair operators with rank 3 give the breakup probability of the box within 20 percent, no truncation gives `dd -> t p` at `a` = 3 and 2 fm, and no estimator gives a physical probability in boxes with `L <= 6` (section "Inelastic scattering of two deuterons").
 - Larger boxes for two deuterons with `S = 2` (Anthony, 2026-12-31, same branch). Exact correlators for up to `L = 12`. Below the breakup both estimators give `|S|` within about 10 percent of 1 in most boxes of 30 fm and more, and above it the error of `1 - |S|^2` is as large as its value (section "Larger boxes for two deuterons"). For `S = 0` the unitarity is violated by 10 to 30 percent or more in all boxes, and the mass of the triton in its kinetic energy is too large by a factor of 3.5 to 8. The pair operators with the rank 2 were tested for up to `L = 8`. The work is completed.
+- Closures with the metric of the nucleus (`CLOSURE_PLAN.md`, 2026-12-29). Planned for a cloud session on the branch `metric-projection-closure` (section "Closures with the metric of the nucleus").
+- Sampler for 4 to 16 nucleons (2026-12-30). Completed on the branch `metric-projection-closure`. The error of the approximate state limits the response.
 
 ## The factors of the Trotter step (settled in Stage 1)
 
@@ -180,7 +182,12 @@ rlm3d/
   probe_cubic.py  evolution of a one-body operator with a mean field from the nucleus (2026-12-26)
   probe_kernels.py  Numba kernels for the rank 2 of probe_cubic.py that use the range of V (2026-12-27), and for the rank 3 of probe_rank3.py (2026-12-29)
   sampled_cubic.py  sampled densities of one and two nucleons for a product of pair functions (2026-12-27)
+  nucleus_sampler.py  sampled occupation states of 4 to 16 nucleons for the projection with the metric of the nucleus (2026-12-30)
   exact_box.py    exact state and response of 4 to 16 nucleons in small open boxes (2026-12-27)
+  operator_growth.py  exact expansion of the evolved probe in strings and its operator entanglement (2026-12-30)
+  operator_split.py   division of the time between the two operators, one-body frames, and moving operators (2026-12-30)
+  operator_layers.py  strings of operators that are transformed by several layers (2026-12-30)
+  sparse_strings.py   sparse evolution of the probe in strings, and correlators with a circuit (2026-12-30)
   probe_contraction.py  contractions of operators of any rank with the densities of one and two nucleons, for small boxes (2026-12-27)
   probe_rank3.py       evolution of the probe with all operators of rank 3 and the replacement of the terms of rank 4 (2026-12-28)
   probe_truncation.py  proposed changes of the truncation of the probe: divided evolution, terms added to the derivative, operators of rank 3 with two nucleons at fixed sites, stationary densities (2026-12-27)
@@ -4276,6 +4283,255 @@ The table contains the largest relative error in percent of the inelastic probab
 **Conclusion.** Both estimators approach the unitarity below the breakup as the box is increased, which was not observed for `L <= 6`. The probability of the breakup is at most about 0.25 up to 9 MeV according to the packets. The error of this number, about 0.1 to 0.2, is as large as the number, so that it is an upper limit and not a measurement.
 For `S = 0` no probability of `dd -> tp` is determined, and the kinetic energy of the triton has to be corrected by a smaller spacing or another form of the three-body interaction before larger boxes are useful.
 RESOS gives no result above the breakup for `S = 2` in these boxes, since the energies of the shells are more widely separated than `epsilon = 0.5 MeV`. The truncations of the previous section were compared with the probability in boxes of at most 16 fm, which is well defined but is not the physical probability.
+
+## Closures with the metric of the nucleus (2026-12-29)
+
+Anthony decided on 2026-12-29 that the projection with the metric of the nucleus is tested as a truncated evolution of the operator. This replaces the decision of 2026-12-27, which set it aside for another project. The directions are in `CLOSURE_PLAN.md`, and the work was done in a cloud session on the branch `metric-projection-closure`. The code is `rlm3d/probe_projection.py` and `rlm3d/projected_alpha.py` (helium-4 with operators of momentum `q`), the tests are
+`tests/test_probe_projection.py` and `tests/test_closure_relations.py`, the scripts are `scripts/measure_projection.py` and `scripts/plot_closure.py`, and the note is `writeup/closure_note.tex`. The data are `data/explore_closure.csv`, `data/explore_closure_noise.csv`, `data/explore_closure_helium.csv`, and `data/explore_closure_helium_*.npz`.
+
+### Part 1. Projection as an evolution of the operator
+
+**Result.** The projection reduces the error in all cases. For the exact state of 8 to 16 nucleons the error at 10 MeV is 1.7 to 7.0 percent for `P1` and 0.7 to 3.5 percent for `P2n`, where the rank 2 with `lambda` has 10.4 to 34.2 percent. For an approximate state the state limits the error and not the set of operators. Criterion 3 of `TRUNCATION_PLAN.md` is not met by any set, and the other criteria are met in the small boxes. The selection of a method is a decision for Anthony.
+
+Errors at 10 MeV in percent, with the generator `hamiltonian` and the last time 1.5 MeV^-1 (`python scripts/measure_projection.py criteria`).
+
+| set | (4, 8) | (4, 12) | (8, 8) | (8, 12) | (12, 8) | (16, 8) | (16, 8), approximate state |
+|---|---|---|---|---|---|---|---|
+| rank 2, `lambda` | 3.5 | 2.0 | 21.5 | 25.9 | 10.4 | 34.2 | 53.8 |
+| `P1` | 0.7 | 0.9 | 7.0 | 5.6 | 4.9 | 1.7 | 7.1 |
+| `P2n` | 0.1 | 0.1 | 3.5 | 2.1 | 2.6 | 0.7 | 6.5 |
+| `P2` | complete | complete | 4.3 | 1.4 | 2.0 | 0.9 | 7.0 |
+| `P3` | - | - | 0.8 | - | - | - | - |
+| all operators | 0 | 0 | 0 | 0 | 0 | 0 | 8.6 |
+
+- **Step 1.** The six recorded values of `P1` are reproduced (0.7, 1.0, 7.0, 5.6, 4.9, and 1.6 percent at infinite time).
+- **Step 2.** `P2` contains all states that are coupled to the probe for (4, 8) and (4, 12), so that these cases are no test of the closure. `P2` is less accurate than `P2n` for (8, 8) and (16, 8).
+- **Step 3.** The generator `commutator` has growing modes for the approximate state (11 to 271 MeV for (4, 8), 23 to 27 MeV for (16, 8), and 19 to 22 MeV for helium-4 with `P2n`), so that `hamiltonian` was used for the steps 4 and 5. For (16, 8) `P2` is not more accurate than `P1` by more than 0.1 percent. The error of the exact evolution of `Theta^dag |Psi>` with the approximate state (part `limit`) is 8.6 percent for (16, 8) and 1.9 percent for (4, 8).
+- **Step 4.** With 1e5 independent positions the mean error for (16, 8) with the approximate state is 1.02, 1.02, and 1.05 times that without noise for `P1`, `P2n`, and `P2` (criterion 6 is met). With 1e4 positions these factors are 0.94, 1.21, and 1.52. The eigenvalues of `S` are kept if they are larger than 10 times their statistical error. The form of `K` that is not symmetric has a smaller error for `P2n` and `P2` with 1e4 positions, and it diverges for some seeds with 1e3 positions.
+- **Step 5.** Helium-4 at `L = 4` for the three momenta at 10 MeV.
+
+  | state | `P1` | `P2n` | `P2` | all operators | rank 2, field | rank 2, `lambda` |
+  |---|---|---|---|---|---|---|
+  | exact | 0.2, 2.8, 9.6 | 0.1, 0.3, 1.0 | 0.0, 0.1, 0.2 | 0 | - | - |
+  | product | 0.4, 3.5, 11.9 | 1.1, 0.8, 1.1 | 1.4, 1.4, 0.9 | 1.4, 1.5, 1.2 | 4.4, 8.4, 9.3 | 8.9, 5.9, 6.8 |
+
+- **Estimates of the error.** The bound from the residual is 13 to 108 percent at 10 MeV in the small boxes with the exact state and is too large to be useful. The change from `P1` to `P2n` is larger than the error of `P2n` for the exact state in all cases (ratio of the error to the change between 0.1 and 0.7). For the approximate state of (16, 8) it is smaller than the error (4.3 and 6.5 percent), since it does not contain the error of the state.
+- **Relation to other methods.** The generator of the rank 1 with the field is the transpose of that of the linearized time-dependent Hartree-Fock equation and contains the frequencies of the random phase approximation. The replacement of the rank 2 with `lambda` is the transpose of the linearized equations for the densities of one and two nucleons with a vanishing cumulant of three nucleons. Both statements were tested with independent matrices on 8 sites.
+
+**Deviations from the plan.**
+
+- The cutoff of `S` is `1e-13` and not `1e-12`, since the smallest physical eigenvalue for (4, 8) with the approximate state is `1.3e-12` of the largest one. The rounding errors are at most `2.4e-14`.
+- The vectors of `P2` are not stored. `n_x` is diagonal in the positions, so that they are formed in double precision from those of `P1`. No single precision was used.
+- The set `all` and the part `limit` were added, since they separate the error of the state from that of the set.
+- (8, 16) was not run. The vectors of `P1` alone require 19 GB. Instead, `P1` and `P2n` were run for 4 nucleons on 16, 18, and 27 sites (0.6 to 0.8 and 0.1 percent).
+
+**Not tested.** More than one momentum in the boxes with more than 4 nucleons, an approximate state for 8 and 12 nucleons, positions from a Markov chain, and a sampler for more than 4 nucleons.
+
+### Part 2. Sampled spectators
+
+The code is `rlm3d/probe_spectator.py`, the tests are `tests/test_probe_spectator.py`, and the runs are `python scripts/measure_projection.py spectators`. The potential of the moving nucleon depends only on the numbers of the other nucleons at the sites, so that all positions are summed. The error of `C(t)` for (4, 8) starts with `t^3` for one moving nucleon and `t^5` for two (measured powers 3.0 and 5.0).
+
+Errors at 10 and 20 MeV in percent, for the exact state.
+
+| form | (4, 8) | (4, 12) | (8, 8) | (12, 8) |
+|---|---|---|---|---|
+| one nucleon | 18.6, 5.6 | 19.3, 5.9 | 21.4, 8.4 | 21.8, 7.2 |
+| two nucleons | 16.0, 3.8 | 11.0, 3.1 | 24.9, 6.9 | 17.4, 7.4 |
+| rank 2, `lambda` | 3.5, 1.1 | 2.0, 0.3 | 21.5, 10.3 | 10.4, 7.0 |
+
+**End.** The condition of `CLOSURE_PLAN.md` is not met literally. The error of the first order is larger than that of the rank 2 with `lambda` for (12, 8) at both values, and it is smaller for (8, 8) by 0.1 and 1.9 percent. The second condition is met, since the pair order for (8, 8) is not below half of the error of the rank 2. The part was not continued with sampled positions, since both orders are less accurate than `P1` by a factor of 3 or more at 10 MeV.
+
+### Part 3. Generator of the rank 2 that is Hermitian in the metric
+
+The functions are `rank_two_vectors` and `hermitian_part` in `rlm3d/probe_projection.py`, and the runs are `python scripts/measure_projection.py metric`. The order of the elements and the relation of `O` and `O^dag` were tested with the first step of the evolution, in which no term is removed. The error at 10 MeV is 19.6 percent for (4, 8), 32.5 percent for (4, 8) with the approximate state, and 86.5 percent for (8, 8). The projection for the same operators and the same metric has 0.0, 1.9, and 0.6 percent. The part is ended, since the condition is an error below 10.8 percent for (8, 8). An approximate `S` was not considered.
+
+### Part 4. Rank 3 without its own interaction
+
+`TripleProbe` has the argument `separate`, and the runs are `python scripts/measure_projection.py rank3`. The errors of `3:field+separate` at 10 MeV are 30.9, 95.3, and 31.1 percent for (4, 8), (8, 8), and (12, 8), where `3:field` has 15.6, 19.9, and 27.6 percent, and the growth rates are 22, 39, and 52 MeV. With `lambda` the errors are 32.1 and 33.4 percent for (4, 8) and (8, 8). The part is ended, since the error is above that of `3:field` in all three cases.
+
+### Decisions for Anthony
+
+- Whether the projection is used as the method for the response, and with which set. `P2n` has `8 N` operators for each momentum in a periodic box, and it is as accurate as `P2` or nearly so in all cases.
+- Whether a sampler of an approximate state for more than 4 nucleons is built, which the projection requires for a large nucleus.
+- Whether the state is improved. For (16, 8) the product of pair functions gives 6.5 percent with `P2n` and 8.6 percent for a complete set, where the exact state gives 0.7 percent with `P2n`.
+- Whether criterion 3 is kept in its present form. It compares two errors, and it is not met since the error for the exact state is small.
+
+## Sampler for 4 to 16 nucleons (2026-12-30)
+
+Anthony asked for the sampler that the projection with the metric of the nucleus requires for a large nucleus. The code is `rlm3d/nucleus_sampler.py`, the tests are `tests/test_nucleus_sampler.py`, and the runs are made with `scripts/measure_sampler.py` (`data/explore_sampler.csv`, `data/explore_sampler_nucleus.csv`, and `data/explore_sampler_nucleus_*.npz`).
+
+**State.** The state is `|Psi> = exp(W) sum_r c_r prod_{s,a} d^dag_ras |0>` with `W = (1/2) sum_{x,y} u(x, y) (n_x n_y - delta_xy n_x)`, `d^dag_ras = sum_x phi_ra(x) c^dag_xs`, and `n_x = sum_s c^dag_xs c_xs`. The function `u` has one value for each distance. The sum over `r` contains the translations of the orbitals for total momentum zero in a periodic box, and the
+directions of the orbitals of a p shell that is not filled for 8 and 12 nucleons. `u` and the weights of the groups of terms are obtained from the samples with the linear method.
+
+**Samples.** The samples are occupation states `|x> = prod c^dag_xs |0>`. They are drawn with the Metropolis algorithm from `|<x|Psi>|^2 + alpha sum_{s,k,k'} |<x|c^dag_k's c_ks|Psi>|^2`, since `<x|O^dag|Psi>` does not vanish for all states with `<x|Psi> = 0`. `<x|H O^dag|Psi>` is computed without an approximation for each of them. These amplitudes agree with those of the
+stored states for 4 to 16 nucleons on 8 sites, including states with `<x|Psi> = 0`, and the sampled matrices agree with the sums over all occupation states within their statistical errors.
+
+**Comparison with the exact response** for `P2n` and 1e5 samples at 10 MeV, in percent (means of 3 or 4 seeds). The error without noise is that of the sum over all occupation states with the same `|Psi>`. The overlap is that of `|Psi>` with the exact ground state.
+
+| case | error | error without noise | noise | overlap |
+|---|---|---|---|---|
+| (4, 8) | 1.7 | 1.6 | 0.3 | 0.998 |
+| (4, 12) | 2.6 | 2.2 | 1.0 | 0.999 |
+| (8, 8) | 9.1 | 9.1 | 0.8 | 0.987 |
+| (12, 8) | 6.1 | 6.0 | 0.4 | 0.988 |
+| (16, 8) | 6.7 | 6.5 (recorded in Part 1) | - | - |
+| helium-4, `L = 4`, three momenta | 1.3, 0.9, 1.1 | 1.2, 0.9, 1.0 | 0.3, 0.3, 0.3 | 0.999 |
+
+- The noise is at most 1.0 percent on average with 1e5 samples, which take 2 to 10 s with 4 cores. With 1e4 samples it is 1.5 to 14 percent and is not sufficient.
+- For 8 and 12 nucleons the sum over the directions of the p orbitals increases the overlap with the exact state from 0.56 for one term to 0.987. The remaining error of the state limits the response, as for 16 nucleons.
+- For (8, 8) `P1` has an error of 18.0 percent with this state, where it has 7.0 percent with the exact state.
+
+**16 nucleons in the periodic box** with `a = 2 fm`, `g = (20, -15.654) MeV`, `q = (0, 1, 1)` in units of `2 pi/(L a)`, and `P2n`. There is no exact response. The orbitals are those of Hartree-Fock with the interaction multiplied by the factor `field`. The energies are in MeV, and the spread and the change from `P1` to `P2n` are in percent at 10 MeV.
+
+| `L` | `field` | samples | seed | energy | strength/`A` | elastic peak (strength/`A`) | recoil energy | spread | change |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | 1.0 | 100,000 | 0 | -182.6 +- 0.2 | 3.71 | -1.0 (3.33) | 1.6 | 0.2 | 9.7 |
+| 4 | 0.6 | 100,000 | 0 | -186.2 +- 0.1 | 3.66 | -0.6 (3.35) | 1.6 | 0.3 | 7.2 |
+| 4 | 0.6 | 100,000 | 1 | -186.2 +- 0.1 | 3.66 | -0.6 (3.33) | 1.6 | 0.3 | 7.0 |
+| 5 | 0.7 | 40,000 | 0 | -184.3 +- 0.2 | 6.35 | -0.7 (6.07) | 1.0 | 0.4 | 5.9 |
+| 5 | 0.6 | 40,000 | 0 | -172.5 +- 0.9 | 6.71 | -6.9 (5.72) | 1.0 | 1.6 | 36.7 |
+
+- The largest part of the strength is the elastic peak, i.e. the motion of the nucleus as a whole. Its frequency has to be the recoil energy `q^2/(2 A m)` for the exact state. The energies of the projection are upper bounds for the momentum `q`, so that a lower frequency shows that the energy of `|Psi>` is too high by at least the difference, up to the statistical
+  errors and the dispersion of the lattice. This is a test of the state that does not require an exact reference. It gives at least 2.2 MeV for the best state at `L = 4`.
+- At `L = 4` the factor 0.6 decreases the energy by about 4 MeV. It is the best one of 0.4, 0.6, 0.8, 1.0, and 1.2 from short runs that were not recorded (-162.3, -186.8, -186.1, -182.9, and -178.9 MeV).
+- At `L = 5` the energy depends strongly on the factor. The state with 0.6 cannot be used, since its elastic peak is 7.9 MeV below the recoil energy. For 0.8 and 1.0 Hartree-Fock has another solution with a smaller radius, for which short runs give -139.4 MeV. Therefore, the orbitals have to be optimized before larger boxes are used.
+- The spread between the chains is the statistical error only. It does not contain the error of the state, which is not known for these cases and is expected to be the largest one.
+
+**Limits.** The periodic nucleus is implemented for 16 nucleons only. The orbitals are not optimized beyond the factor `field`. For (16, 8) the error without noise was not computed again with the state of the sampler.
+
+**Decision** (Anthony, 2026-12-30). The state is not improved further, since the project applies techniques of quantum information science to nuclear dynamics and does not refine traditional methods. An optimization of the orbitals from the samples and terms `n_x n_y n_z` in `W` were proposed and are not pursued.
+
+## Growth of the evolved probe in the space of operators (exploratory, 2026-12-30)
+
+Anthony asked for measurements of the evolved density probe `Theta(t)` with quantities of quantum information science, followed by tests of the division of the time, of moving operators, and of several layers. The code is `rlm3d/operator_growth.py`, `rlm3d/operator_split.py`, and `rlm3d/operator_layers.py`, with a test file for each of them. The scripts are
+`scripts/measure_operator_growth.py`, `measure_operator_split.py`, `measure_operator_frames.py`, and `measure_operator_layers.py`, and the data are `data/explore_operator_*.csv`. The boxes have walls, `a = 2 fm`, and `g = (20, -15.654) MeV`. `C` is the number of components, 4 for nucleons and 2 for neutrons.
+
+**Method.** `Theta(t)` is computed exactly for all numbers of nucleons and expanded in the strings of `{1, c, c^dag, n - f}`, which are orthonormal for `Tr(rho_f A^dag B)`, where `rho_f` is the product state with the filling `f = A/(C N)`. The number of strings and the number of terms of the Schmidt decomposition at a cut into two halves of the sites (bond dimension) are those
+for an omitted weight of 1 percent. All truncations are the best ones for the exact `Theta(t)`. In an evolution the errors of the steps are added, so that these results are not the accuracy of a method.
+
+**Growth** for `f = 0.25`.
+
+| box, `C` | strings at 0.05, 0.1, 0.2 MeV^-1 | bond dimension at 0.05, 0.1, 0.2 MeV^-1 |
+|---|---|---|
+| 4x1x1, 2 | 86, 818, 2652 | 6, 15, 47 |
+| 6x1x1, 2 | 174, 3096, 109,960 | 6, 14, 54 |
+| 3x2x1, 2 | 305, 28,611, 372,561 | 10, 51, 523 |
+| 4x1x1, 4 | 4491, 408,151, 4,071,035 | 10, 80, 539 |
+| 2x2x1 (`1x2x2`), 4 | 20,738, 2,453,887, 9,437,182 | 20, 565, 4402 |
+
+- In a chain the bond dimension depends weakly on the length, and the number of strings does not. For 3x2x1 sites the bond dimension is 10 times that of the chain with the same number of sites.
+- Without the interaction the bond dimension is at most 18 for `1x2x2` and `C = 4`. A quarter of the interaction gives 1270 at 0.2 MeV^-1. Therefore, the growth is caused by the interaction.
+
+**Division of the time.** For an eigenstate `|Psi>` of `H`, `C(t) = <Psi|Theta(t/2) Theta^dag(-t/2)|Psi>`, and one operator at `t/2` gives both factors since `H` is real. Errors of the response at 10 MeV in percent for the same number of terms in each operator.
+
+| box, `C`, `A` | terms | direct | divided |
+|---|---|---|---|
+| 6x1x1, 2, 4 | bond 32, 100 | 3.2, 0.7 | 1.0, 0.2 |
+| 3x2x1, 2, 6 | bond 32, 100 | 7.9, 5.1 | 2.0, 1.1 |
+| 3x1x1, 4, 8 | bond 32, 100 | 10.1, 5.2 | 4.3, 2.3 |
+| 1x2x2, 4, 8 | bond 32, 100, 1000 | 18.4, 14.0, 20.0 | 19.7, 14.4, 18.2 |
+
+- The division reduces the error in the three smaller spaces. For 8 nucleons on `1x2x2` sites it does not up to 1000 terms.
+- The identity requires an eigenstate. If `|Psi>` is the ground state for 0.9 times the interaction (overlap 0.998 to 0.999), the errors without a truncation are 11.2, 10.0, and 6.7 percent for the direct form and 15.2, 17.1, and 15.5 percent for the divided form (6x1x1 with 4 neutrons, and `1x2x2` with 4 and 8 nucleons).
+- The removal of the hopping, or of the hopping and the mean field, from `Theta(t)` increases the error for the bond dimension in most cases and has no consistent effect for strings. For `1x2x2` the mean field was not completed, and 4 nucleons were not computed.
+
+**Moving operators.** The strings are those of `Q c_x Q^dag`, where `Q` consists of layers with a rotation of the operators and with the phases `exp(i tau V_n)` of the interaction, followed by a last rotation. The parameters minimize the sum of the magnitudes of the coefficients for the exact `Theta(t)`. The reference is the symmetric Trotter formula with the same number of layers.
+Number of strings for 8 nucleons on 3x1x1 sites (160,000 strings in total).
+
+| layers | 0.05 | 0.1 | 0.15 | 0.2 | 0.3 MeV^-1 |
+|---|---|---|---|---|---|
+| none | 1964 | 23,604 | 46,022 | 59,138 | 72,192 |
+| 1, Trotter | 2417 | 54,971 | 95,869 | 112,352 | 127,422 |
+| 1, optimized | 12 | 5035 | 25,391 | 47,198 | 70,185 |
+| 2, Trotter | 12 | 28,075 | 82,499 | 102,728 | 121,727 |
+| 2, optimized | 12 | 559 | 12,024 | 34,182 | 70,145 |
+| 3, Trotter | 12 | 205 | 51,872 | 94,853 | 112,697 |
+| 3, optimized | 12 | 19 | 2822 | 19,955 | 60,679 |
+
+- A rotation alone reduces the number of strings by 25 to 40 percent, and one layer of phases has a larger effect up to 0.075 MeV^-1. Both together are better than each of them (`data/explore_operator_frames.csv`).
+- The time at which 5000 strings are required is 0.06, 0.10, 0.14, and 0.16 MeV^-1 for zero to three layers (interpolated in the logarithm). Each optimized layer therefore adds about 0.03 to 0.04 MeV^-1.
+- The optimized circuit is better than the Trotter formula with the same number of layers in all cases with more than 12 strings, and it is comparable to that with one more layer or better for 3x1x1 sites.
+- The error of the correlator `C(2 t)` with the divided time and 1000 strings does not decrease in all cases with the number of layers for 0.15 MeV^-1 or more. The minimum of the sum of the magnitudes is not the minimum of this error.
+
+- For 6 neutrons on 3x2x1 sites and 0.2 MeV^-1 the numbers of strings are 474,139 without layers, 433,058 for three Trotter layers, and 7173 for three optimized layers, and the bond dimensions are 960, 1107, and 29.
+
+**Evolution with moving operators.** In `LayeredEvolution` each step consists of a Trotter step of the truncated operator (`dt = 0.01 MeV^-1`), a change of the layers from their previous values, and a truncation to a fixed number of strings. The exact `Theta(t)` is not used. The form `fixed` uses Trotter layers of up to 0.03 MeV^-1 each that are not
+optimized, i.e. the first steps are applied as a circuit and the later ones to the strings. The last time is 0.3 MeV^-1, and 0.6 MeV^-1 for the divided time. The table gives the error of the response at 10 MeV in percent, direct / divided (`data/explore_operator_evolution.csv`). The error of the Trotter step without a truncation is 0.6 / 0.4 percent (4x1x1).
+
+| box, `C`, `A` | strings | none | fixed, 1 | fixed, 2 | fixed, 3 | optimized, 1 | optimized, 2 | optimized, 3 |
+|---|---|---|---|---|---|---|---|---|
+| 4x1x1, 2, 4 | 100 | 29.1 / 29.7 | 27.1 / 15.3 | 23.3 / 5.4 | 12.9 / 5.1 | 26.6 / 10.9 | 22.4 / 6.8 | 10.4 / 4.3 |
+|  | 1000 | 16.7 / 10.3 | 11.9 / 3.9 | 5.8 / 2.7 | 4.0 / 1.5 | 8.6 / 6.4 | 3.2 / 3.4 | 2.4 / 2.2 |
+| 3x1x1, 4, 8 | 100 | 40.2 / 23.6 | 16.4 / 16.1 | 15.0 / 18.3 | 9.0 / 8.2 | 23.4 / 10.6 | 16.1 / 4.8 | 8.9 / 4.7 |
+|  | 1000 | 23.1 / 12.7 | 21.9 / 11.1 | 11.2 / 3.0 | 3.2 / 5.8 | 17.3 / 4.7 | 12.5 / 4.5 | 5.8 / 3.6 |
+|  | 10,000 | 14.7 / 8.7 | 11.9 / 5.3 | 9.8 / 3.9 | 9.4 / 5.7 | 6.4 / 5.6 | 6.8 / 3.2 | 3.9 / 2.6 |
+| 3x2x1, 2, 6 | 1000 | 6.4 / 6.7 | 7.4 / 4.7 | 4.3 / 3.1 | 4.0 / 1.8 | - | - | - |
+
+- With three layers and the divided time the error is 1.5 to 8.2 percent, where it is 6.7 to 29.7 percent without layers. The errors of the steps do not prevent the gain.
+- The optimized layers are more accurate than the fixed ones in 9 of 15 cases for the divided time, and the difference is smaller than for the exact `Theta(t)`. They were better in 7 of 9 cases for nucleons and in 2 of 6 for neutrons.
+- The errors do not decrease in all cases with the number of strings or of layers, so that a single small value is not evidence for the accuracy. The lost weight is 2 to 60 percent and is not an estimate of the error of the response.
+
+**Limits.** The minimum of the sum of the magnitudes depends on the start. The change of the layers and the Trotter step are applied to all strings of the box, and the cost of these operations for a sparse set of strings was not measured. The correlators use the exact ground state. The boxes have at most 6 sites, and the largest one for nucleons in the evolution has 3 sites. The response at 10 MeV requires the correlator up to a few tenths of MeV^-1. The growth on `2x2x2` sites was computed only up to 0.02 MeV^-1, the chain with 8 sites was not computed, and the evolution with optimized layers on 3x2x1 sites was stopped without a result, since these runs required too much time.
+
+### Sparse strings with a circuit
+
+The code is `rlm3d/sparse_strings.py`, the tests are `tests/test_sparse_strings.py`, and the runs are made with `scripts/measure_hybrid.py` (`data/explore_hybrid.csv`). Only the kept strings are stored, with 2 bits for each of up to 32 modes.
+
+**Form of the correlator.** The evolutions with `H` for different times commute. Therefore, fixed layers do not have to be applied to the strings, and for an eigenstate
+
+    C(t_1 + s + t_2) = <Psi|Theta(t_1) exp(-i (H - E) s) Theta^dag(-t_2)|Psi>,
+
+where a circuit with Trotter steps evolves a state for the time `s` and the strings are evolved for `t_1 = t_2`. The gain of about 0.03 MeV^-1 for each fixed layer that is described above is the time of this layer.
+
+**Reference without strings.** The same circuit gives the correlator up to `t = S`, and the later part is set to zero. This reference was not included in the previous comparisons of the layers. The table gives the error of the response at 10 MeV in percent for Trotter steps of 0.02 MeV^-1, without strings / with 10,000 strings, for the correlator up to 0.6 MeV^-1.
+
+| box, `C`, `A` | `S = 0` | 0.08 (4 steps) | 0.16 (8) | 0.24 (12) | 0.32 (16) | 0.4 (20) | 0.6 (30, no strings required) |
+|---|---|---|---|---|---|---|---|
+| 3x2x1, 2, 6 | 87.8 / 7.3 | 32.0 / 2.2 | 12.5 / 1.9 | 5.9 / 1.5 | 3.2 / 1.7 | 2.1 / 1.9 | 1.9 |
+| 1x2x2, 4, 8 | 85.9 / 30.9 | 23.2 / 20.2 | 11.1 / 11.2 | 9.4 / 6.5 | 6.6 / 4.6 | 5.6 / 4.4 | 4.3 |
+| 2x2x2, 2, 8 | 81.1 / 29.8 | 21.3 / 8.1 | 14.4 / 6.5 | 9.4 / 3.9 | 4.7 / 3.6 | 3.2 / 3.6 | 3.8 |
+| 2x2x2, 4, 4 | 84.4 / 14.8 | 27.8 / 6.8 | 15.7 / 6.7 | 9.7 / 4.5 | 5.3 / 4.8 | 4.0 / 4.9 | 5.0 |
+| 2x2x2, 4, 8 | 81.9 / 35.9 | 25.5 / 6.9 | 14.9 / 9.6 | 10.1 / 7.9 | 6.8 / 7.8 | 6.9 / 7.8 | 7.8 |
+
+- The strings reduce the error for short circuits, and the reduction is small for 8 nucleons on `1x2x2` sites. An error of 5 percent requires 4, 16, 12, and 12 steps with strings and 16, 30, 16, and 20 steps without strings in the first four cases. For 8 nucleons on `2x2x2` sites the error of the Trotter formula is larger than 5 percent.
+- The error at large `S` is that of the Trotter formula. For `1x2x2` it decreases from 4.3 to 1.1 percent for steps of 0.01 MeV^-1.
+- 10,000 strings are not consistently more accurate than 1000. The strings lose 28 to 55 percent of the weight for `S = 0.08` to 0.24 on the cube.
+- **Number of gates.** On `2x2x2` sites and for `C = 4` a Trotter step has 240 gates `exp(i tau n_m n_m')` and 112 rotations of two modes, and for `C = 2` it has 56 and 56. The gates that a mapping to qubits adds are not contained.
+- **Number of measurements.** The sum of the magnitudes of the strings determines the statistical error if the terms are measured independently. For an error of 0.05 `C(0)` at one time, the bound is 2e5 to 3e7 measurements for the circuit alone, 1e9 to 5e10 with 1000 strings, and 5e11 to 4e14 with 10,000 strings. A simultaneous measurement of
+  commuting terms was not considered and would decrease these numbers.
+
+**Conclusion.** The strings decrease the number of Trotter steps by a factor of 1.3 to 4 and increase the number of measurements by a factor of 1e3 or more. With independent measurements this is not an advantage over the circuit alone.
+
+### Dressed strings as a classical method
+
+Anthony decided that the dressed strings and the propagation are studied as a classical method, without a quantum computer. The last factors then have to be applied classically to the state of the nucleus. A product of the phases `exp(i tau n_m n_m')` is diagonal in the occupation states, so that a dressed string still maps an occupation state to one other state. A rotation
+of all modes and several layers do not have this property. Three forms were tested in evolutions with accumulated truncation errors and the divided time.
+
+- **Phases alone.** With `D(eta t)` for `eta` from 0.25 to 1 there is no consistent decrease of the error in chains with 3 and 4 sites and for 3x2x1 sites.
+- **Strings with the same `c^dag` and `c`.** `Theta = sum_{J,K} c^dag_J c_K F_JK(n)` requires 116 and 422 pairs `(J, K)` for 99 percent of the norm at 0.1 and 0.2 MeV^-1 for 8 nucleons on 3 sites, where 23,604 and 59,138 strings are required. However, the functions `F_JK` are not compact. As tensor trains with an omitted weight of 1 percent in total they require about 1 number for
+  each string that they replace at 0.05 MeV^-1 for `C = 4`, 4 to 6 for `C = 2`, and 3 to 8 at 0.1 and 0.2 MeV^-1, without an improvement for larger boxes. This form is not pursued.
+- **Phases outside of a rotation.** `Theta(t) = D(s/2) R(s) [D(s/2) Theta(t - s) D^dag(s/2)] R^dag(s) D^dag(s/2)` is the Trotter formula in the order interaction, hopping, interaction, and only the bracket is truncated (`dressed` in `rlm3d/sparse_strings.py`, `scripts/measure_dressed_strings.py`, `data/explore_dressed_strings.csv`). The rotation acts on the strings. It increases the sum of
+  the magnitudes by the factor `cost`, which grows with the rank of the strings and with `s`.
+
+Errors of the response at 10 MeV in percent for the last form, with `cost` for `s = 0.02` in the last column.
+
+| box, `C`, `A` | strings | `s = 0` | 0.02 | 0.03 | 0.04 | 0.06 MeV^-1 | cost |
+|---|---|---|---|---|---|---|---|
+| 3x2x1, 2, 6 | 1000 | 7.0 | 7.3 | 7.4 | 8.7 | 12.3 | 6 |
+|  | 10,000 | 7.3 | 4.8 | 4.0 | 5.3 | 13.6 | 18 |
+| 2x2x2, 2, 8 | 1000 | 32.9 | 17.3 | 18.3 | 20.9 | 35.5 | 4 |
+|  | 10,000 | 29.8 | 19.7 | 19.0 | 22.2 | 32.7 | 12 |
+| 1x2x2, 4, 4 | 1000 | 35.6 | 31.7 | 30.0 | 29.4 | 34.9 | 2 |
+|  | 10,000 | 35.0 | 26.0 | 27.5 | 29.8 | 31.7 | 4 |
+| 1x2x2, 4, 8 | 1000 | 78.0 | 57.4 | 68.0 | 55.4 | 119.2 | 3 |
+|  | 10,000 | 30.9 | 22.1 | 27.4 | 33.2 | 88.0 | 6 |
+| 2x2x2, 4, 4 | 1000 | 13.7 | 19.3 | 21.1 | 20.6 | 15.3 | 3 |
+
+- The dressing for 0.02 MeV^-1 decreases the error in 7 of 9 cases, by a factor of 1.1 to 1.9. A longer dressing is limited by the error of the Trotter formula and by the cost.
+- The errors for nucleons remain at 19 to 57 percent. Therefore, the dressed strings with a truncation by the magnitude are not an accurate classical method for nucleons at 10 MeV with 10,000 strings.
+- Without a dressing, ten times more strings decrease the error by more than 10 percent of its value in only one of four cases. The fixed set `P2n` with 320 operators and the metric of the exact state has 0.1 to 3.5 percent on 8 sites ("Closures with the metric of the nucleus"). The treatment of the removed strings is therefore more important than the dressing and the number of strings.
+
+**Not tested.** The evaluation with sampled occupation states, 8 nucleons on `2x2x2` sites, and dressed strings for which the removed strings are projected onto the kept ones with the metric of the nucleus. The last item was proposed, and Anthony decided on 2026-12-30 that it is not pursued now.
 
 ## After the milestone (not planned in detail)
 
