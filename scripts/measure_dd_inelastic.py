@@ -19,10 +19,14 @@ comparison  saves the errors of the correlators and of the inelastic probability
 conclusion  saves the largest time up to which the inelastic probability has an error below 20 percent for all energies in data/explore_dd_inelastic_conclusion.csv, after the part comparison
 """
 import argparse
-import resource
 import sys
 import time
 from pathlib import Path
+
+try:
+    import resource
+except ImportError:  # The module does not exist on Windows, where the limit of the memory is not applied.
+    resource = None
 
 import numpy as np
 
@@ -492,7 +496,10 @@ if __name__ == "__main__":
         for name in args.truncations:
             if name != "circuit":
                 parse(name)
-        resource.setrlimit(resource.RLIMIT_DATA, (int(args.memory*1e9), resource.getrlimit(resource.RLIMIT_DATA)[1]))
+        if resource is None:
+            print("The limit of the memory is not applied on this system.", file=sys.stderr)
+        else:
+            resource.setrlimit(resource.RLIMIT_DATA, (int(args.memory*1e9), resource.getrlimit(resource.RLIMIT_DATA)[1]))
         truncate(args.a, args.L, args.S, args.source, args.truncations, args.dt, args.t_max, args.delta, args.seconds, args.every)
         sys.exit()
     if args.part == "tune":
