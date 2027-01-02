@@ -3,6 +3,7 @@
     python scripts/measure_collision.py exact A_FM L Q W [--t-max T] [--dt DT] [--single] [--no-structure]
     python scripts/measure_collision.py tdhf A_FM L Q W [--start determinant|minimum]
     python scripts/measure_collision.py tdcc A_FM L Q W [--form fixed|mean-field|adaptive] [--dt DT]
+    python scripts/measure_collision.py pair A_FM L Q W [--rank 2|3] [--field none|second|both] [--dt-pair DT]
     python scripts/measure_collision.py alpha A_FM L Q W [--t-max T] [--forms FORM ...]
     python scripts/measure_collision.py reference A_FM L Q W [--t-max T] [--outputs N]
     python scripts/measure_collision.py numerics A_FM L Q W [--t-max T]
@@ -12,6 +13,7 @@ exact    evolves two deuterons with S = 2 and each of them alone and saves the o
          every stored time with the determinant of the largest weight, and the observables of the states with T_1 and T_2 alone are saved with the names two_* (norm of |Psi>) and left_* (left state with the exact Lambda_1 and Lambda_2)
 tdhf     the same observables from TDHF. --start minimum uses the product state with the lowest energy for each deuteron
 tdcc     the same observables from coupled cluster, with the names of <Psi~| O |Psi> and with two_* for the normalized state |Psi>
+pair     the same observables from two separately evolved pair operators with the same packets (rlm3d/pair_collision.py), for the normalized state. The rank 2 without a field is the product of the two isolated deuterons
 alpha    evolves one nucleus of helium-4 exactly, with TDHF from both initial states, and with the given forms of coupled cluster, and saves all observables in data/explore_collision_alpha_a<a>_L<L>_q<Q>_W<W>.npz. The position and the
          localization of the nucleus are the phase and the magnitude of <exp(2 pi i z/L)> for one nucleon
 reference  compares the states with the exact T_1 and T_2 for three determinants, which are the one with the largest weight, that of the two isolated deuterons, and that of the natural orbitals, and appends to data/explore_collision_dd_reference.csv
@@ -34,6 +36,8 @@ sys.path.insert(0, str(ROOT))
 from rlm3d.cluster_amplitudes import amplitudes, largest_determinant, left_state, natural_orbitals, removed_norms, right_state  # noqa: E402
 from rlm3d.collision_box import (Box, TwoDeuterons, alpha_box, alpha_observables, alpha_packet, alpha_phase, alpha_state, centers, deuteron_bound, deuteron_box, deuteron_observables, deuteron_packet, evolve_alpha, evolve_deuteron, overlap, pair_functions, pair_states)  # noqa: E402
 from rlm3d.io import ResultsFile, save_new  # noqa: E402
+from rlm3d.dd_channels import scattering_params  # noqa: E402
+from rlm3d.pair_collision import PairCollision  # noqa: E402
 from rlm3d.tdcc import CoupledCluster, Evolution, deuteron_amplitudes  # noqa: E402
 from rlm3d.tdhf import TDHF, boosted, largest_product  # noqa: E402
 
@@ -151,6 +155,36 @@ def tdhf(args):
             a.append(one.observables(x))
         print(f"t={t[k]:.3f} variance={r['variance']:.4f} isolated={alone[0][-1]['variance'] + alone[1][-1]['variance']:.4f} energy={r['energy']:.3f} two_bound={r.get('two_bound', np.nan):.4f}", flush=True)
     save_new(out, t=t, seconds=time.time() - begin, **collect(rows), **collect(alone[0], "A_"), **collect(alone[1], "B_"))
+
+
+def pair(args):
+    out = name(args, f"pair-{args.rank}-{args.field}" + (f"_dt{args.dt_pair:g}" if args.dt_pair else ""))
+    if out.exists():
+        return print("exists", out.name)
+    begin = time.time()
+    _, _, n, t = times(args)
+    box, A, B, _ = start(args)
+    S, phi = TwoDeuterons(box), pair_functions(box)
+    step = args.dt_pair or {4.0: 0.01, 3.0: 0.005, 2.0: 0.0025}[args.a]
+    m = round(n*args.dt/step)
+    P = PairCollision(scattering_params(args.a, args.L, 2), box, A, B, args.rank, args.field, t[1]/m)
+    rows, spent, stopped = [], 0.0, ""
+    for k in range(len(t)):
+        if k:
+            first = time.time()
+            with np.errstate(all="ignore"):
+                P.evolve(m)
+            spent += time.time() - first
+        psi = P.state(S, np.complex64 if args.single else complex)
+        norm = S.norm(psi)
+        if not 1e-3 < norm < 1e6:
+            stopped = "diverged"
+            print(f"t={t[k]:.3f} {stopped}", flush=True)
+            break
+        rows.append(S.observables(psi, phi=phi))
+        r = rows[-1]
+        print(f"t={t[k]:.3f} norm={norm:.4f} variance={r['variance']:.4f} two_bound={r['two_bound']:.4f} energy={r['energy']:.3f} {time.time() - begin:.0f}s", flush=True)
+    save_new(out, t=t[:len(rows)], step=P.dt, stopped=stopped, seconds=spent, **collect(rows))
 
 
 def tdcc(args):
@@ -371,7 +405,7 @@ def summary(args):
         ex = dict(np.load(file))
         f, kind = intervals(ex)
         runs = [("T1T2", dict(ex), p) for p in ("two_", "left_") if p + "variance" in ex]
-        for other in sorted(DATA.glob(f"explore_collision_dd_{stem}_td*.npz")):
+        for other in [x for x in sorted(DATA.glob(f"explore_collision_dd_{stem}_*.npz")) if not x.stem.endswith("_exact")]:
             d = dict(np.load(other))
             method = other.stem[len("explore_collision_dd_" + stem) + 1:]
             runs += [(method, d, p) for p in ("", "two_") if p + "variance" in d]
@@ -390,7 +424,7 @@ def summary(args):
 
 if __name__ == "__main__":
     P = argparse.ArgumentParser()
-    P.add_argument("part", choices=["exact", "tdhf", "tdcc", "alpha", "reference", "numerics", "summary"])
+    P.add_argument("part", choices=["exact", "tdhf", "tdcc", "pair", "alpha", "reference", "numerics", "summary"])
     for x, kind in (("a", float), ("L", int), ("q", float), ("W", float)):
         P.add_argument(x, type=kind, nargs="?")
     P.add_argument("--t-max", type=float)
@@ -402,9 +436,12 @@ if __name__ == "__main__":
     P.add_argument("--single", action="store_true")
     P.add_argument("--no-structure", dest="structure", action="store_false")
     P.add_argument("--start", default="determinant", choices=["determinant", "minimum"])
+    P.add_argument("--rank", type=int, default=3, choices=[2, 3])
+    P.add_argument("--field", default="second", choices=["none", "second", "both"])
+    P.add_argument("--dt-pair", type=float, help="step of the pair operators")
     P.add_argument("--forms", nargs="*", default=[], choices=["fixed", "mean-field", "adaptive"])
     P.add_argument("--form", default="adaptive", choices=["fixed", "mean-field", "adaptive"])
     A = P.parse_args()
     if A.dt is None and A.a:
         A.dt = STEPS[A.a]
-    dict(exact=exact, tdhf=tdhf, tdcc=tdcc, alpha=alpha, reference=reference, numerics=numerics, summary=summary)[A.part](A)
+    dict(exact=exact, tdhf=tdhf, tdcc=tdcc, pair=pair, alpha=alpha, reference=reference, numerics=numerics, summary=summary)[A.part](A)
