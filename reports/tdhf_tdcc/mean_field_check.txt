@@ -1,0 +1,4 @@
+cube 12^3 a=4.0 g1=-14.708 g0=-9.738 D/a^6=7.02 deuteron product -0.609 (largest occupation 0.942) exact -2.225 helium-4 product -16.79 (0.956) weights W=2,4,6 [[0.916, 0.038], [0.39, 0.067], [0.219, 0.059]]
+cube 12^3 a=3.0 g1=-23.644 g0=-17.534 D/a^6=17.09 deuteron product -0.014 (largest occupation 0.001) exact -2.226 helium-4 product -10.50 (0.825) weights W=2,4,6 [[0.73, 0.082], [0.356, 0.06], [0.212, 0.051]]
+cube 12^3 a=2.5 g1=-32.445 g0=-25.411 D/a^6=27.76 deuteron product -0.019 (largest occupation 0.001) exact -2.229 helium-4 product -6.72 (0.714) weights W=2,4,6 [[0.649, 0.076], [0.358, 0.053], [0.223, 0.048]]
+cube 12^3 a=2.0 g1=-48.389 g0=-39.961 D/a^6=49.37 deuteron product -0.028 (largest occupation 0.001) exact -2.245 helium-4 product -1.16 (0.589) weights W=2,4,6 [[0.616, 0.054], [0.386, 0.046], [0.255, 0.049]]

@@ -307,6 +307,7 @@ These points follow from the goals above and constrain any implementation. The i
   (`rlm3d/nucleus_sampler.py`) is kept as it is.
 - Strings and operator entanglement of the evolved probe (Anthony, 2026-12-30, `PLAN.md`, "Growth of the evolved probe in the space of operators"). The growth of the strings and of the bond dimension, the division of the time, moving operators, layers, a circuit with strings, and dressed strings as a classical method were tested in boxes with up to 8 sites (`rlm3d/operator_growth.py`,
   `rlm3d/operator_split.py`, `rlm3d/operator_layers.py`, and `rlm3d/sparse_strings.py`). The dressed strings decrease the error by a factor of 1.1 to 1.9 in most cases, and the error for nucleons remains at 19 to 57 percent at `epsilon = 10 MeV` with up to 10,000 strings. A combination of adaptively kept strings with the projection with the metric of the nucleus was proposed and is not pursued now.
+- References for collisions (Anthony, 2027-01-02, `TDHF_TDCC_PLAN.md`). The long-term goal is the evolution in real time of collisions of larger nuclei, and two deuterons are a test of the code. TDHF and time-dependent coupled cluster are used only as references for now and are not methods of the project. They are tested only on the three-dimensional lattice, and no chain is simulated.
 
 ## Open decisions
 

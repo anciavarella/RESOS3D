@@ -1,0 +1,41 @@
+# a = 4 fm
+bound 0.977
+bound 0.977
+g = -14.708 MeV, kinetic energy of the motion 4 q^2/(2 m) = 1.87 MeV
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.0 weight=0.509 isolated=0.510 pairs at one site=1.676 norm=1.00000 protons along z=[0.16, 0.84, 0.16, 0.84]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.1 weight=0.504 isolated=0.506 pairs at one site=1.681 norm=1.00001 protons along z=[0.13, 0.84, 0.18, 0.84]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.2 weight=0.494 isolated=0.495 pairs at one site=1.685 norm=1.00001 protons along z=[0.11, 0.84, 0.21, 0.84]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.3 weight=0.478 isolated=0.478 pairs at one site=1.686 norm=1.00002 protons along z=[0.09, 0.84, 0.23, 0.83]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.4 weight=0.458 isolated=0.455 pairs at one site=1.688 norm=1.00003 protons along z=[0.08, 0.83, 0.26, 0.83]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.5 weight=0.433 isolated=0.427 pairs at one site=1.689 norm=1.00003 protons along z=[0.06, 0.82, 0.29, 0.82]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.6 weight=0.405 isolated=0.396 pairs at one site=1.688 norm=1.00004 protons along z=[0.05, 0.81, 0.32, 0.81]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.7 weight=0.374 isolated=0.362 pairs at one site=1.688 norm=1.00004 protons along z=[0.04, 0.8, 0.35, 0.8]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.8 weight=0.341 isolated=0.326 pairs at one site=1.687 norm=1.00005 protons along z=[0.03, 0.79, 0.39, 0.79]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=0.9 weight=0.308 isolated=0.291 pairs at one site=1.686 norm=1.00005 protons along z=[0.03, 0.78, 0.42, 0.77]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=1.0 weight=0.275 isolated=0.256 pairs at one site=1.685 norm=1.00006 protons along z=[0.03, 0.76, 0.45, 0.76]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=1.1 weight=0.243 isolated=0.223 pairs at one site=1.685 norm=1.00006 protons along z=[0.03, 0.74, 0.49, 0.74]
+a=4.0 W=2.5 q=0.15 dt=0.02 t=1.2 weight=0.212 isolated=0.192 pairs at one site=1.685 norm=1.00006 protons along z=[0.03, 0.73, 0.52, 0.72]
+# a = 3 fm
+bound 0.942
+bound 0.942
+g = -23.644 MeV, kinetic energy of the motion 4 q^2/(2 m) = 5.18 MeV
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.0 weight=0.193 isolated=0.222 pairs at one site=1.535 norm=1.00000 protons along z=[0.37, 0.63, 0.37, 0.63]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.1 weight=0.187 isolated=0.216 pairs at one site=1.551 norm=1.00000 protons along z=[0.29, 0.63, 0.45, 0.63]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.2 weight=0.175 isolated=0.205 pairs at one site=1.559 norm=1.00000 protons along z=[0.23, 0.63, 0.53, 0.61]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.3 weight=0.159 isolated=0.189 pairs at one site=1.566 norm=1.00000 protons along z=[0.17, 0.61, 0.62, 0.6]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.4 weight=0.138 isolated=0.170 pairs at one site=1.566 norm=1.00001 protons along z=[0.13, 0.59, 0.71, 0.57]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.5 weight=0.115 isolated=0.151 pairs at one site=1.561 norm=1.00001 protons along z=[0.09, 0.57, 0.8, 0.54]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.6 weight=0.092 isolated=0.133 pairs at one site=1.560 norm=1.00001 protons along z=[0.07, 0.54, 0.88, 0.51]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.7 weight=0.072 isolated=0.117 pairs at one site=1.563 norm=1.00001 protons along z=[0.05, 0.51, 0.96, 0.48]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.8 weight=0.054 isolated=0.104 pairs at one site=1.564 norm=1.00001 protons along z=[0.05, 0.48, 1.03, 0.44]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=0.9 weight=0.049 isolated=0.094 pairs at one site=1.562 norm=1.00001 protons along z=[0.05, 0.45, 1.1, 0.41]
+a=3.0 W=2.5 q=0.25 dt=0.02 t=1.0 weight=0.052 isolated=0.087 pairs at one site=1.561 norm=1.00001 protons along z=[0.06, 0.42, 1.15, 0.38]
+# a = 4 fm, half of the step
+bound 0.977
+bound 0.977
+g = -14.708 MeV, kinetic energy of the motion 4 q^2/(2 m) = 1.87 MeV
+a=4.0 W=2.5 q=0.15 dt=0.01 t=0.0 weight=0.509 isolated=0.510 pairs at one site=1.676 norm=1.00000 protons along z=[0.16, 0.84, 0.16, 0.84]
+a=4.0 W=2.5 q=0.15 dt=0.01 t=0.1 weight=0.505 isolated=0.506 pairs at one site=1.679 norm=1.00000 protons along z=[0.13, 0.84, 0.18, 0.84]
+a=4.0 W=2.5 q=0.15 dt=0.01 t=0.2 weight=0.495 isolated=0.496 pairs at one site=1.682 norm=1.00000 protons along z=[0.11, 0.84, 0.21, 0.84]
+a=4.0 W=2.5 q=0.15 dt=0.01 t=0.3 weight=0.479 isolated=0.478 pairs at one site=1.684 norm=1.00000 protons along z=[0.09, 0.84, 0.23, 0.83]
+a=4.0 W=2.5 q=0.15 dt=0.01 t=0.4 weight=0.458 isolated=0.455 pairs at one site=1.686 norm=1.00000 protons along z=[0.08, 0.83, 0.26, 0.83]

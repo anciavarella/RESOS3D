@@ -4535,6 +4535,12 @@ Errors of the response at 10 MeV in percent for the last form, with `cost` for `
 
 **Not tested.** The evaluation with sampled occupation states, 8 nucleons on `2x2x2` sites, and dressed strings for which the removed strings are projected onto the kept ones with the metric of the nucleus. The last item was proposed, and Anthony decided on 2026-12-30 that it is not pursued now.
 
+## TDHF and time-dependent coupled cluster as references for collisions (planned, 2027-01-02)
+
+The long-term goal is the evolution in real time of collisions of larger nuclei. Anthony decided that TDHF and time-dependent coupled cluster with singles and doubles are tested as references for this purpose, only on the three-dimensional lattice and not on a chain. The plan is `TDHF_TDCC_PLAN.md` for a cloud session on the branch `tdhf-tdcc-collisions`. Two deuterons with `S = 2` are the main test.
+
+The checks in `reports/tdhf_tdcc/` show that the mean field does not bind the deuteron at `a <= 3 fm`. For `L = 4` the largest weight of one determinant in the exact state of two deuterons decreases from 0.51 to 0.21 in 1.2 MeV^-1 at 4 fm and from 0.19 to 0.05 in 1.0 MeV^-1 at 3 fm. The tests of the plan have not been started.
+
 ## After the milestone (not planned in detail)
 
 Three nucleons with one pion exchange were not started. Of the variants of the propagation that were listed here before Stage 3, the exact orthogonal rotation for `H_1` and stochastic
