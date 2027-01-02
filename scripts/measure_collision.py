@@ -3,13 +3,19 @@
     python scripts/measure_collision.py exact A_FM L Q W [--t-max T] [--dt DT] [--single] [--no-structure]
     python scripts/measure_collision.py tdhf A_FM L Q W [--start determinant|minimum]
     python scripts/measure_collision.py tdcc A_FM L Q W [--form fixed|mean-field|adaptive] [--dt DT]
+    python scripts/measure_collision.py alpha A_FM L Q W [--t-max T] [--forms FORM ...]
+    python scripts/measure_collision.py reference A_FM L Q W [--t-max T] [--outputs N]
     python scripts/measure_collision.py summary
 
 exact    evolves two deuterons with S = 2 and each of them alone and saves the observables in data/explore_collision_dd_a<a>_L<L>_q<Q>_W<W>_exact.npz. Unless --no-structure is given, the amplitudes T_1 to T_4 are extracted from the exact state at
          every stored time with the determinant of the largest weight, and the observables of the states with T_1 and T_2 alone are saved with the names two_* (norm of |Psi>) and left_* (left state with the exact Lambda_1 and Lambda_2)
 tdhf     the same observables from TDHF. --start minimum uses the product state with the lowest energy for each deuteron
 tdcc     the same observables from coupled cluster, with the names of <Psi~| O |Psi> and with two_* for the normalized state |Psi>
-summary  compares all files with the exact ones and writes data/explore_collision_dd_error.csv
+alpha    evolves one nucleus of helium-4 exactly, with TDHF from both initial states, and with the given forms of coupled cluster, and saves all observables in data/explore_collision_alpha_a<a>_L<L>_q<Q>_W<W>.npz. The position and the
+         localization of the nucleus are the phase and the magnitude of <exp(2 pi i z/L)> for one nucleon
+reference  compares the states with the exact T_1 and T_2 for three determinants, which are the one with the largest weight, that of the two isolated deuterons, and that of the natural orbitals, and appends to data/explore_collision_dd_reference.csv
+summary  compares all files with the exact ones and appends to data/explore_collision_dd_error.csv. The errors are relative to the largest change due to the collision up to the same time, and those with the name global are relative to the largest change
+         of the run
 
 Q is the momentum of every nucleon in fm^-1 and W the width of the packets in fm. The last time is by default 1.25 times the time in which each nucleus moves by half of the box with the group velocity of the bound state.
 """
@@ -24,10 +30,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from rlm3d.cluster_amplitudes import amplitudes, largest_determinant, left_state, natural_orbitals, removed_norms, right_state  # noqa: E402
-from rlm3d.collision_box import (TwoDeuterons, centers, deuteron_bound, deuteron_box, deuteron_observables, deuteron_packet, evolve_deuteron, overlap, pair_functions, pair_states)  # noqa: E402
+from rlm3d.collision_box import (Box, TwoDeuterons, alpha_box, alpha_observables, alpha_packet, alpha_phase, alpha_state, centers, deuteron_bound, deuteron_box, deuteron_observables, deuteron_packet, evolve_alpha, evolve_deuteron, overlap, pair_functions, pair_states)  # noqa: E402
 from rlm3d.io import ResultsFile, save_new  # noqa: E402
-from rlm3d.tdcc import Evolution, deuteron_amplitudes  # noqa: E402
-from rlm3d.tdhf import TDHF, boosted  # noqa: E402
+from rlm3d.tdcc import CoupledCluster, Evolution, deuteron_amplitudes  # noqa: E402
+from rlm3d.tdhf import TDHF, boosted, largest_product  # noqa: E402
 
 DATA = ROOT/"data"
 KEYS = ("density", "current", "momentum", "energy", "mean", "variance", "half", "pairs", "norm", "n_bound", "two_bound")
@@ -192,6 +198,115 @@ def tdcc(args):
     save_new(out, t=t[:len(rows)], step=step, stopped=stopped, seconds=spent, record=np.array(record), **collect(rows), **collect(full, "two_"), **collect(alone[0], "A_"), **collect(alone[1], "B_"))
 
 
+def reference(args):
+    out = ResultsFile(DATA/"explore_collision_dd_reference.csv", ("a", "L", "q", "W", "t", "determinant"))
+    _, _, n, t = times(args)
+    box, A, B, _ = start(args)
+    S, phi, det = TwoDeuterons(box), pair_functions(box), None
+    psi = S.product(A, B, np.complex64 if args.single else complex)[0]
+
+    def orthonormal(u):
+        w, v = np.linalg.eigh(u @ u.conj().T)
+        return (v/np.sqrt(w)) @ v.conj().T @ u
+    for k in range(len(t)):
+        if k:
+            S.evolve(psi, args.dt, n)
+            A, B = (evolve_deuteron(box, M, args.dt, n) for M in (A, B))
+        e, (one, two) = S.observables(psi, phi=phi), [np.linalg.svd(M) for M in (A, B)]
+        det, _ = largest_determinant(S, psi, starts=2, previous=det, tol=1e-7)
+        kinds = dict(largest=det, isolated=np.concatenate([orthonormal(np.array([one[0][:, 0], two[0][:, 0]])), orthonormal(np.array([one[2][0], two[2][0]]))]), natural=natural_orbitals(S.density(psi))[0])
+        for kind, d in kinds.items():
+            row = dict(a=args.a, L=args.L, q=args.q, W=args.W, t=f"{t[k]:.4g}", determinant=kind)
+            if out.has(row):
+                continue
+            amps = amplitudes(S, psi, d.conj(), left=False)
+            ket = right_state(S, amps["R"], amps["T"], psi.dtype)
+            o, fidelity = S.observables(ket, phi=phi), abs(np.vdot(ket, psi))**2/S.norm(ket)
+            norms, _ = removed_norms(S, psi, amps, ket)
+            row.update(weight=abs(amps["c0"])**2, T2=norms[1], T3=norms[2], T4=norms[3], fidelity=fidelity, variance=o["variance"], variance_exact=e["variance"], two_bound=o["two_bound"], two_bound_exact=e["two_bound"])
+            out.append({k: f"{v:.4g}" if isinstance(v, (float, np.floating)) and k not in ("a", "q", "W") else v for k, v in row.items()})
+            print(row, flush=True)
+
+
+def position(density, L):
+    """Position along z in units of a and the magnitude of <exp(2 pi i z/L)> for one nucleon."""
+    f = np.asarray(density) @ np.exp(2j*np.pi*np.arange(L)/L)/np.sum(density)
+    return np.angle(f)*L/(2*np.pi) % L, abs(f)
+
+
+def alpha(args):
+    out = DATA/f"explore_collision_alpha_a{args.a:g}_L{args.L}_q{args.q:g}_W{args.W:g}.npz"
+    if out.exists():
+        return print("exists", out.name)
+    begin = time.time()
+    box = alpha_box(args.a, args.L)
+    rest, moving = (alpha_state(box, (0, 0, k)) for k in (0, 1))
+    mass = 2*box.t*(1 - np.cos(2*np.pi/args.L))/4/(moving[0] - rest[0])
+    psi, part = alpha_packet(box, centers(box)[0], args.q, args.W, np.complex64 if args.single else complex)
+    phase, V = alpha_phase(box, args.dt, psi.dtype)
+    T = args.t_max or 2.0
+    n = max(1, round(T/args.outputs/args.dt))
+    t = np.arange(args.outputs + 1)*n*args.dt
+    hf = TDHF(box, (0, 1, 2, 3))
+    det, w = largest_product(psi)
+    z = np.floor(centers(box)[0] + 0.5)
+    d = (box.x - np.array([args.L//2, args.L//2, z]) + args.L/2) % args.L - args.L/2
+    f, E = min((hf.minimum(np.exp(-(d**2).sum(axis=1)/(2*s*s)) + 1e-4) for s in (0.5, 1, 2)), key=lambda r: r[1])
+    print(f"{out.name}: d = {box.d:.2f} MeV, E = {rest[0]:.3f} MeV, kinetic mass/(4 m) = {mass:.2f}, bound part {part:.3f}, weights {np.round(w, 3)}, product {E:.2f} MeV, largest occupation {np.max(f[0]**2):.3f}", flush=True)
+    runs = {"tdhf-determinant": det, "tdhf-minimum": boosted(box, f, z, args.q)}
+    cc = {form: Evolution(box, (0, 1, 2, 3), form) for form in args.forms}
+    for form, c in cc.items():
+        runs["tdcc-" + form] = c.initial(*product_amplitudes(psi, det))
+    rows = {k: [] for k in ("exact", *runs)}
+    for k in range(len(t)):
+        if k:
+            psi = evolve_alpha(box, psi, args.dt, n, phase)
+            for key in list(runs):
+                if key.startswith("tdhf"):
+                    runs[key] = hf.evolve(runs[key], args.dt/args.refine, args.refine*n)
+                else:
+                    try:
+                        with np.errstate(all="ignore"):
+                            runs[key] = cc[key[5:]].evolve(runs[key], args.dt, n)
+                    except np.linalg.LinAlgError:
+                        runs[key] = None
+                    if runs[key] is None or not max(np.abs(x).max() for x in runs[key].values()) < 1e3:
+                        print(f"t={t[k]:.3f} {key} diverged", flush=True)
+                        del runs[key]
+        rows["exact"].append(alpha_observables(box, psi, V))
+        for key, y in runs.items():
+            rows[key].append(hf.observables(y) if key.startswith("tdhf") else cc[key[5:]].observables(y))
+        print(f"t={t[k]:.2f}", *(f"{key}: z={position(np.real(r[-1]['density']), args.L)[0]:.2f} loc={position(np.real(r[-1]['density']), args.L)[1]:.2f} var={r[-1]['variance']:.3f} E={np.real(r[-1]['energy']):.2f} pairs={np.real(r[-1]['pairs']):.2f};"
+                                 for key, r in rows.items() if len(r) == k + 1), f"{time.time() - begin:.0f}s", flush=True)
+    data = {}
+    for key, r in rows.items():
+        data.update(collect(r, key + "_"))
+    save_new(out, t=t, d=box.d, E=rest[0], mass=mass, bound_part=part, weights=w, E_product=E, seconds=time.time() - begin, **data)
+
+
+def product_amplitudes(psi, det):
+    """R, L, T, l1, and l2 of four different nucleons for the orbitals det with L = R^*, where T_1 = 0 for the largest product state."""
+    L, N = det.conj(), psi.shape[0]
+    c0 = np.einsum("abcd,a,b,c,d->", psi, *L, optimize=True)
+    R, T, l2, gamma = np.zeros((4, N), complex), np.zeros((4, N, 4, N), complex), np.zeros((4, N, 4, N), complex), []
+    letters = "abcd"
+    for i in range(4):
+        rest = [k for k in range(4) if k != i]
+        R[i] = np.einsum("abcd," + ",".join(letters[k] for k in rest) + "->" + letters[i], psi, *L[rest], optimize=True)/c0
+        x = np.moveaxis(psi, i, 0).reshape(N, -1)
+        gamma.append(L[i] @ x @ x.conj().T)
+    for i in range(4):
+        for j in range(i + 1, 4):
+            k, m = (n for n in range(4) if n not in (i, j))
+            G = np.einsum(f"abcd,{letters[k]},{letters[m]}->{letters[i]}{letters[j]}", psi, L[k], L[m], optimize=True)
+            T[i, :, j] = G/c0 - np.outer(R[i], R[j])
+            x = np.moveaxis(psi, (i, j), (0, 1)).reshape(N*N, -1)
+            l2[i, :, j] = (x.conj() @ (np.outer(L[i], L[j]).ravel() @ x)).reshape(N, N)
+            T[j, :, i], l2[j, :, i] = T[i, :, j].T, l2[i, :, j].T
+    cc = CoupledCluster(Box((N, 1, 1), 1.0, ((0.0,)*4,)*4), (0, 1, 2, 3))
+    return R, L, T, cc.outside(np.array(gamma), L, R), cc.outside2(l2, L, R)
+
+
 def distance(x, y):
     """Sum of the magnitudes of the difference over all but the first index."""
     d = np.abs(np.asarray(x) - np.asarray(y))
@@ -241,8 +356,6 @@ def summary(args):
             d = dict(np.load(other))
             method = other.stem[len("explore_collision_dd_" + stem) + 1:]
             runs += [(method, d, p) for p in ("", "two_") if p + "variance" in d]
-            if "A_variance" in d and "B_variance" in d:          # the effect of the collision within the method
-                pass
         for method, d, p in runs:
             for k, (error, change) in compare(ex, d, p).items():
                 row = dict(a=a, L=int(L), q=q, W=W, method=method, values={"": "expectation", "two_": "state", "left_": "left state"}[p], observable=k)
@@ -250,14 +363,14 @@ def summary(args):
                     continue
                 m = len(error)
                 part = lambda i: f"{error[kind[:m] == i].max():.4g}" if (kind[:m] == i).any() else ""
-                out.append(dict(row, t10=f"{largest_time(d['t'], error, 0.1):.4g}", t20=f"{largest_time(d['t'], error, 0.2):.4g}", before=part(0), during=part(1), after=part(2), last=f"{error[-1]:.4g}", T=f"{d['t'][-1]:.4g}",
+                out.append(dict(row, t10=f"{largest_time(d['t'], error, 0.1):.4g}", t20=f"{largest_time(d['t'], error, 0.2):.4g}", before=part(0), during=part(1), after=part(2), last=f"{error[-1]:.4g}", global_largest=f"{(error*change[:m]).max()/change[-1]:.4g}", absolute=f"{(error*change[:m]).max():.4g}", T=f"{d['t'][-1]:.4g}",
                                 T_exact=f"{ex['t'][-1]:.4g}", change=f"{change[-1]:.4g}", overlap_first=f"{f[0]:.3f}", overlap_last=f"{f[-1]:.3f}", stopped=str(d.get("stopped", ""))))
     print(out.path.read_text())
 
 
 if __name__ == "__main__":
     P = argparse.ArgumentParser()
-    P.add_argument("part", choices=["exact", "tdhf", "tdcc", "summary"])
+    P.add_argument("part", choices=["exact", "tdhf", "tdcc", "alpha", "reference", "summary"])
     for x, kind in (("a", float), ("L", int), ("q", float), ("W", float)):
         P.add_argument(x, type=kind, nargs="?")
     P.add_argument("--t-max", type=float)
@@ -269,8 +382,9 @@ if __name__ == "__main__":
     P.add_argument("--single", action="store_true")
     P.add_argument("--no-structure", dest="structure", action="store_false")
     P.add_argument("--start", default="determinant", choices=["determinant", "minimum"])
+    P.add_argument("--forms", nargs="*", default=[], choices=["fixed", "mean-field", "adaptive"])
     P.add_argument("--form", default="adaptive", choices=["fixed", "mean-field", "adaptive"])
     A = P.parse_args()
     if A.dt is None and A.a:
         A.dt = STEPS[A.a]
-    dict(exact=exact, tdhf=tdhf, tdcc=tdcc, summary=summary)[A.part](A)
+    dict(exact=exact, tdhf=tdhf, tdcc=tdcc, alpha=alpha, reference=reference, summary=summary)[A.part](A)

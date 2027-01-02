@@ -72,3 +72,22 @@ def boosted(box, phi, z, q):
     """The orbitals multiplied by exp(i q r_z), where r_z is the shortest distance from z."""
     f = envelope(box, z, q, 1e6)
     return phi*(f/np.abs(f))
+
+
+def largest_product(psi, starts=4, seed=1, tol=1e-10, steps=300):
+    """Orbitals phi[i, x] of the product state of four different nucleons with the largest weight in psi[x1, x2, x3, x4], and the weights from all starting points."""
+    rng, N, found = np.random.default_rng(seed), psi.shape[0], []
+    for _ in range(starts):
+        u = rng.normal(size=(4, N)) + 1j*rng.normal(size=(4, N))
+        u, old = u/np.linalg.norm(u, axis=1)[:, None], 0
+        for _ in range(steps):
+            for first in (0, 2):                            # the nucleons first and first + 1 for fixed orbitals of the other two
+                rest = np.outer(u[2 - first], u[3 - first]).ravel().conj().astype(psi.dtype)
+                M = (psi.reshape(N*N, -1) @ rest if first == 0 else rest @ psi.reshape(N*N, -1)).reshape(N, N)
+                a, w, b = np.linalg.svd(M)
+                u[first], u[first + 1] = a[:, 0], b[0]
+            if abs(w[0]**2 - old) < tol:
+                break
+            old = w[0]**2
+        found.append((w[0]**2, u))
+    return max(found, key=lambda f: f[0])[1], np.array([f[0] for f in found])
